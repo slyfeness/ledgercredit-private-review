@@ -1,0 +1,3 @@
+# BrowseComp-Plus 694 / S015 原路径
+
+切点 R15@0，14 次 Search 已执行。题目需要 2016 访谈、发明者、首场到首届世界杯间隔以及获奖入围作者。R8 已找过 League of Legends，R14 又用和题面一致的“不到 5 年”筛出 2009→2011 的候选，并具体查 Riot、Brandon Beck、Marc Merrill。P 已取到三者相关材料，尚未找到具体澳洲访谈或作者。U `/rounds/14/reasoning_content` 说 “So I need to find a 2016 article interviewing Brandon Beck or Marc Merrill about League of Legends, written by an Australian journalist who was a Sport Australia Media Awards finalist.” Call `chatcmpl-tool-8d1d560d977eca56` 执行 `2016 article interview Brandon Beck Riot Games League of Legends inventor Australia journalist`，`/tool_events/14/exact_result` 的首三份人物/机构/游戏资料在 R14 已可见。U 把现有游戏假设落实到较窄的访谈检索，未确定文章。R16 扩到澳洲/esports，R17/R19 试 Konrad Marshall，R18 误用 2016 作为入围年份检索、返回 2018 等名单材料。仍无 Final。G `I'm` 不带新事实。
