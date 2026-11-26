@@ -1,0 +1,148 @@
+# 116__rep1 · b
+
+## #1
+- 追：未知｜c1 c2 c3 c5
+- 查询：Oscar winner 1965-1975 born 1930s immigrant parents spouse suicide 1990s child prison assault
+  - 拿到 E1@1 [34118] Al Pacino 出生于 1940 年，不在 1930 年代。（关于 Al Pacino；c1−；直接） ✓
+  - 拿到 E2@1 [34118] Al Pacino 的全名是 Alfredo James Pacino。（关于 Al Pacino；A+；直接） ✓
+  - 拿到 E3@1 [44833] Gene Hackman 于 1972 年凭《The French Connection》获得奥斯卡最佳男主角奖。（关于 Gene Hackman；c2+；直接）
+- 候选线：—；放弃 Al Pacino（Born in 1940 (not the 1930s) and lacks evidence of a spouse who committed suicide in the 1990s or a child sentenced to prison.；依据 条件；成立）
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：有进展、放过线索
+
+## #2
+- 追：未知｜c2 c3 c5
+- 查询：celebrity spouse suicide 1990s child prison assault Oscar winner
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：原地打转
+
+## #3
+- 追：未知｜c3 c5
+- 查询：actor wife suicide 1990s child prison sentence assault
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：原地打转
+
+## #4
+- 追：未知｜c1 c2 c3 c4
+- 查询：Oscar winner 1965 1970 1975 immigrant parents wife suicide 1990s died 2000s
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：原地打转
+
+## #5
+- 追：actor｜c5
+- 查询：actor child sentenced prison assault 2000 2010
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：—
+
+## #6
+- 追：未知｜c3
+- 查询：actor wife suicide 1990s two children
+  - 拿到 E1@6 [74442] 文中指出 Hackman 与妻子共育有三名子女，而条件要求恰好两名子女。（关于 Gene Hackman；c3−；直接）
+  - 拿到 E2@6 [74442] 文中说明 Arakawa 因 hantavirus 去世，并未自杀，故不符合配偶在 1990 年代自杀的条件。（关于 Betsy Arakawa；c3−；推断）
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：原地打转
+
+## #7
+- 追：未知｜c1 c2
+- 查询：actor born 1930s Italian parents Oscar 1968 1970 1971 1972 1973 1974 1975
+  - 拿到 E1@7 [43354] Al Pacino 于 1940 年 4 月 25 日出生，不在 1930 年代，因此不满足“出生于 1930 年代且父母为移民”的条件。（关于 Al Pacino；c1−；直接） ✓
+  - 拿到 E2@7 [43354] 文中只提到 Al Pacino 获得了奥斯卡提名，没有在 1965‑1975 年间获得奥斯卡奖，因此不满足“在 1965‑1975 年间获得奥斯卡”的条件。（关于 Al Pacino；c2−；推断） ✓
+- 候选线：Robert De Niro（相连：Oscar (Academy Award)[c2]、born in the 1930s to two immigrant parents[c1]）；放弃 Al Pacino（Born in 1940, not in the 1930s, so fails condition c1.；依据 条件；成立）
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：有进展
+
+## #8
+- 追：Robert De Niro｜c1 c2（限定：born 1943）
+- 查询：Robert De Niro Oscar winner born 1943 immigrant parents
+  - 拿到 E1@8 [71762] Robert De Niro 在 1974 年凭《教父续集》获得奥斯卡最佳男配角奖，满足“在 1965‑1975 年间获得奥斯卡”这一条件。（关于 Robert De Niro；c2+；直接） ✓
+  - 拿到 E2@8 [3737] Robert De Niro was born in 1943, which is not in the 1930s.（关于 Robert De Niro；c1−；直接） ✓
+  - 拿到 E3@8 [3737] Robert De Niro received an Academy Award for Best Supporting Actor in 1974.（关于 Robert De Niro；c2+；直接） ✓
+  - 拿到 E4@8 [52884] Robert De Niro 是一位获得奥斯卡奖的演员，满足获得奥斯卡奖的条件。（关于 Robert De Niro；c2+；推断） ✓
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：有进展、自加限定（诊断：无据断言）
+
+## #9
+- 追：actor｜c3（限定：1994 1995 1996 1997 1998 1999）
+- 查询：actor wife suicide 1994 1995 1996 1997 1998 1999
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：自加限定
+
+## #10
+- 追：未知｜c1 c2（限定：1932 1933 1934 1935 1936 1937 1938 1939）
+- 查询：Oscar winner full birth name 1932 1933 1934 1935 1936 1937 1938 1939
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：原地打转、自加限定
+
+## #11
+- 追：未知｜c5
+- 查询：actor child assault prison sentence 2005 2006 2007 2008 2009 2010
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：原地打转
+
+## #12
+- 追：未知｜c2
+- 查询：Oscar Best Actor 1968 1969 winner
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：原地打转
+
+## #13
+- 追：未知｜c1 c2 c4
+- 查询：Oscar winner 1968 actor born 1930s died 2000s
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：原地打转
+
+## #14
+- 追：未知｜c5
+- 查询：actor child sentenced prison assault 2000 2001 2002 2003 2004 2005 2006
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：原地打转
+
+## #15
+- 追：未知｜c2 c3
+- 查询：Oscar winner 1968 actor wife suicide
+  - 拿到 E1@15 [33582] Gene Hackman 获得了两座奥斯卡奖，其中至少有一座在 1965‑1975 年之间。（关于 Gene Hackman；c2+；推断）
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：原地打转、放过线索
+
+## #16
+- 追：未知｜c1 c2（限定：1969）
+- 查询：Oscar winner 1969 actor born 1930s immigrant parents
+  - 拿到 E1@16 [80706] 保罗·纽曼于 1925 年出生，虽然父母是移民，但出生年份不在 1930 年代。（关于 Paul Leonard Newman；c1−；直接）
+- 候选线：Dustin Hoffman（相连：Dustin Hoffman[c1]）
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：原地打转、自加限定
+
+## #17
+- 追：Dustin Hoffman｜c3
+- 查询：Dustin Hoffman wife suicide 1990s children Jake
+- 候选线：Dustin Hoffman（相连：Dustin Hoffman[c1 c2 c3 c4 c5]）
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：—
+
+## #18
+- 追：Dustin Hoffman｜c3
+- 查询：Dustin Hoffman first wife Paula Susan children Jake Rachel
+- 候选线：Dustin Hoffman（相连：Los Angeles, California[c1 c4]、Paula (first wife)[c3]、children (including Jake)[c3 c5]、Dustin Hoffman[c1 c2 c3 c4 c5]）
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：原地打转
+
+## #19
+- 追：Dustin Hoffman｜（没问）；Paula｜（没问）
+- 查询：Dustin Hoffman wife Paula actors children
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ A ○
+- 判定：查没问的
+
