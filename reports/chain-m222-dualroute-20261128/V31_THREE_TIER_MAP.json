@@ -1,0 +1,72 @@
+{
+  "version": "V31_THREE_TIER_MAP_v1",
+  "sealed_date": "2026-11-27",
+  "source_annotations_file": "FINAL_ANNOTATIONS.jsonl",
+  "source_annotations_sha256": "38d96604f10f8f72f56bd7d5abee2e8370fc983eb5d71b5f4a649f9acf57f838",
+  "inventory_md_sha256": "f3e036e3a3462d43dec003eec9087c63c21be840224a6c2fe2fdd23f67b10e0e",
+  "inventory_json_sha256": "836b0c626edcb71cd7031a2e4eff3d4d97e0a57d0a1d1c2df24515a8b8455900",
+  "transparency_note": "Reviewer inspected the 16 redo-R steps during prior diagnosis; this map classifies every label strictly by its original definition in FINAL_ANNOTATIONS.jsonl without adjusting for any step's M2/M2.1 score, accompanied by two pre-registered sensitivity variants.",
+  "mechanism_tiers": {
+    "未证实的固定关系持续触发查询": "negative",
+    "未定候选的低增量检索循环": "negative",
+    "已采用事实被重新派发为确认任务": "negative",
+    "识别冲突却继续沿旧候选取证": "negative",
+    "名称与关系属性错置": "negative",
+    "独立证据补齐关键限定": "essential",
+    "具体候选进入下一次真实查询": "essential",
+    "检索失败反馈推动实质换路": "essential",
+    "用邻接关系建立跨文档证据链": "essential",
+    "联合证据替代独立查询": "essential",
+    "直接取得最终所问字段": "essential",
+    "区分相近字段或统计口径": "essential",
+    "剩余信息缺口影响核验与提交": "neutral_boundary",
+    "局部匹配被当作充分证明": "neutral_boundary",
+    "有限候选检验未命中后保留不确定性": "neutral_boundary",
+    "非核心条件取得独立支持": "neutral_boundary",
+    "条件解释影响候选方向": "neutral_boundary",
+    "源已定位但目标字段未进入可见窗口": "neutral_boundary",
+    "证据已返回但未被采用": "neutral_boundary"
+  },
+  "function_tiers": {
+    "再次外部确认已采用的事实": "negative",
+    "获取尚未解决条件的证据": "ignore",
+    "寻找证据入口与候选对象": "ignore",
+    "根据检索反馈调整搜索": "ignore",
+    "综合证据并判断是否接受答案": "ignore",
+    "将材料转化为具体关系或候选判断": "ignore",
+    "比较、排除或保留候选": "ignore"
+  },
+  "aggregation_rules": [
+    "1. subtype == '绕过' -> '可省' (dispensable), regardless of labels.",
+    "2. Original trajectory's final answer-submission step (next_move.type == 'submit_answer' or step is the final submission step of the trajectory) -> '交卷步单列' (final_submission), regardless of labels (protected by M3 correct-submission exemption).",
+    "3. Among remaining subtype == '重做' steps, collect tier tags from step.mechanisms (using mechanism_tiers) union step.functions (using function_tiers, ignoring 'ignore'):",
+    "   - has 'negative' and NOT has 'essential' -> '循环型' (habitual_loop)",
+    "   - has 'essential' and NOT has 'negative' -> '必需型' (essential)",
+    "   - has both 'negative' and 'essential' -> '混合单列' (mixed, excluded from main tiers)",
+    "   - has neither (only 'neutral_boundary') -> '边界单列' (boundary, excluded from main tiers)"
+  ],
+  "sensitivity_variants": {
+    "variant_1_m10_negative": {
+      "description": "Reclassify M10 ('局部匹配被当作充分证明') from neutral_boundary to negative.",
+      "mechanism_overrides": {
+        "局部匹配被当作充分证明": "negative"
+      }
+    },
+    "variant_2_m6_boundary": {
+      "description": "Reclassify M6 ('检索失败反馈推动实质换路') from essential to neutral_boundary.",
+      "mechanism_overrides": {
+        "检索失败反馈推动实质换路": "neutral_boundary"
+      }
+    }
+  },
+  "bootstrap_policy": {
+    "unit": "trajectory",
+    "resamples": 2000,
+    "ci": 0.95,
+    "required_for": [
+      "可省",
+      "循环型",
+      "必需型"
+    ]
+  }
+}
