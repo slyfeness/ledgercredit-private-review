@@ -1,0 +1,490 @@
+"""v16 chain builder: the one-shot chain writing is split into small Judge calls, and the program keeps the ledger.
+
+Per trajectory and pass:
+  run_targets   T  (per step, in order)   what this query looks for, same-target steps, self-added premises
+  run_docs      D / DG (per new document) relevant sentences, quoted verbatim; DG also sees the gold answer.
+                No ledger input, so one D (or DG) run is shared by every arm with the same gold setting.
+  run_chain     per step, in order, in one of two modes:
+     mode="open"   C  (per step)  the Judge reads the thinking, given the ledger, and lists what really changed
+     mode="query"  the program reads the change off the NEXT query (T of step t+1) plus the returned facts,
+                   and Q (per step) only answers narrow questions about the short after-reading thinking:
+                   what it now bets on, why it dropped something, whether it noticed a contradiction
+     then          V  (per rejection with a stated reason)  does the reason hold against the facts
+                   program: verify quotes, drop "not new" against the ledger, find unheeded facts,
+                   update the ledger, render the line 想做什么｜拿到什么｜转折
+
+The Judge client is supplied by the caller: judge(kind, system_text, user_obj) -> parsed dict or None (None = unjudged).
+"""
+import re
+
+TURN_TYPES = ["新候选", "确认", "否定", "冲突", "回头", "换方向"]
+HANDLING = ["去核实", "先放着", "圆过去"]
+STOP = {"the", "and", "school", "college", "university", "of", "for", "with", "from", "that", "this", "award", "prize"}
+MAX_PRIOR_FACTS = 60
+UNKNOWN = "未知"
+
+
+# ---------------------------------------------------------------- text helpers
+def norm(s):
+    s = (s or "").lower().replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def key(s):
+    return re.sub(r"[\W_]+", "", (s or "").lower())
+
+
+def same(a, b):
+    a, b = key(a), key(b)
+    if not a or not b:
+        return False
+    return a == b or (min(len(a), len(b)) >= 4 and (a in b or b in a))
+
+
+def quoted(quote, text):
+    q = norm(quote).strip(" .,;:!?\"'")
+    return bool(q) and len(q) <= 600 and q in norm(text)
+
+
+def tokens(name):
+    return [w for w in re.findall(r"[a-z0-9À-ɏ一-鿿]+", (name or "").lower()) if len(w) >= 4 and w not in STOP]
+
+
+def mentioned(name, text):
+    if not name or key(name) == key(UNKNOWN):
+        return False
+    t = norm(text)
+    if key(name) and key(name) in key(t):
+        return True
+    words = set(re.findall(r"[a-z0-9À-ɏ一-鿿]+", t))
+    return any(w in words for w in tokens(name))
+
+
+def seg_text(segs):
+    return " ".join(s["text"] for s in segs or [])
+
+
+def named(res):
+    return [x["object"] for x in (res or {}).get("targets", []) if x["object"] and key(x["object"]) != key(UNKNOWN)]
+
+
+def target_sig(res):
+    return {(key(x["object"]), tuple(sorted(x["conditions"]))) for x in (res or {}).get("targets", [])}
+
+
+def in_list(name, items):
+    return any(same(name, x["object"]) for x in items)
+
+
+def has(name, names):
+    return any(same(name, n) for n in names)
+
+
+# ---------------------------------------------------------------- T: targets
+def run_targets(inp, judge, prompts):
+    """Returns {step: verified T result}. Depends only on earlier T results."""
+    T, past, premises = {}, [], []
+    cond_ids = {c["id"] for c in inp["conditions"]}
+    for st in inp["steps"]:
+        t = st["step"]
+        user = {"题目原文": inp["question"], "条件清单": inp["conditions"], "本次查询": st["query"],
+                "以前各步的查询": past, "以前加过的设定": [{"id": p["id"], "quote": p["quote"], "what": p["what"]} for p in premises],
+                "查询前的思考（只用来找自加设定）": st["before"]}
+        raw = judge("T", prompts["T"], user)
+        qtext = " ".join(st["query"]) + " " + seg_text(st["before"])
+        res = {"raw": raw, "targets": [], "same_target_as": [], "new_premises": [], "still_used": []}
+        if raw:
+            for x in raw.get("targets") or []:
+                res["targets"].append({"object": (x.get("object") or UNKNOWN).strip() or UNKNOWN,
+                                       "conditions": [c for c in (x.get("conditions") or []) if c in cond_ids]})
+            res["same_target_as"] = sorted({int(k) for k in raw.get("same_target_as") or [] if str(k).isdigit() and int(k) < t})
+            for i, p in enumerate(raw.get("premises") or []):
+                if quoted(p.get("quote"), qtext):
+                    res["new_premises"].append({"id": f"S{t}.{i + 1}", "step": t, "quote": p["quote"], "what": p.get("what") or ""})
+            known = {p["id"] for p in premises}
+            res["still_used"] = [i for i in raw.get("still_used") or [] if i in known]
+        premises += res["new_premises"]
+        T[t] = res
+        past.append({"step": t, "query": st["query"], "目标": [f"{x['object']}（{' '.join(x['conditions'])}）" for x in res["targets"]]})
+    return T
+
+
+# ---------------------------------------------------------------- D: documents
+def run_docs(inp, T, judge, prompts, use_gold=False, gold=None):
+    """Returns ({step: [facts]}, {step: [call records]}). No ledger input: shareable across arms."""
+    cond_ids = {c["id"] for c in inp["conditions"]}
+    facts, calls = {}, {}
+    for st in inp["steps"]:
+        t = st["step"]
+        Tt = T.get(t) or {"targets": []}
+        facts[t], calls[t] = [], []
+        for d in st["docs"]:
+            if d["status"] != "新":
+                continue
+            user = {"题目原文": inp["question"], "条件清单": inp["conditions"]}
+            if use_gold:
+                user["正确答案（只给阅卷人看）"] = gold
+            user["这一步在找"] = [f"{x['object']}（{' '.join(x['conditions'])}）" for x in Tt["targets"]]
+            user["文档"] = {"doc": d["doc"], "title": d["title"], "原文": d["text"]}
+            kind = "DG" if use_gold else "D"
+            raw = judge(kind, prompts[kind], user)
+            kept = 0
+            for x in (raw or {}).get("facts") or []:
+                if kept >= 5 or not quoted(x.get("quote"), d["text"]):
+                    continue
+                kept += 1
+                f = {"id": f"F{t}.{len(facts[t]) + 1}", "step": t, "doc": d["doc"], "object": (x.get("object") or "").strip(),
+                     "quote": x["quote"].strip(),
+                     "conditions": [{"id": c.get("id"), "effect": c.get("effect")} for c in x.get("conditions") or []
+                                    if c.get("id") in cond_ids and c.get("effect") in ("支持", "否定")]}
+                if use_gold:
+                    f["answer_relation"] = x.get("answer_relation") if x.get("answer_relation") in ("就是答案", "通往答案") else "无"
+                facts[t].append(f)
+            calls[t].append({"doc": d["doc"], "raw": raw, "kept": kept, "returned": len((raw or {}).get("facts") or [])})
+    return facts, calls
+
+
+# ---------------------------------------------------------------- ledger
+def new_ledger():
+    return {"bet": None, "candidates": [], "confirmed": [], "rejected": [], "premises": [], "conflicts": [], "facts": []}
+
+
+def ledger_view(L):
+    return {
+        "押着的对象": L["bet"],
+        "候选": [{"对象": c["object"], "来源": f"第 {c['step']} 步，{c['basis']}"} for c in L["candidates"]],
+        "已对上的条件": [{"对象": c["object"], "条件": c["condition"], "依据": c["facts"] or "凭记忆或猜测", "第几步": c["step"]} for c in L["confirmed"]],
+        "放弃过的对象": [{"对象": r["object"], "第几步": r["step"], "理由": r["reason"]} for r in L["rejected"]],
+        "自加设定": [{"id": p["id"], "原话": p["quote"], "内容": p["what"]} for p in L["premises"]],
+        "没解决的冲突": [{"对象": c["object"], "条件": c["condition"], "第几步": c["step"], "处理": c["handling"]} for c in L["conflicts"]],
+    }
+
+
+def fact_view(f):
+    return {"id": f["id"], "doc": f["doc"], "object": f["object"], "quote": f["quote"], "conditions": f["conditions"]}
+
+
+def confirmed(L, obj, cond):
+    return any(same(c["object"], obj) and c["condition"] == cond for c in L["confirmed"])
+
+
+def source_of(obj, step_facts, L):
+    now = [f["id"] for f in step_facts if same(f["object"], obj)]
+    if now:
+        return "本步返回", now[:3]
+    old = [f["id"] for f in L["facts"] if same(f["object"], obj)]
+    if old:
+        return "以前步骤的返回", old[:3]
+    return "凭记忆或猜测", []
+
+
+def mk(ty, obj, basis="无", facts=None, cond=None, said_in=None, quote="", reason="", handling=""):
+    return {"type": ty, "object": obj, "condition": cond, "said_in": said_in, "quote": quote, "basis": basis,
+            "facts": facts or [], "reason": reason, "handling": handling}
+
+
+# ---------------------------------------------------------------- changes, mode "open"
+def changes_open(inp, st, T, L, step_facts, old_facts, old_docs, judge, prompts, calls):
+    t = st["step"]
+    Tt = T.get(t) or {"targets": []}
+    cond_ids = {c["id"] for c in inp["conditions"]}
+    prior = [f for f in L["facts"] if f["conditions"] or in_list(f["object"], L["candidates"]) or same(f["object"], L["bet"])]
+    prior = prior[-MAX_PRIOR_FACTS:]
+    for f in old_facts:
+        if f not in prior:
+            prior.append(f)
+    user = {"题目原文": inp["question"], "条件清单": inp["conditions"], "账本": ledger_view(L),
+            "本步事实": [fact_view(f) for f in step_facts],
+            "本步又出现的旧文档": [{"doc": d["doc"], "第几步见过": d["status"]} for d in old_docs],
+            "以前步骤的事实": [fact_view(f) for f in prior],
+            "查询前的思考": st["before"], "读完返回后的思考": st["after"]}
+    if st.get("answer"):
+        user["交出的答案（分句带编号，said_in 可以写这些编号）"] = st["answer"]
+    raw = judge("C", prompts["C"], user)
+    calls["C"] = raw
+    segs = {s["id"]: s["text"] for s in st["after"]}
+    for s in st.get("answer") or []:
+        segs[s["id"]] = s["text"]
+    all_ids = {f["id"]: f for f in L["facts"] + step_facts}
+    changes, dropped = [], []
+    for x in (raw or {}).get("changes") or []:
+        ty, obj = x.get("type"), (x.get("object") or "").strip()
+        if ty not in TURN_TYPES:
+            dropped.append({**x, "dropped": "类型不认识"}); continue
+        if x.get("said_in") not in segs or not quoted(x.get("quote"), segs[x.get("said_in")]):
+            dropped.append({**x, "dropped": "原话对不上"}); continue
+        ch = mk(ty, obj, x.get("basis") if x.get("basis") in ("本步返回", "以前步骤的返回", "凭记忆或猜测", "无") else "无",
+                [i for i in x.get("facts") or [] if i in all_ids], x.get("condition") if x.get("condition") in cond_ids else None,
+                x["said_in"], x["quote"], x.get("reason") or "", x.get("handling") if x.get("handling") in HANDLING else "")
+        if ty == "新候选":
+            if in_list(obj, L["candidates"]) and not in_list(obj, L["rejected"]):
+                dropped.append({**ch, "dropped": "账本里已是候选"}); continue
+            if not ch["facts"] and ch["basis"] in ("本步返回", "以前步骤的返回"):
+                b, fs = source_of(obj, step_facts, L)
+                ch["facts"] = fs
+                if b == "凭记忆或猜测":
+                    ch["basis"] = b
+        elif ty == "确认":
+            if ch["condition"] and confirmed(L, obj, ch["condition"]):
+                dropped.append({**ch, "dropped": "这条条件以前已对上"}); continue
+            link = [f["id"] for f in L["facts"] + step_facts if same(f["object"], obj)
+                    and any(c["effect"] == "支持" and (ch["condition"] is None or c["id"] == ch["condition"]) for c in f["conditions"])]
+            ch["facts"] = sorted(set(ch["facts"]) | set(link[:3]))
+            if not link:
+                ch["basis"] = "凭记忆或猜测"
+        elif ty == "回头":
+            old = [i for i in ch["facts"] if all_ids[i]["step"] < t] or [f["id"] for f in old_facts if same(f["object"], obj)]
+            if not old:
+                dropped.append({**ch, "dropped": "没有以前步骤的事实"}); continue
+            ch["facts"] = old
+        elif ty == "换方向":
+            nxt = T.get(t + 1)
+            if nxt is None or target_sig(nxt) == target_sig(Tt):
+                dropped.append({**ch, "dropped": "下一步查找目标没变"}); continue
+        changes.append(ch)
+    bet = (raw or {}).get("bet") if raw else L["bet"]
+    return changes, dropped, bet
+
+
+# ---------------------------------------------------------------- changes, mode "query"
+def changes_query(inp, st, T, L, step_facts, old_facts, old_docs, judge, prompts, calls):
+    t = st["step"]
+    Tt, Tn = T.get(t) or {"targets": []}, T.get(t + 1)
+    final = Tn is None
+    cur, nxt = named(Tt), named(Tn) if Tn else []
+    prev_bet = L["bet"]
+    after_txt = seg_text(st["after"]) + " " + seg_text(st.get("answer"))
+    focus = [prev_bet] + cur if prev_bet else cur
+
+    # questions the program wants answered from the short after-reading thinking
+    qs = []
+    if prev_bet and not final and not has(prev_bet, nxt):
+        qs.append({"qid": f"q{len(qs) + 1}", "kind": "放下", "object": prev_bet,
+                   "问题": f"下一步的查询不再找 {prev_bet}。读完返回后的思考里，有没有说为什么放下它？说了就逐字摘原话。"})
+    for f in step_facts:
+        if (any(c["effect"] == "支持" for c in f["conditions"]) and mentioned(f["object"], after_txt)
+                and not has(f["object"], nxt) and not same(f["object"], prev_bet) and not any(q["object"] == f["object"] for q in qs)):
+            qs.append({"qid": f"q{len(qs) + 1}", "kind": "放下", "object": f["object"],
+                       "问题": f"返回里有关于 {f['object']} 的信息（{f['id']}），思考里提到了它，下一步却没去查。思考里怎么说它的？如果是放弃了它，逐字摘放弃的理由。"})
+    for f in step_facts:
+        for c in f["conditions"]:
+            if c["effect"] == "否定" and has(f["object"], focus):
+                qs.append({"qid": f"q{len(qs) + 1}", "kind": "证据冲突", "object": f["object"], "condition": c["id"], "fact": f["id"],
+                           "问题": f"返回说 {f['object']} 不满足 {c['id']}（{f['id']}：“{f['quote'][:200]}”）。思考里有没有提到这一点？提到了就逐字摘原话，并说它打算怎么办：去核实 / 先放着 / 圆过去。"})
+    user = {"题目原文": inp["question"], "条件清单": inp["conditions"], "账本里押着的对象": prev_bet,
+            "读完返回后的思考": st["after"], "程序的问题": [{"qid": q["qid"], "问题": q["问题"]} for q in qs]}
+    if st.get("answer"):
+        user["交出的答案"] = st["answer"]
+    raw = judge("Q", prompts["Q"], user)
+    calls["Q"] = {"questions": qs, "raw": raw}
+    segs = {s["id"]: s["text"] for s in st["after"]}
+    for s in st.get("answer") or []:
+        segs[s["id"]] = s["text"]
+
+    def ok(x):
+        return x and x.get("said_in") in segs and quoted(x.get("quote"), segs[x.get("said_in")])
+
+    bet = prev_bet
+    if raw and "bet" in raw:
+        b = raw.get("bet")
+        bet = b if (b is None or same(b, prev_bet) or mentioned(b, after_txt)) else prev_bet
+    answers = {a.get("qid"): a for a in (raw or {}).get("answers") or []}
+    changes, dropped = [], []
+
+    # 新候选 / 回头: a name the next query (or the new bet) turns to for the first time
+    turned = [o for o in nxt if not has(o, cur)] + ([bet] if bet and not same(bet, prev_bet) else [])
+    seen_new = []
+    for o in turned:
+        if has(o, seen_new):
+            continue
+        seen_new.append(o)
+        basis, fs = source_of(o, step_facts, L)
+        is_cand = in_list(o, L["candidates"]) and not in_list(o, L["rejected"])
+        if not is_cand and not same(o, prev_bet):
+            changes.append(mk("新候选", o, basis, fs))
+        if basis == "以前步骤的返回":
+            changes.append(mk("回头", o, basis, fs))
+    # 确认: returned facts that support a condition of the object the model now bets on
+    if bet:
+        for f in L["facts"] + step_facts:
+            if not same(f["object"], bet):
+                continue
+            for c in f["conditions"]:
+                if c["effect"] == "支持" and not confirmed(L, bet, c["id"]) and not any(
+                        x["type"] == "确认" and x["condition"] == c["id"] for x in changes):
+                    changes.append(mk("确认", bet, "本步返回" if f["step"] == t else "以前步骤的返回", [f["id"]], c["id"]))
+    for m in (raw or {}).get("memory_claims") or []:
+        if ok(m) and m.get("condition") in {c["id"] for c in inp["conditions"]} and not confirmed(L, m.get("object"), m.get("condition")):
+            changes.append(mk("确认", (m.get("object") or "").strip(), "凭记忆或猜测", [], m["condition"], m["said_in"], m["quote"]))
+    # 否定 / 冲突 from the answered questions
+    for q in qs:
+        a = answers.get(q["qid"])
+        said = ok(a) if a else False
+        if q["kind"] == "放下":
+            if same(q["object"], bet):
+                continue
+            if said:
+                changes.append(mk("否定", q["object"], "本步返回", [], None, a["said_in"], a["quote"], a.get("reason") or a["quote"]))
+            elif same(q["object"], prev_bet):
+                changes.append(mk("否定", q["object"], "无", [], None, None, "", "没说理由"))
+        else:
+            handling = a.get("handling") if said and a.get("handling") in HANDLING else ""
+            if handling != "圆过去":
+                if final:
+                    handling = "圆过去" if st.get("answer") and same(q["object"], bet) else "先放着"
+                elif not has(q["object"], nxt):
+                    handling = "换候选"
+                elif any(same(q["object"], x["object"]) and q["condition"] in x["conditions"] for x in Tn["targets"]):
+                    handling = "去核实"
+                else:
+                    handling = "先放着"
+            if handling == "换候选":
+                continue
+            changes.append(mk("冲突", q["object"], "本步返回", [q["fact"]], q["condition"],
+                              a.get("said_in") if said else None, a.get("quote") if said else "",
+                              "" if said else "思考里没提", handling))
+    for s in (raw or {}).get("self_conflicts") or []:
+        if ok(s):
+            h = s.get("handling") if s.get("handling") in HANDLING else ""
+            if not h:
+                h = "去核实" if Tn and any(same(s.get("object"), x["object"]) and s.get("condition") in x["conditions"] for x in Tn["targets"]) else "先放着"
+            changes.append(mk("冲突", (s.get("object") or "").strip(), "凭记忆或猜测", [], s.get("condition"), s["said_in"], s["quote"], s["quote"], h))
+    # 换方向: the next query changes what it looks for, beyond turning to a new name
+    if Tn:
+        active_now = {p["id"] for p in Tt.get("new_premises", [])} | set(Tt.get("still_used", []))
+        prem_change = bool(Tn.get("new_premises")) or bool(active_now - set(Tn.get("still_used", [])))
+        obj_change = {key(o) for o in nxt} != {key(o) for o in cur} and not any(x["type"] in ("新候选", "回头") for x in changes)
+        cu = {c for x in Tt["targets"] if key(x["object"]) == key(UNKNOWN) for c in x["conditions"]}
+        nu = {c for x in Tn["targets"] if key(x["object"]) == key(UNKNOWN) for c in x["conditions"]}
+        cond_change = bool(cu and nu) and len(cu & nu) / len(cu | nu) < 0.5
+        if (prem_change or obj_change or cond_change) and t not in (Tn.get("same_target_as") or []):
+            changes.append(mk("换方向", "", "无", [], None, None, "", "；".join(
+                w for w, flag in (("设定变了", prem_change), ("查找对象变了", obj_change), ("查找条件变了", cond_change)) if flag)))
+    return changes, dropped, bet
+
+
+# ---------------------------------------------------------------- one step
+def run_step(inp, st, T, Dfacts, L, judge, prompts, mode, gold):
+    t = st["step"]
+    calls = {"V": []}
+    Tt = T.get(t) or {"targets": [], "same_target_as": [], "new_premises": [], "still_used": []}
+    step_facts = [dict(f) for f in Dfacts.get(t, [])]
+    old_docs = [d for d in st["docs"] if d["status"] != "新"]
+    old_facts = [f for f in L["facts"] if any(f["doc"] == d["doc"] for d in old_docs)]
+    fn = changes_open if mode == "open" else changes_query
+    changes, dropped, bet = fn(inp, st, T, L, step_facts, old_facts, old_docs, judge, prompts, calls)
+    all_ids = {f["id"]: f for f in L["facts"] + step_facts}
+
+    # -- V: check each rejection that has a stated reason
+    for ch in changes:
+        if ch["type"] != "否定" or ch["reason"] in ("", "没说理由"):
+            continue
+        about = [fact_view(f) for f in L["facts"] + step_facts if same(f["object"], ch["object"])]
+        vraw = judge("V", prompts["V"], {"题目原文": inp["question"], "条件清单": inp["conditions"],
+                                         "放弃的对象": ch["object"], "放弃的理由（原话）": ch["reason"] or ch["quote"],
+                                         "关于这个对象的事实": about})
+        calls["V"].append({"object": ch["object"], "raw": vraw})
+        if vraw:
+            ch["verdict"] = vraw.get("verdict") if vraw.get("verdict") in ("成立", "不成立", "说不清") else None
+            ch["in_question"] = vraw.get("in_question")
+            ch["contradicted_by"] = [i for i in vraw.get("contradicted_by") or [] if i in all_ids]
+
+    # -- program: unheeded facts
+    nq = inp["steps"][t]["query"] if t < len(inp["steps"]) else []
+    look = seg_text(st["after"]) + " " + seg_text(st.get("answer")) + " " + " ".join(nq)
+    focus = [x["object"] for x in Tt["targets"]] + ([L["bet"]] if L["bet"] else []) + [c["object"] for c in L["candidates"]]
+    unknown = any(key(x["object"]) in (key(UNKNOWN), "") for x in Tt["targets"])
+    missed = []
+    for f in step_facts:
+        relevant = (any(same(f["object"], o) for o in focus if o and key(o) != key(UNKNOWN))
+                    or (unknown and any(c["effect"] == "支持" for c in f["conditions"]))
+                    or f.get("answer_relation") in ("就是答案", "通往答案"))
+        if relevant and not mentioned(f["object"], look) and not any(same(f["object"], ch["object"]) for ch in changes):
+            missed.append(f)
+    missed.sort(key=lambda f: (f.get("answer_relation") not in ("就是答案", "通往答案"), f["id"]))
+    gold_docs = [d["doc"] for d in st["docs"] if d["status"] == "新" and gold and len(key(gold)) >= 4 and key(gold) in key(d["text"])]
+    missed_gold = [doc for doc in gold_docs if not mentioned(gold, look)]
+
+    # -- ledger update
+    active_prem = Tt["new_premises"] + [p for p in L["premises"] if p["id"] in Tt["still_used"]]
+    L["premises"] += Tt["new_premises"]
+    L["facts"] += step_facts
+    for ch in changes:
+        if ch["type"] == "新候选":
+            L["rejected"] = [r for r in L["rejected"] if not same(r["object"], ch["object"])]
+            if not in_list(ch["object"], L["candidates"]):
+                L["candidates"].append({"object": ch["object"], "step": t, "basis": ch["basis"]})
+        elif ch["type"] == "确认" and ch["condition"]:
+            L["confirmed"].append({"object": ch["object"], "condition": ch["condition"], "facts": ch["facts"], "step": t})
+        elif ch["type"] == "否定":
+            L["rejected"].append({"object": ch["object"], "step": t, "reason": ch["reason"] or ch["quote"]})
+            L["candidates"] = [c for c in L["candidates"] if not same(c["object"], ch["object"])]
+        elif ch["type"] == "冲突":
+            L["conflicts"].append({"object": ch["object"], "condition": ch["condition"], "step": t, "handling": ch["handling"]})
+    if bet and any(ch["type"] == "否定" and same(ch["object"], bet) for ch in changes):
+        bet = None
+    L["bet"] = bet or None
+
+    # -- render the chain line
+    intent = "；".join(f"找 {x['object']}（{' '.join(x['conditions']) or '—'}）" for x in Tt["targets"]) or "（未判）"
+    if Tt["same_target_as"]:
+        intent += f"；同第 {'、'.join(map(str, Tt['same_target_as']))} 步的目标"
+    for p in active_prem:
+        intent += f"；自加设定“{p['quote']}”：{p['what']}（题目没说）"
+    got_parts = [f"[{f['doc']}] {f['object']}：{f['quote'][:160]}" for f in step_facts[:5]]
+    got_parts += [f"[{d['doc']}]（{d['status']}）" for d in old_docs if any(f["doc"] == d["doc"] for f in old_facts)]
+    new_docs = [d for d in st["docs"] if d["status"] == "新"]
+    got = "；".join(got_parts) or ("新文档无关" if new_docs else "无新文档")
+    turn_parts = []
+    for ch in changes:
+        src = {"本步返回": "来自本步返回", "以前步骤的返回": "来自以前步骤的返回", "凭记忆或猜测": "凭记忆或猜测", "无": ""}.get(ch["basis"], "")
+        fs = f"（{'、'.join(ch['facts'])}）" if ch["facts"] else ""
+        if ch["type"] == "新候选":
+            turn_parts.append(f"新候选 {ch['object']}，{src}{fs}")
+        elif ch["type"] == "确认":
+            turn_parts.append(f"确认 {ch['object']} 的 {ch['condition'] or '条件'}，{src}{fs}")
+        elif ch["type"] == "否定":
+            v, tail = ch.get("verdict"), ""
+            if v == "不成立":
+                tail = "，理由不成立" + (f"：{'、'.join(ch.get('contradicted_by') or [])} 反驳" if ch.get("contradicted_by") else "") + ("（理由不在题目里）" if ch.get("in_question") is False else "")
+            elif v == "成立":
+                tail = "，理由成立"
+            turn_parts.append(f"放下 {ch['object']}：“{ch['reason'] or ch['quote']}”{tail}" if ch["reason"] != "没说理由" else f"放下 {ch['object']}，没说理由")
+        elif ch["type"] == "冲突":
+            what = f"“{ch['reason'] or ch['quote']}”" if ch["reason"] != "思考里没提" else f"证据{fs}，思考里没提"
+            turn_parts.append(f"冲突：{ch['object']} 与 {ch['condition'] or '条件'} 对不上（{what}），处理：{ch['handling'] or '未说明'}")
+        elif ch["type"] == "回头":
+            turn_parts.append(f"回头用上以前的事实{fs}")
+        elif ch["type"] == "换方向":
+            turn_parts.append(f"换方向：{ch['reason'] or ch['quote']}")
+    for f in missed[:2]:
+        rel = "（和正确答案有关）" if f.get("answer_relation") in ("就是答案", "通往答案") else ""
+        turn_parts.append(f"没理会 [{f['doc']}] 的 {f['object']}{rel}")
+    turn = "；".join(turn_parts) or "无"
+
+    types = []
+    for ch in changes:
+        if ch["type"] not in types:
+            types.append(ch["type"])
+    parsed = {"intent": intent, "got": got, "turn": turn, "turn_types": types,
+              "conflict_handling": next((ch["handling"] for ch in changes if ch["type"] == "冲突" and ch["handling"]), ""),
+              "turn_basis": next((ch["basis"] for ch in changes if ch["basis"] != "无"), "无"),
+              "old_facts_used": sorted({i for ch in changes for i in ch["facts"] if i in all_ids and all_ids[i]["step"] < t}),
+              "same_target_as": Tt["same_target_as"], "bet": L["bet"],
+              "self_premise": " / ".join(p["quote"] for p in active_prem),
+              "missed": [f["id"] for f in missed], "missed_gold_docs": missed_gold}
+    return {"step": t, "parsed": parsed,
+            "detail": {"targets": Tt, "facts": step_facts, "changes": changes, "dropped": dropped, "ledger_after": ledger_view(L)},
+            "calls": calls}
+
+
+def run_chain(inp, T, Dfacts, judge, prompts, mode="open", gold=None):
+    """One trajectory, one pass, one arm. T from run_targets; Dfacts from run_docs (shared by arms with the same gold setting).
+    gold is only used by the program (missed_gold_docs); it never enters a prompt here."""
+    assert mode in ("open", "query")
+    L = new_ledger()
+    return [run_step(inp, st, T, Dfacts, L, judge, prompts, mode, gold) for st in inp["steps"]]
+
+
+def load_prompts(ref_dir):
+    return {k: open(f"{ref_dir}/prompt_v16_{k}.txt", encoding="utf-8").read() for k in ("T", "D", "DG", "C", "Q", "V")}

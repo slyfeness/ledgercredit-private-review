@@ -1,0 +1,143 @@
+"""Select the new Stage 1 cohort on CPU and emit only source pointers and hashes."""
+from collections import Counter, defaultdict
+from pathlib import Path
+from hashlib import sha256
+import random
+import sys
+
+import sample_stage1 as frozen
+from build_exclusions import identity, qid, read, save, sha
+
+SEED = 20261201
+FRESH_SHA = 'f7c89384c053598ab189a18488eaeb8dcdb34748e582d5a3c760e68caa66a9ef'
+EXCLUSION_SHA = '14ee73f3132283a45b6dea1bb995b4eabc19ae1b0388b0a040418bfc0dafecbd'
+NEW10_SHA = '12f4cc8d7d9862a9c763cb8eef04c1623065a4fffb77727a9d6ee6c1f7b40c98'
+
+
+def exclusion_sets(old, refs):
+    assert sha(old/'FRESH10_MANIFEST.json') == FRESH_SHA
+    assert sha(old/'EXCLUSION_INDEX.json') == EXCLUSION_SHA
+    index = read(old/'EXCLUSION_INDEX.json')
+    assert index['sets']['e2e_used20']['consumed_rows'] == 20
+    sets = {}
+    for name, record in index['sets'].items():
+        ids = record['identities']
+        assert sha256(('\n'.join(ids)+'\n').encode('utf-8')).hexdigest() == record['sha256']
+        sets[name] = set(ids)
+    prior = read(old/'FRESH10_MANIFEST.json')['roster']
+    assert len(prior) == 10
+    sets['r4_FRESH10'] = set().union(*(identity(r['dataset'],r['trajectory_id'],r['qid'],r['question_sha256'],
+        refs(r['dataset'],r['qid'])) for r in prior.values()))
+    prior_new=old.parent/'chain-local-e2e-v131-20261129/NEW10_SOURCE_SELECTION.json'
+    assert sha(prior_new)==NEW10_SHA
+    new=read(prior_new)['roster']
+    assert len(new)==10
+    sets['r41_NEW10']=set().union(*(set(r['keys']) for r in new.values()))
+    return sets
+
+
+def draw(pools, seed=SEED):
+    rng = random.Random(seed)
+    grouped = {}
+    for g,pool in pools.items():
+        rows=defaultdict(list)
+        for row in pool:
+            rows[row['qid']].append(row)
+        if len(rows)<5:
+            return None
+        grouped[g]=rows
+    for _ in range(12000):
+        sample = [rng.choice(grouped[g][q]) for g in ('BCP','SAGE')
+                  for q in rng.sample(sorted(grouped[g]),5)]
+        if len({r['question_sha256'] for r in sample}) != 10:
+            continue
+        counts = Counter(r['outcome'] for r in sample)
+        if min(counts[x] for x in 'CWN') < 2 or sum(r['steps']>=15 for r in sample)<4:
+            continue
+        rng.shuffle(sample)
+        return sample
+    return None
+
+
+def main(old, out):
+    provenance=old/'PROVENANCE'
+    prior=read(old/'FRESH10_MANIFEST.json')
+    split_path=provenance/'BCP_SPLIT_INDEX.json'
+    locked=read(provenance/'NATURAL_COHORT_LOCK.json')
+    split={k:set(map(str,v)) for k,v in read(split_path).items()}
+    assert len(split['train'])==664 and len(split['test'])==166 and not split['train']&split['test']
+    assert sha(split_path)==locked['datasets']['BrowseCompPlus']['provenance']['source_sha256']
+    sage=locked['datasets']['SAGE']['provenance']
+    train={Path(r['path']).name:r for r in sage['sources']}
+    assert sage['split']=='four original official train files' and len(train)==4
+    methods=frozen.load_native_functions()
+    references={}
+    for g in ('BCP','SAGE'):
+        path=provenance/f'{g}_GENERATION_REFERENCE.json'
+        assert sha(path)==prior['split_reference_sha256'][path.name]
+        references[g]=read(path)
+        assert set(references[g])==set(map(str,locked['datasets'][frozen.NAMES[g]]['question_ids']))
+    assert sha(provenance/'NATURAL_COHORT_LOCK.json')==prior['split_reference_sha256']['NATURAL_COHORT_LOCK.json']
+    def source_ids(g,q):
+        return methods['identities'](g,q,references[g][q])
+    sets=exclusion_sets(old,source_ids)
+    forbidden=set().union(*sets.values())
+    rng=random.Random(SEED)
+    inspected, filtered, grade_sources=Counter(),Counter(),{}
+    queues,pools={},{}
+    for g,path in frozen.SOURCES.items():
+        grades,sources=frozen.grade_index(g)
+        grade_sources.update(sources)
+        eligible=[]
+        for p in sorted(path.iterdir()):
+            tid,q=p.name,qid(p.name)
+            if '__rep' not in tid or q not in references[g] or tid not in grades:
+                continue
+            keys=identity(g,tid,q,source_ids=source_ids(g,q))
+            if keys&forbidden:
+                filtered[g]+=1
+                continue
+            ref=references[g][q]
+            proof=frozen.test_partition(g,q,ref,split,locked,train)
+            eligible.append((p,ref,keys,grades[tid],proof))
+        rng.shuffle(eligible)
+        queues[g]=iter(eligible)
+        pools[g]=[]
+    selected=None
+    for target in (48,96,192,384,10000):
+        for g,queue in queues.items():
+            while len(pools[g])<target:
+                args=next(queue,None)
+                if args is None:
+                    break
+                inspected[g]+=1
+                p,ref,keys,grade,proof=args
+                row=frozen.row_for(g,p,ref,keys,forbidden,grade,methods,proof)
+                if row is not None:
+                    pools[g].append(row)
+        selected=draw(pools)
+        if selected:
+            break
+    assert selected and selected==draw(pools)
+    used=set().union(*(set(x['keys']) for x in selected))
+    overlap={name:len(used&x) for name,x in sets.items()}
+    overlap.update(BCP_test166=sum(x['dataset']=='BCP' and x['qid'] in split['test'] for x in selected),
+                   SAGE_test_eval_source_partition=sum(x['dataset']=='SAGE' and x['split_proof']['original_locator']['file'] not in train for x in selected),
+                   DSW_heldout377=sum(x['dataset']=='DSW' for x in selected))
+    assert not any(overlap.values())
+    roster={}
+    for i,row in enumerate(selected,1):
+        record={k:v for k,v in row.items() if k not in {'archive','reference_aliases'}}
+        record.update(raw_sha256=sha(Path(row['source_path'])),terminal_sha256=sha(Path(row['terminal_path'])))
+        roster[f'newb_{i:02d}']=record
+    save(out,dict(seed=SEED,roster=roster,overlap=overlap,historical_index_sha256=EXCLUSION_SHA,
+        fresh10_manifest_sha256=FRESH_SHA,new10_source_sha256=NEW10_SHA,
+        source_hashes={k:sha(provenance/k) for k in ('BCP_SPLIT_INDEX.json',
+        'NATURAL_COHORT_LOCK.json','BCP_GENERATION_REFERENCE.json','SAGE_GENERATION_REFERENCE.json')},
+        grade_sources=grade_sources,inspected=dict(inspected),prefiltered=dict(filtered),
+        eligible={g:len(pool) for g,pool in pools.items()},test_payloads_opened=False,models_called=0))
+    print(f'Selected {len(roster)} trajectories; {len(overlap)} exclusion checks, zero model calls.',flush=True)
+
+
+if __name__=='__main__':
+    main(*map(Path,sys.argv[1:]))

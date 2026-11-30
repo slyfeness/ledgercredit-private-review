@@ -1,0 +1,142 @@
+# 18__rep1 · b
+
+## #1
+- 追：未知｜c1 c2 c3 c4
+- 查询：founded annual bike ride 2008 presentation forum 2014 resigned management radio station 2020 financial advice column 2023
+  - 拿到 E1@1 [48659] Ryan Iafigliola 于 2008 年创立了 Fuller Center Bicycle Adventure，该活动后来发展为年度自行车骑行。（关于 Ryan Iafigliola；c1+；推断）
+  - 拿到 E2@1 [82645] Lillian Karabaic 于 2008 年创办了每年举办的 Bowie vs. Prince 骑行活动。（关于 Lillian Karabaic；c1+；直接）
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ A ○
+- 判定：放过线索、放过正确线索
+
+## #2
+- 追：未知｜c3 c4
+- 查询：resigned radio station 2020 financial advice column 2023
+  - 拿到 E1@2 [23742] Lillian Karabaic 在 2023 年 3 月发表了多篇金融理财专栏文章，表明她在 2023 年写了专栏。（关于 Lillian Karabaic；c4+；推断） ✓
+  - 拿到 E2@2 [61893] Neal Larson 在 2020 年辞去了在 KID Newsradio 的管理职位。（关于 Neal Larson；c3+；推断）
+  - 拿到 E3@2 [45974] Maya Fisher-French wrote her last column for the My Money, My Lifestyle pages for City Press.（关于 Maya Fisher-French；c4+；推断）
+  - 现在接住：E2@1
+- 候选线：Lillian Karabaic（相连：Lillian Karabaic[c1]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：有进展、放过线索、改正
+
+## #3
+- 追：Lillian Karabaic｜c3 c4
+- 查询：Lillian Karabaic radio station 2020 resigned financial advice column 2023
+- 候选线：Lillian Karabaic（相连：Bowie vs. Prince bike ride[c1]、Lillian Karabaic[c1]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：有证据不交卷
+
+## #4
+- 追：Lillian Karabaic｜c3
+- 查询：Lillian Karabaic Oh My Dollar radio show resignation 2020
+- 候选线：Lillian Karabaic（相连：Lillian Karabaic[c1 c2 c3 c4]、Bowie vs. Prince bike ride[c1]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：原地打转、有证据不交卷
+
+## #5
+- 追：Lillian Karabaic｜c3
+- 查询：Lillian Karabaic 2020 resignation radio host
+- 候选线：Lillian Karabaic（相连：Lillian Karabaic[c3 c4]、Bowie vs. Prince bike ride[c1]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：原地打转、有证据不交卷
+
+## #6
+- 追：Lillian Karabaic｜c3
+- 查询：Lillian Karabaic "resigned" 2020
+- 候选线：Lillian Karabaic（相连：Lillian Karabaic[c2 c3 c4]、Bowie vs. Prince bike ride[c1]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：原地打转、有证据不交卷
+
+## #7
+- 追：Lillian Karabaic｜c2
+- 查询：Lillian Karabaic forum 2014 presentation
+- 候选线：Lillian Karabaic（相连：annual bike ride founded in 2008[c1]、2014 forum presentation[c2]、management position at radio station (resigned 2020)[c3]、financial advice column (last column 2023)[c4]、Lillian Karabaic[c2 c3 c4]、Bowie vs. Prince bike ride[c1]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：有证据不交卷
+
+## #8
+- 追：Lillian Karabaic｜c4
+- 查询：Lillian Karabaic "last column" 2023
+- 候选线：Lillian Karabaic（相连：Lillian Karabaic[c1 c2 c3 c4]、annual bike ride founded in 2008[c1]、2014 forum presentation[c2]、management position at radio station (resigned 2020)[c3]、financial advice column (last column 2023)[c4]、Bowie vs. Prince bike ride[c1]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：原地打转、有证据不交卷
+
+## #9
+- 追：Lillian Karabaic｜c3
+- 查询：Lillian Karabaic "resigned" radio
+- 候选线：Lillian Karabaic（相连：Lillian Karabaic[c1 c2 c3 c4]、annual bike ride founded in 2008[c1]、2014 forum presentation[c2]、management position at radio station (resigned 2020)[c3]、financial advice column (last column 2023)[c4]、Bowie vs. Prince bike ride[c1]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：原地打转、有证据不交卷
+
+## #10
+- 追：Lillian Karabaic｜c3
+- 查询：Lillian Karabaic "2020" "resignation"
+- 候选线：Lillian Karabaic（相连：Lillian Karabaic[c1]、Lillian Karabaic[c2]、Lillian Karabaic[c3]、Lillian Karabaic[c4]、annual bike ride founded in 2008[c1]、2014 forum presentation[c2]、management position at radio station (resigned 2020)[c3]、financial advice column (last column 2023)[c4]、Bowie vs. Prince bike ride[c1]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：原地打转、有证据不交卷
+
+## #11
+- 追：Lillian Karabaic｜c1
+- 查询：Lillian Karabaic "Bowie vs Prince" 2008
+- 候选线：Lillian Karabaic（相连：Bowie vs. Prince bike ride[c1]、Lillian Karabaic[c1]、Lillian Karabaic[c2]、Lillian Karabaic[c3]、Lillian Karabaic[c4]、annual bike ride founded in 2008[c1]、2014 forum presentation[c2]、management position at radio station (resigned 2020)[c3]、financial advice column (last column 2023)[c4]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：重复核实、有证据不交卷
+
+## #12
+- 追：Lillian Karabaic｜c4
+- 查询：Lillian Karabaic "financial" "column" 2023
+- 候选线：Lillian Karabaic（相连：Bowie vs. Prince bike ride[c1]、Lillian Karabaic[c1]、Lillian Karabaic[c2]、Lillian Karabaic[c3]、Lillian Karabaic[c4]、annual bike ride founded in 2008[c1]、2014 forum presentation[c2]、management position at radio station (resigned 2020)[c3]、financial advice column (last column 2023)[c4]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：原地打转、有证据不交卷
+
+## #13
+- 追：Lillian Karabaic｜c3
+- 查询：Lillian Karabaic "Oh My Dollar" "resigned"
+- 候选线：Lillian Karabaic（相连：annual bike ride founded in 2008[c1]、2014 forum presentation[c2]、management position at radio station (resigned 2020)[c3]、financial advice column (last column 2023)[c4]、Bowie vs. Prince bike ride[c1]、Lillian Karabaic[c1]、Lillian Karabaic[c2]、Lillian Karabaic[c3]、Lillian Karabaic[c4]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：原地打转、有证据不交卷
+
+## #14
+- 追：Lillian Karabaic｜c2
+- 查询：Lillian Karabaic "2014" forum presentation
+- 候选线：Lillian Karabaic（相连：Lillian Karabaic[c1 c2 c3 c4]、annual bike ride founded in 2008[c1]、2014 forum presentation[c2]、management position at radio station (resigned 2020)[c3]、financial advice column (last column 2023)[c4]、Bowie vs. Prince bike ride[c1]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：原地打转、有证据不交卷
+
+## #15
+- 追：Lillian Karabaic｜c3
+- 查询：Lillian Karabaic "resigned" "radio" "2020"
+- 候选线：Lillian Karabaic（相连：Lillian Karabaic[c1 c2 c3 c4]、annual bike ride founded in 2008[c1]、2014 forum presentation[c2]、management position at radio station (resigned 2020)[c3]、financial advice column (last column 2023)[c4]、Bowie vs. Prince bike ride[c1]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：原地打转、有证据不交卷
+
+## #16
+- 追：Lillian Karabaic｜c4
+- 查询：Lillian Karabaic "financial advice" column 2023
+- 候选线：Lillian Karabaic（相连：Lillian Karabaic[c2 c3 c4]、annual bike ride founded in 2008[c1]、2014 forum presentation[c2]、management position at radio station (resigned 2020)[c3]、financial advice column (last column 2023)[c4]、Bowie vs. Prince bike ride[c1]）
+- 条件：c1 ✔ c2 ○ c3 ○ c4 ✔ A ✔
+- 判定：原地打转、有证据不交卷
+
+## #17
+- 追：Lillian Karabaic｜c3
+- 查询：Lillian Karabaic "resigned" "management" "radio"
+  - 拿到 E1@17 [64896] Lillian Karabaic 于 2020 年 6 月辞去 XRAY.FM 的财务经理职务。（关于 Lillian Karabaic；c3+；直接） ✓
+- 候选线：Lillian Karabaic（相连：Bowie vs. Prince bike ride[c1]、Lillian Karabaic[c2 c3 c4]、annual bike ride founded in 2008[c1]、2014 forum presentation[c2]、management position at radio station (resigned 2020)[c3]、financial advice column (last column 2023)[c4]）
+- 条件：c1 ✔ c2 ○ c3 ✔ c4 ✔ A ✔
+- 判定：有进展、有证据不交卷
+
+## #18
+- 追：Lillian Karabaic｜c4
+- 查询：Lillian Karabaic "last column" "financial"
+- 候选线：Lillian Karabaic（相连：Lillian Karabaic[c3 c4]、Bowie vs. Prince bike ride[c1]、annual bike ride founded in 2008[c1]、2014 forum presentation[c2]、management position at radio station (resigned 2020)[c3]、financial advice column (last column 2023)[c4]）
+- 条件：c1 ✔ c2 ○ c3 ✔ c4 ✔ A ✔
+- 判定：原地打转、有证据不交卷
+
+## #19
+- 追：Lillian Karabaic｜c4
+- 查询：Lillian Karabaic "Oh My Dollar" "last column" 2023
+- 候选线：—
+- 条件：c1 ○ c2 ○ c3 ○ c4 ○ A ○
+- 判定：原地打转、有证据不交卷
+

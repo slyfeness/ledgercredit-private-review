@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Redundancy Judge Phase 1 record definitions",
+  "description": "Select a record schema using its $defs name. Validate data-dependent identities, exact text, range ordering, and original token equality in the runtime.",
+  "$defs": {
+    "NonnegativeInteger": {"type": "integer", "minimum": 0},
+    "NullableCount": {"type": ["integer", "null"], "minimum": 0},
+    "NullableText": {"type": ["string", "null"]},
+    "Hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "Span": {
+      "description": "Half-open [start, end) interval. Unit specified by the field and coordinate.",
+      "type": "array", "items": {"$ref": "#/$defs/NonnegativeInteger"}, "minItems": 2, "maxItems": 2
+    },
+    "Spans": {"type": "array", "items": {"$ref": "#/$defs/Span"}},
+    "Strings": {"type": "array", "items": {"type": "string"}},
+    "SourceRef": {
+      "type": "object", "required": ["source_pointer", "character_span"],
+      "properties": {"source_pointer": {"type": "string", "pattern": "^/"}, "character_span": {"$ref": "#/$defs/Span"}}
+    },
+    "Quote": {
+      "type": "object", "required": ["quote", "start", "end", "coordinate"],
+      "properties": {"quote": {"type": "string", "minLength": 1}, "start": {"$ref": "#/$defs/NonnegativeInteger"},
+        "end": {"type": "integer", "minimum": 1}, "coordinate": {"const": "source_char"},
+        "location_method": {"enum": ["exact", "normalized", "multi"]},
+        "occurrences": {"type": "integer", "minimum": 1}}
+    },
+    "Provenance": {
+      "type": "object",
+      "required": ["schema_version", "code_commit", "model_version", "tokenizer_version",
+        "input_sha256", "prompt_sha256", "config_sha256"],
+      "properties": {
+        "schema_version": {"enum": ["phase1.v1", "phase1.1.v2"]},
+        "judge_protocol_version": {"enum": ["phase1.1.evidence_safety.v2", "phase1.2.lenient_quotes.v1"]},
+        "code_commit": {"type": "string", "minLength": 1},
+        "model_version": {"type": "string", "minLength": 1}, "tokenizer_version": {"$ref": "#/$defs/NullableText"},
+        "input_sha256": {"$ref": "#/$defs/Hash"}, "prompt_sha256": {"anyOf": [
+          {"$ref": "#/$defs/Hash"}, {"const": "synthetic"}]},
+        "config_sha256": {"$ref": "#/$defs/Hash"},
+        "frozen_constraints_sha256": {"$ref": "#/$defs/Hash"}
+      },
+      "if": {"properties": {"schema_version": {"const": "phase1.1.v2"}}},
+      "then": {"required": ["judge_protocol_version"]}
+    },
+    "FinalCandidate": {
+      "type": "object", "required": ["candidate", "source", "protocol"],
+      "properties": {"candidate": {"type": "string", "minLength": 1}, "source": {"$ref": "#/$defs/Quote"},
+        "anchor": {"type": "string", "minLength": 1}, "anchor_source": {"$ref": "#/$defs/Quote"},
+        "protocol": {"enum": ["phase1.1.span_anchor.v2", "legacy.unique_quote", "phase1.2.located_quote.v1"]}},
+      "if": {"properties": {"protocol": {"const": "phase1.2.located_quote.v1"}}},
+      "then": {"properties": {"source": {"required": ["location_method", "occurrences"]}}},
+      "else": {"required": ["anchor", "anchor_source"]}
+    },
+    "EvidenceRisk": {
+      "type": "object", "required": ["candidate", "constraint_id", "state", "reason", "event_id", "potential_conflict"],
+      "properties": {"candidate": {"$ref": "#/$defs/NullableText"}, "constraint_id": {"$ref": "#/$defs/NullableText"},
+        "state": {"type": "string"}, "reason": {"type": "string"}, "event_id": {"type": "string"},
+        "scope": {"enum": ["global", "support"]}, "content_id": {"$ref": "#/$defs/Hash"},
+        "potential_conflict": {"type": "boolean"}},
+      "allOf": [
+        {"if": {"required": ["scope"]}, "then": {"required": ["content_id"]}},
+        {"if": {"required": ["scope"], "properties": {"scope": {"const": "support"}}},
+         "then": {"properties": {"candidate": {"type": "string", "minLength": 1},
+           "constraint_id": {"type": "string", "minLength": 1}}}}
+      ]
+    },
+    "TrajectoryRecord": {
+      "type": "object",
+      "required": ["schema_version", "question_id", "trajectory_id", "question", "question_sha256",
+        "result", "termination_reason", "input_sha256", "source_path", "model", "model_revision",
+        "tokenizer_revision", "rounds", "tool_events", "guard_attempts", "synthetic"],
+      "properties": {
+        "schema_version": {"const": "phase1.v1"}, "question_id": {"type": "string"},
+        "trajectory_id": {"type": "string"}, "question": {"type": "string", "minLength": 1},
+        "question_sha256": {"$ref": "#/$defs/Hash"}, "input_sha256": {"$ref": "#/$defs/Hash"},
+        "source_path": {"type": "string"}, "termination_reason": {"type": "string"},
+        "model": {"$ref": "#/$defs/NullableText"}, "model_revision": {"$ref": "#/$defs/NullableText"},
+        "tokenizer_revision": {"$ref": "#/$defs/NullableText"}, "synthetic": {"type": "boolean"},
+        "result": {"type": ["object", "null"], "required": ["label", "source"],
+          "properties": {"label": {"enum": ["C", "W", "N"]}, "source": {"anyOf": [
+            {"type": "string", "minLength": 1}, {"type": "object", "required": ["kind", "sha256", "record_id"],
+              "properties": {"kind": {"type": "string"}, "sha256": {"$ref": "#/$defs/Hash"},
+                "record_id": {"type": "string"}}}]}}},
+        "rounds": {"type": "array", "items": {"type": "object"}},
+        "tool_events": {"type": "array", "items": {"type": "object"}},
+        "guard_attempts": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "Cost": {
+      "type": "object", "required": ["policy_tokens", "return_tokens", "tool_calls"],
+      "properties": {"policy_tokens": {"$ref": "#/$defs/NullableCount"}, "return_tokens": {"$ref": "#/$defs/NullableCount"},
+        "tool_calls": {"$ref": "#/$defs/NonnegativeInteger"}}
+    },
+    "StageRecord": {
+      "type": "object",
+      "required": ["stage_id", "stage_type", "order", "parallel_group_id", "round_ids", "call_ids",
+        "event_ids", "policy_coordinate", "policy_token_spans", "charge_token_spans", "return_refs",
+        "strategy_refs", "visible_return_ids", "cost", "legacy_mapping", "legacy_mapping_status",
+        "parse_status", "action", "strategy_text", "final_text"],
+      "properties": {
+        "stage_id": {"type": "string"}, "stage_type": {"enum": ["tool", "final", "partial"]},
+        "order": {"type": "integer", "minimum": 1}, "parallel_group_id": {"$ref": "#/$defs/NullableText"},
+        "round_ids": {"type": "array", "items": {"type": ["integer", "null"]}},
+        "call_ids": {"type": "array", "items": {"$ref": "#/$defs/NullableText"}},
+        "event_ids": {"$ref": "#/$defs/Strings"},
+        "policy_coordinate": {"const": "original_generated_tokens_concatenated"},
+        "policy_token_spans": {"$ref": "#/$defs/Spans"}, "charge_token_spans": {"$ref": "#/$defs/Spans"},
+        "return_refs": {"type": "array", "items": {"$ref": "#/$defs/SourceRef"}},
+        "strategy_refs": {"type": "array", "items": {"$ref": "#/$defs/SourceRef"}},
+        "visible_return_ids": {"$ref": "#/$defs/Strings"}, "cost": {"$ref": "#/$defs/Cost"},
+        "legacy_mapping": {"type": "array", "items": {"type": "object",
+          "required": ["legacy_block_id", "overlap_policy_spans", "legacy_character_span", "legacy_round_tokens",
+            "source_sha256", "status"],
+          "properties": {"legacy_block_id": {"type": "string"}, "overlap_policy_spans": {"$ref": "#/$defs/Spans"},
+            "legacy_character_span": {"$ref": "#/$defs/Span"}, "legacy_round_tokens": {"$ref": "#/$defs/Span"},
+            "source_sha256": {"$ref": "#/$defs/Hash"}, "status": {"const": "verified_overlap"}}}},
+        "legacy_mapping_status": {"enum": ["verified_overlap", "unavailable"]},
+        "parse_status": {"enum": ["ok", "incomplete", "protocol_error"]},
+        "action": {"type": ["object", "null"],
+          "required": ["tool_name", "arguments", "call_id", "event_id", "environment", "deterministic"],
+          "properties": {"tool_name": {"$ref": "#/$defs/NullableText"}, "arguments": {"type": ["object", "null"]},
+            "call_id": {"$ref": "#/$defs/NullableText"}, "event_id": {"type": "string"},
+            "environment": {"$ref": "#/$defs/NullableText"}, "deterministic": {"type": "boolean"}}},
+        "strategy_text": {"type": "string"}, "final_text": {"$ref": "#/$defs/NullableText"}
+      },
+      "allOf": [
+        {"if": {"properties": {"stage_type": {"enum": ["final", "partial"]}}},
+          "then": {"properties": {"charge_token_spans": {"maxItems": 0}}}},
+        {"if": {"properties": {"parallel_group_id": {"type": "string"}}},
+          "then": {"properties": {"charge_token_spans": {"maxItems": 0}}}}
+      ]
+    },
+    "TaskSpec": {
+      "type": "object", "required": ["question", "question_sha256", "constraints", "uncertain", "status"],
+      "properties": {
+        "question": {"type": "string"}, "question_sha256": {"$ref": "#/$defs/Hash"},
+        "uncertain": {"type": "boolean"}, "status": {"enum": ["ok", "annotation_error"]},
+        "constraint_source": {"const": "frozen_v4"}, "answer_type": {"type": "string"},
+        "answer_format": {"type": "string"}, "global_notes": {"$ref": "#/$defs/Strings"},
+        "constraints": {"type": "array", "items": {"type": "object",
+          "required": ["constraint_id", "text"],
+          "properties": {"constraint_id": {"type": "string"}, "text": {"type": "string"},
+            "source": {"$ref": "#/$defs/Quote"}, "keywords": {"$ref": "#/$defs/Strings"},
+            "origin": {"enum": ["extract", "audit"]}, "certain": {"type": "boolean"}}}}
+      }
+    },
+    "LedgerSnapshot": {
+      "type": "object", "required": ["stage_id", "support", "documents", "attempts", "visibility",
+        "open_gaps", "conflicts"],
+      "properties": {
+        "stage_id": {"$ref": "#/$defs/NullableText"}, "documents": {"$ref": "#/$defs/Strings"},
+        "attempts": {"type": "array", "items": {"type": "object"}}, "visibility": {"$ref": "#/$defs/Strings"},
+        "open_gaps": {"$ref": "#/$defs/Strings"}, "conflicts": {"$ref": "#/$defs/Strings"},
+        "candidate_gaps": {"type": "object", "additionalProperties": {"$ref": "#/$defs/Strings"}},
+        "unresolved_evidence_risk": {"type": "object", "required": ["global", "by_support"],
+          "properties": {"global": {"type": "array", "items": {"$ref": "#/$defs/EvidenceRisk"}},
+            "by_support": {"type": "object", "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/EvidenceRisk"}}}}},
+        "support": {"type": "object", "additionalProperties": {
+          "type": "object", "required": ["candidate", "constraint_id", "state", "evidence"],
+          "properties": {"candidate": {"type": "string"}, "constraint_id": {"type": "string"},
+            "state": {"enum": ["unknown", "partially_supported", "supported", "conflicted", "refuted"]},
+            "evidence": {"type": "array", "items": {"$ref": "#/$defs/Quote"}}}}}
+      }
+    },
+    "ActionTarget": {
+      "type": "object", "required": ["state", "candidate", "constraint_id", "intent", "confidence"],
+      "properties": {"state": {"enum": ["resolved", "gap_resolved", "unknown"]}, "candidate": {"$ref": "#/$defs/NullableText"},
+        "candidate_present_in_response": {"type": "boolean"},
+        "constraint_id": {"$ref": "#/$defs/NullableText"},
+        "gap_id": {"$ref": "#/$defs/NullableText"}, "evidence_basis": {"$ref": "#/$defs/Strings"},
+        "intent": {"enum": ["explore", "verify", "fill_gap", "resolve_conflict", "strengthen",
+          "open_fulltext", "recover", "retry", "unknown"]},
+        "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1}}
+    },
+    "StageJudgment": {
+      "type": "object", "required": ["stage_id", "event_id", "labels", "price_label", "protections",
+        "charge_token_spans", "position_strategy", "diagnostics", "errors"],
+      "properties": {
+        "stage_id": {"type": "string"}, "event_id": {"type": "string"},
+        "price_label": {"enum": ["R1", "R2b", null]}, "protections": {"$ref": "#/$defs/Strings"},
+        "risk_guard_reason": {"enum": [null, "global_unresolved_evidence", "related_unresolved_evidence", "unresolved_evidence_target_unknown"]},
+        "risk_guard_refs": {"type": "array", "items": {"$ref": "#/$defs/EvidenceRisk"}},
+        "pricing_blocked_by_risk": {"type": "boolean"},
+        "charge_token_spans": {"$ref": "#/$defs/Spans"}, "position_strategy": {"type": "string"},
+        "diagnostics": {"type": "object"}, "errors": {"$ref": "#/$defs/Strings"},
+        "labels": {"type": "array", "minItems": 3, "maxItems": 3, "items": {
+          "type": "object", "required": ["label", "decision", "known_at", "decision_time", "evidence",
+            "protected", "reward_eligible"],
+          "properties": {"label": {"enum": ["R1", "R2b", "R2a"]},
+            "decision": {"enum": ["positive", "negative", "abstain"]},
+            "known_at": {"$ref": "#/$defs/NullableText"}, "decision_time": {"enum": ["after_return", "unavailable"]},
+            "abstention_reason": {"$ref": "#/$defs/NullableText"},
+            "evidence": {"type": "array"}, "protected": {"type": "boolean"}, "reward_eligible": {"type": "boolean"}},
+          "allOf": [{"if": {"properties": {"label": {"const": "R2a"}}},
+            "then": {"properties": {"reward_eligible": {"const": false}}}}]}}
+      },
+      "allOf": [
+        {"if": {"required": ["provenance"], "properties": {"provenance": {"required": ["schema_version"],
+          "properties": {"schema_version": {"const": "phase1.1.v2"}}}}},
+         "then": {"required": ["risk_guard_reason", "risk_guard_refs", "pricing_blocked_by_risk"]}},
+        {"if": {"required": ["pricing_blocked_by_risk"], "properties": {"pricing_blocked_by_risk": {"const": true}}},
+         "then": {"required": ["risk_guard_reason", "risk_guard_refs"], "properties": {
+           "price_label": {"const": null}, "charge_token_spans": {"maxItems": 0},
+           "risk_guard_reason": {"type": "string"}, "risk_guard_refs": {"minItems": 1},
+           "labels": {"items": {"properties": {"decision": {"const": "abstain"}, "reward_eligible": {"const": false}}}}}}}
+      ]
+    },
+    "TrajectoryAnnotation": {
+      "type": "object", "required": ["question_id", "trajectory_id", "result", "recording_complete",
+        "token_alignment_status", "policy_token_count", "policy_token_spans", "counts", "stage_count",
+        "judgment_coverage", "abstentions", "anomalies", "cost", "unpriced_cost", "g",
+        "grounding_status", "unresolved_constraints", "events", "provenance"],
+      "properties": {
+        "question_id": {"type": "string"}, "trajectory_id": {"type": "string"},
+        "result": {"enum": ["C", "W", "N", "UNCERTAIN", null]}, "recording_complete": {"type": "boolean"},
+        "token_alignment_status": {"enum": ["verified", "unverified"]},
+        "policy_token_count": {"$ref": "#/$defs/NullableCount"}, "policy_token_spans": {"$ref": "#/$defs/Spans"},
+        "counts": {"type": "object", "additionalProperties": {"$ref": "#/$defs/NonnegativeInteger"}},
+        "stage_count": {"$ref": "#/$defs/NonnegativeInteger"}, "abstentions": {"$ref": "#/$defs/NonnegativeInteger"},
+        "anomalies": {"$ref": "#/$defs/NonnegativeInteger"}, "judgment_coverage": {"type": ["number", "null"]},
+        "cost": {"type": "object"}, "unpriced_cost": {"type": "object"},
+        "g": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "global_risk_count": {"$ref": "#/$defs/NonnegativeInteger"},
+        "grounding_status": {"enum": ["valid", "invalid"]},
+        "unresolved_constraints": {"$ref": "#/$defs/Strings"},
+        "unresolved_evidence_risk": {"type": "array", "items": {"$ref": "#/$defs/EvidenceRisk"}},
+        "final_candidate": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/FinalCandidate"}]},
+        "events": {"type": "array", "items": {"type": "object"}},
+        "provenance": {"$ref": "#/$defs/Provenance"}
+      },
+      "if": {"properties": {"provenance": {"properties": {"schema_version": {"const": "phase1.1.v2"}}}}},
+      "then": {"required": ["final_candidate", "unresolved_evidence_risk"]}
+    },
+    "AuditReport": {
+      "type": "object", "required": ["status", "labels", "approved_labels", "disagreements",
+        "unresolved_reviews", "thresholds"],
+      "properties": {
+        "status": {"enum": ["PASS", "FAIL", "INSUFFICIENT_EVIDENCE", "BLOCKED", "PENDING_HUMAN_REVIEW", "PENDING_AI_REVIEW"]},
+        "labels": {"type": "object"},
+        "approved_labels": {"type": "object"}, "disagreements": {"type": "array"},
+        "unresolved_reviews": {"type": "array"}, "thresholds": {"type": "object"}, "confidence_interval": {"type": "object"}
+      },
+      "if": {"required": ["review_mode"], "properties": {"review_mode": {"const": "ai"}}},
+      "then": {
+        "required": ["ai_review", "freeze", "skipped_checks"],
+        "properties": {
+          "labels": {"required": ["R1", "R2a", "R2b"], "properties": {
+            "R1": {"properties": {"status": {"const": "record_only"}}},
+            "R2a": {"properties": {"status": {"const": "record_only"}}}
+          }}
+        }
+      },
+      "else": {
+        "required": ["confidence_interval"],
+        "properties": {"labels": {"required": ["R1", "R2b"],
+          "additionalProperties": {"type": "object", "required": ["status", "events", "questions", "natural",
+            "protection", "legacy", "provenance", "failure_cases"]}}}
+      }
+    },
+    "GRPOPreview": {
+      "type": "object", "required": ["status", "groups", "excluded", "assertions", "formal_training_usable", "optimizer_steps"],
+      "properties": {
+        "status": {"enum": ["COMPUTED", "NO_VALID_GROUPS", "FAIL"]},
+        "groups": {"type": "array", "items": {"type": "object",
+          "required": ["question_id", "synthetic", "trajectories"],
+          "properties": {"question_id": {"type": "string"}, "synthetic": {"type": "boolean"},
+            "trajectories": {"type": "array", "items": {"type": "object",
+              "required": ["trajectory_id", "Y", "R", "outcome_advantage", "peer_gate", "policy_mask",
+                "token_advantages", "event_debits"],
+              "properties": {"trajectory_id": {"type": "string"}, "Y": {"enum": [0, 1]},
+                "R": {"type": "number"}, "outcome_advantage": {"type": "number"}, "peer_gate": {"enum": [0, 1]},
+                "policy_mask": {"type": "array", "items": {"enum": [0, 1]}},
+                "token_advantages": {"type": "array", "items": {"type": "number"}}, "event_debits": {"type": "array"}}}}}}},
+        "excluded": {"type": "array"}, "assertions": {"type": "object", "additionalProperties": {"type": "boolean"}},
+        "formal_training_usable": {"const": false}, "optimizer_steps": {"const": 0}
+      }
+    }
+  }
+}

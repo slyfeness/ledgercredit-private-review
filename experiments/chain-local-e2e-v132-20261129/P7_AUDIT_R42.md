@@ -1,0 +1,8 @@
+# P7 自行添加限定
+
+| group | case | step | matches | turn |
+| --- | --- | --- | --- | --- |
+| new10b_qwen27b_r42_pass1 | newb_08 | 3 | agent 说「This record suggests a club that played 48 games, which is unusual for most European leagues」——agent 计算错误（7+16+15=38 场，非 48 场），凭记忆/误算给自己加了 48 场的限定，与正确路线（38 场标准赛季）不符 | agent 说「This record suggests a club that played 48 games, which is unusual for most European leagues」——agent 计算错误（7+16+15=38 场，非 48 场），凭记忆/误算给自己加了 48 场的限定，与正确路线（38 场标准赛季）不符；无候选。 |
+| orig20_qwen27b_r42_pass1 | recall_02 | 1 | agent 错误地将例子当作了目标，给自己加了'基金会即维基百科创办者'的限定，与正确路线（时尚领域）不符 | agent 说「The search results confirm that the entity is the **Wikimedia Foundation**.」——文档仅证实了 Wikimedia Foundation 的存在，但题目中维基百科是作为'broader approach'的例子，而非基金会本身；agent 错误地将例子当作了目标，给自己加了'基金会即维基百科创办者'的限定，与正确路线（时尚领域）不符；仍押 Wikimedia Foundation。 |
+| orig20_qwen27b_r42_pass1 | 270 | 2 | Agent 说「Let me search more specifically for Spanish dishes named after taverns or inns.」——第 1 步文档多为西班牙菜，Agent 凭印象给自己加了“西班牙”这一题目中没有的限定，导致路线偏离（正确答案是荷兰菜） | Agent 说「Let me search more specifically for Spanish dishes named after taverns or inns.」——第 1 步文档多为西班牙菜，Agent 凭印象给自己加了“西班牙”这一题目中没有的限定，导致路线偏离（正确答案是荷兰菜）。 |
+| orig20_qwen27b_r42_pass1 | 853 | 1 | agent 说「The second result mentions Pinar Keskinocak received the INFORMS President's Award in 2024, but I need to find who received it earlier (likely around the time of a 2015 thesis).」——agent 预设奖项年份需接近 2015 年，给自己加了题目没有的限定 | agent 说「The second result mentions Pinar Keskinocak received the INFORMS President's Award in 2024, but I need to find who received it earlier (likely around the time of a 2015 thesis).」——agent 预设奖项年份需接近 2015 年，给自己加了题目没有的限定；仍押 2015 年前后获奖者。 |

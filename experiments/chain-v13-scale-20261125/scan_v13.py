@@ -1,0 +1,28 @@
+"""Check public prompt bytes against private v13 inputs before any upload."""
+from pathlib import Path
+import json, re, sys
+
+from v13_input import inputs, prompts_from, read, digest
+from v13_rules import write
+
+control,work=map(Path,sys.argv[1:])
+prompts=prompts_from(control)
+old,new,meta=inputs(control,work)
+gold=read(work/"GOLD_NEW.json")["gold"]
+public=b"\n".join(v.encode("utf-8") for v in prompts.values()).decode("utf-8")
+assert not re.search(r"(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN .*PRIVATE KEY)",public)
+witnesses=[]
+for case in old+new:
+    q=case["query_id"]
+    row=meta[q]
+    witnesses += [row["question"],row.get("gold") or gold[q],row.get("answer_type"),case["formal_answer"]]
+    witnesses.extend(co["text"] for co in case.get("conditions",[]))
+    for step in case["steps"]:
+        witnesses.extend(step["queries"])
+        witnesses.extend(r["text"] for r in step["before"]+step["after"]+step["final_sentences"])
+        witnesses.extend(v[1] for v in step["document_sentences"].values())
+samples={w.strip() for w in witnesses if isinstance(w,str) and len(w.strip())>=20}
+assert not any(w in public or json.dumps(w,ensure_ascii=False)[1:-1] in public for w in samples)
+write(work/"PUBLIC_SCAN.json",{"files":{f"prompt_v13_Q{i}.txt":digest(control/f"prompt_v13_Q{i}.txt") for i in range(6)},
+                              "cases":len(old)+len(new),"privacy_scan_checks":len(samples)})
+print(f"Verified prompt privacy against {len(samples)} distinct private spans",flush=True)

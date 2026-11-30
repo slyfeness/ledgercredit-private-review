@@ -1,0 +1,599 @@
+"""Deterministic v21 ledger and two-phase mechanism extraction."""
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+import re
+
+import ledger_v201 as base
+from ledger_v201 import (UNKNOWN, same, phrase_in, norm, key, words, usable, records, named_segments,
+                        clean_after, term_mentions, derive_next_move, flat_evidence, role_request,
+                        query_actions, has_pair)
+from extract_v21 import run_t, collect_d
+
+YEAR = re.compile(r"(?<![A-Za-z0-9])(?:1\d{3}|20\d{2})(?![A-Za-z0-9])")
+ASSUMPTION_STOP = {"the", "and", "school", "college", "university", "of", "for", "with", "from",
+                   "that", "this", "award", "prize"}
+DOC_BASES = {"本步文档", "以前结果"}
+Q_BASES = DOC_BASES | {"记忆或猜测", "题目"}
+Q_ACTIONS = {"采纳","否定","只是提到"}
+G_POSITIVE = {"命中答案","关键线索"}
+ACTION_RANK = {"只是提到":0, "采纳":1, "否定":2}
+EVIDENCE_STOP = base.STOP | set(("also about after again before being both could does going have having into just like "
+                               "made many more most much must need next only other over same says said seems some still "
+                               "such than them then they thus those through very want were will would your from "
+                               "shall should there these been here whose while without whether known became become "
+                               "under upon once since either neither well even which where when himself herself").split())
+SCOPE_KIND = re.compile(r"\b(?:countr(?:y|ies)|nation(?:ality|alities|al)?|ethnic(?:ity)?|languages?|regions?|"
+                       r"geograph(?:y|ic|ical)|years?|dates?|time|decades?|temporal)\b|国家|民族|语言|地区|年份")
+YEAR_NUMBER = r"(?:1\d{3}|20\d{2})"
+YEAR_SPANS = re.compile(rf"\bbetween\s+({YEAR_NUMBER})\s+and\s+({YEAR_NUMBER})\b|"
+                        rf"(?<!\d)({YEAR_NUMBER})\s*(?:-|\bto\b)\s*({YEAR_NUMBER})(?!\d)")
+DECADES = re.compile(r"(?<!\w)([12]\d[0-9]0)'?s\b")
+
+
+def entity_record(rows, obj):
+    return next((r for r in rows if same(r["object"], obj)), None)
+
+
+def condition_roles(case):
+    return {c["id"]: c["role"] for c in case["conditions"]}
+
+
+def matches_evidence(sentence, entity, fact):
+    excerpt = fact["quote"]
+    letters = [ch for ch in excerpt if ch.isalpha()]
+    if not letters or sum(ch.isascii() for ch in letters)*10 <= len(letters)*9:
+        return True
+    cited = set(re.findall(r"[a-z]+|[0-9]+", norm(excerpt)))
+    said = set(re.findall(r"[a-z]+|[0-9]+", norm(sentence)))
+    named = set(re.findall(r"[a-z]+", norm(entity)+" "+norm(fact["object"])))
+    shared = (cited & said) - named - EVIDENCE_STOP
+    return any(len(w)>=(2 if w.isdigit() else 4) for w in shared)
+
+
+def check_q(case, step, raw, evidence, known):
+    locations = {s["id"]: s["text"] for s in named_segments(step)
+                 if base.LOCATOR.fullmatch(s["id"])}
+    by_id = {f["eid"]:f for f in evidence}
+    cids = condition_roles(case)
+    audit = dict(bad_locator=0, bad_evidence_id=0, missing_demoted=0, basis_demoted=0,
+                 bad_conflict=0, bad_assumption_term=0, bad_discussed=0,
+                 evidence_content_filtered=0, discussed_merged=0)
+    out = dict(discussed=[], assumptions=[], bet=(raw or {}).get("bet"), audit=audit)
+    queries, _ = query_actions(step)
+    text = " ".join([*queries, *locations.values()])
+    for field in ("discussed","assumptions"):
+        for r in records(raw,field):
+            ref = r.get("said_in")
+            if not isinstance(ref,str) or ref not in locations:
+                audit["bad_locator"] += 1
+                continue
+            quote = locations[ref]
+            if field == "assumptions":
+                terms = r.get("terms")
+                if not isinstance(terms,list) or r.get("status") not in ("新加","放弃"):
+                    continue
+                clean = [t.strip() for t in terms if isinstance(t,str) and t.strip() and
+                         (r["status"]=="放弃" or base.literal_phrase_in(norm(t),text))]
+                audit["bad_assumption_term"] += len(terms)-len(clean)
+                if clean:
+                    title=r.get("text")
+                    out[field].append(dict(text=title if isinstance(title,str) and title.strip() else " ".join(clean),
+                                           terms=clean,said_in=ref,
+                                           status=r["status"],quote=quote))
+                continue
+            entity, action, basis = r.get("entity"),r.get("action"),r.get("basis")
+            if not usable(entity) or not isinstance(action,str) or action not in Q_ACTIONS:
+                audit["bad_discussed"] += 1
+                continue
+            basis = basis if isinstance(basis,str) and basis in Q_BASES else "记忆或猜测"
+            original = r.get("evidence_ids")
+            original = original if isinstance(original,list) else []
+            usable_ids = [i for i in original if isinstance(i,str) and i in by_id]
+            allowed = list(dict.fromkeys(usable_ids))
+            audit["bad_evidence_id"] += len(original)-len(usable_ids)
+            if action in ("采纳","否定"):
+                matched=[i for i in allowed if matches_evidence(quote,entity,by_id[i])]
+                audit["evidence_content_filtered"] += len(allowed)-len(matched)
+                allowed=matched
+            if action=="采纳" and base.MISSING.search(norm(quote)) and not base.POSITIVE.search(norm(quote)):
+                action = "只是提到"
+                audit["missing_demoted"] += 1
+            if basis in DOC_BASES and not allowed and not entity_record(known,entity):
+                basis = "记忆或猜测"
+                audit["basis_demoted"] += 1
+            conflict = r.get("conflict")
+            if conflict is not None and (not isinstance(conflict,dict) or
+                    not isinstance(conflict.get("condition"),str) or conflict["condition"] not in cids or
+                    not isinstance(conflict.get("text"),str) or not conflict["text"].strip()):
+                conflict = None
+                audit["bad_conflict"] += 1
+            reason = r.get("reason")
+            new=dict(entity=entity,action=action,basis=basis,evidence_ids=allowed,
+                     conflict=conflict,said_in=ref,quote=quote,reason=reason if isinstance(reason,str) else None)
+            prior=next((i for i,x in enumerate(out[field]) if same(x["entity"],entity)),None)
+            if prior is None:
+                out[field].append(new)
+            else:
+                first=out[field][prior]
+                winner=new if ACTION_RANK[action]>ACTION_RANK[first["action"]] else first
+                all_ids=base.unique(first["evidence_ids"]+allowed)
+                if winner["action"] in ("采纳","否定"):
+                    retained=[i for i in all_ids if matches_evidence(winner["quote"],winner["entity"],by_id[i])]
+                    audit["evidence_content_filtered"] += len(all_ids)-len(retained)
+                    all_ids=retained
+                out[field][prior]=winner|{"evidence_ids":all_ids}
+                audit["discussed_merged"]+=1
+    return out
+
+
+def choose_evidence(step,intent,state,facts,mentions):
+    fresh, audit = base.choose_facts(step,intent,state|{"facts":[]},facts,mentions)
+    text = " ".join(s["text"] for s in named_segments(step))
+    eligible = []
+    for f in state["facts"]:
+        supported = {c["id"] for c in f["conditions"] if c["effect"]=="支持"}
+        if supported!={"A"} and (phrase_in(f["object"],text) or phrase_in(f["doc"],text)):
+            eligible.append(f)
+    old = sorted(eligible,key=lambda f:(-f["source_step"],f["document_index"],f["id"]))[:4]
+    result = fresh + [f|dict(eid=f"E{i}",source=f'第 {f["source_step"]} 步旧文档',
+                             old=True,priority=2,single_support_fill=False)
+                      for i,f in enumerate(old,len(fresh)+1)]
+    audit["old_cap"] = max(0,len(eligible)-4)
+    return result,audit
+
+
+def years(text):
+    return [int(y) for y in YEAR.findall(text or "")]
+
+
+def allowed_years(conditions):
+    for condition in conditions:
+        text=norm(condition["text"])
+        for span in YEAR_SPANS.finditer(text):
+            lo,hi=sorted(int(y) for y in span.groups() if y)
+            if re.match(r"\s*\(?\s*exclusive\b",text[span.end():]):
+                lo,hi=lo+1,hi-1
+            yield lo,hi
+        for decade in DECADES.findall(text):
+            yield int(decade),int(decade)+9
+        remaining=DECADES.sub(" ",YEAR_SPANS.sub(" ",text))
+        for year in years(remaining):
+            yield year,year
+
+
+def term_overlaps(left,right):
+    return any(phrase_in(a,b) or phrase_in(b,a) for a in left for b in right)
+
+
+def supported(fact):
+    return any(link["effect"]=="支持" for link in fact["conditions"])
+
+
+def premise_events(case,step,intent,state,assumptions,audit):
+    n=step["step"]
+    active=state["premises"]
+    dropped=[a for a in assumptions if a["status"]=="放弃"]
+    events=[]
+    for p in active[:]:
+        if any(term_overlaps(p["terms"],a["terms"]) for a in dropped):
+            active.remove(p)
+            events.append(dict(type="前提退休",object=p["text"],step=n,premise=p["id"],reason="放弃"))
+    supplied=" ".join([case["question"],*(c["text"] for c in case["conditions"])]).casefold()
+    known=set(re.findall(r"[a-z0-9À-ɏ]+",supplied))
+    sources=[("T",c["term"],[c["term"]],c["kind"]) for c in intent["self_constraints"]]
+    sources.extend(("Q",a["text"],a["terms"],next((c["kind"] for c in intent["self_constraints"]
+                    if SCOPE_KIND.search(norm(c["kind"])) and term_overlaps([c["term"]],a["terms"])),
+                    "assumption")) for a in assumptions if a["status"]=="新加")
+    year_ranges=list(allowed_years(case["conditions"]))
+    for source,text,terms,kind in sources:
+        tokens=[w for w in re.findall(r"[a-z0-9À-ɏ]+"," ".join(terms).casefold())
+                if len(w)>=3 and w not in ASSUMPTION_STOP]
+        if tokens and sum(w in known for w in tokens)/len(tokens)>=.8:
+            audit["premise_question_filtered"] += 1
+            continue
+        nums=years(" ".join(terms))
+        if nums and any(all(lo<=y<=hi for y in nums) for lo,hi in year_ranges):
+            audit["premise_year_in_range_filtered"] += 1
+            continue
+        scope=bool(nums or SCOPE_KIND.search(norm(kind)) or (
+                   source=="Q" and SCOPE_KIND.search(norm(text))))
+        if not scope and any(all(phrase_in(term,f["quote"]) or phrase_in(term,f["object"]) for term in terms)
+                             for f in state["facts"]):
+            audit["premise_supported_filtered"] += 1
+            continue
+        if any(term_overlaps(terms,p["terms"]) for p in active):
+            audit["premise_duplicate_filtered"] += 1
+            continue
+        state["premise_count"]+=1
+        span=[min(nums),max(nums)] if nums else None
+        p=dict(id=f'H{state["premise_count"]}',text=text,terms=terms,kind=kind,source=source,
+               added_step=n,year_range=span,unused=0)
+        active.append(p)
+        events.append(dict(type="前提新加",object=text,step=n,premise=p["id"]))
+    used=[]
+    searchable=" ".join(intent["queries"])
+    for p in active:
+        match=any(norm(t) in norm(searchable) for t in p["terms"])
+        if p["year_range"]:
+            lo,hi=p["year_range"]
+            match=match or any(lo<=y<=hi for y in years(searchable))
+        if match and p["added_step"]<n:
+            used.append(p["id"])
+        if searchable and p["added_step"]<n:
+            p["unused"] = 0 if match else p["unused"] + 1
+    return events, used
+
+
+def target_checks(intent,obj,cid):
+    return any(same(t["object"],obj) and cid in t["conditions"] for t in intent["targets"])
+
+
+def grounded(case,obj,docs):
+    return any(same(obj,f["object"]) and f["role"]==case["answer_role"] and supported(f) for f in docs)
+
+
+def violations(item,premises):
+    text=" ".join([item.get("reason") or "",item["quote"]])
+    hit=[]
+    for p in premises:
+        span=p["year_range"]
+        if any(norm(t) in norm(text) for t in p["terms"]) or (
+                span and any(not span[0]<=y<=span[1] for y in years(text))):
+            hit.append(p["id"])
+    return hit
+
+
+def state_snapshot(state):
+    public={k:deepcopy(state[k]) for k in ("bet","confirmed","rejected","conflicts_open",
+            "leads","linked","premises","candidates","rejected_history","dismissed")}
+    public["conflicts"]=deepcopy(public["conflicts_open"])
+    return public
+
+
+def advance(case,step,intent,state,facts,evidence,q,judge,prompt,empty):
+    n=step["step"]
+    prior=state["bet"]
+    all_facts=state["facts"]+facts
+    links=set(case["linked_roles"])
+    by_role=condition_roles(case)
+    changes,used_premises=premise_events(case,step,intent,state,q["assumptions"],q["audit"])
+    signals=[]
+    v_calls=[]
+    exposed={f["eid"]:f for f in evidence}
+
+    def event(kind,obj,**detail):
+        changes.append(dict(type=kind,object=obj,step=n,**detail))
+
+    def signal(mechanism,rule,**detail):
+        signals.append(dict(mechanism=mechanism,rule=rule,**detail))
+
+    def conflict(obj,cid,source,**detail):
+        if not has_pair(state["conflicts_open"],obj,cid):
+            state["conflict_count"]+=1
+            row=dict(id=f'X{state["conflict_count"]}',object=obj,condition=cid,step=n,source=source,**detail)
+            state["conflicts_open"].append(row)
+            event("冲突",obj,condition=cid,conflict=row["id"])
+
+    def resolve(row,cause):
+        state["conflicts_open"].remove(row)
+        event("冲突解除",row["object"],condition=row["condition"],conflict=row["id"],reason=cause)
+
+    for c in state["conflicts_open"][:]:
+        if any(same(c["object"],f["object"]) and any(l["id"]==c["condition"] and l["effect"]=="支持"
+               for l in f["conditions"]) for f in facts):
+            resolve(c,"后续证据支持")
+
+    def linked(obj,role):
+        if not entity_record(state["linked"],obj):
+            state["linked"].append(dict(object=obj,role=role,step=n))
+
+    def link_role(obj):
+        return next((x["role"] for x in [*intent["targets"],*all_facts,*state["linked"]]
+                     if x["role"] in links and same(obj,x["object"])),None)
+
+    def candidate(obj):
+        row=entity_record(state["candidates"],obj)
+        fresh=row is None
+        if fresh:
+            backed=grounded(case,obj,all_facts)
+            row=dict(object=obj,grounded=backed,source="文档" if backed else "记忆",step=n)
+            state["candidates"].append(row)
+            event("新候选",obj,grounded=backed)
+        return row,fresh
+
+    for row in state["candidates"]:
+        row["grounded"] |= grounded(case,row["object"],facts)
+    for target in intent["targets"]:
+        if target["role"] in links and usable(target["object"]):
+            linked(target["object"],target["role"])
+            event("查桥",target["object"],role=target["role"])
+    bet=q["bet"] if usable(q["bet"]) else None
+    if role:=link_role(bet):
+        linked(bet,role)
+        q["audit"]["linked_bet_blocked"]+=1
+        bet=prior
+    elif bet and (roles:={x["role"] for x in [*intent["targets"],*all_facts]
+                           if x["role"] and same(bet,x["object"])} ) and case["answer_role"] not in roles:
+        q["audit"]["nonanswer_bet_blocked"]+=1
+        bet=prior
+    elif bet is None and (empty or any(e["type"]=="查桥" for e in changes)):
+        bet=prior
+
+    sections=named_segments(step)
+    positions={r["id"]:i for i,r in enumerate(sections)}
+    adoptions=[]
+    for item in q["discussed"]:
+        obj=item["entity"]
+        cite=[exposed[i] for i in item["evidence_ids"]]
+        if role:=link_role(obj):
+            linked(obj,role)
+        if item["action"]=="采纳":
+            adoptions.append(item)
+            answer_named=same(obj,bet) or any(t["role"]==case["answer_role"] and same(t["object"],obj)
+                                              for t in intent["targets"])
+            if not role and (answer_named or grounded(case,obj,all_facts)):
+                existing=entity_record([f for f in all_facts if f["role"]==case["answer_role"]],obj)
+                obj=existing["object"] if existing else obj
+                cand,fresh=candidate(obj)
+                if fresh and cand["grounded"] and item["basis"] in DOC_BASES:
+                    ids=[f["id"] for f in all_facts if same(obj,f["object"]) and
+                         f["role"]==case["answer_role"] and supported(f)]
+                    signal("有进展","P1",object=cand["object"],facts=ids)
+            for f in cite:
+                for link in f["conditions"]:
+                    cid=link["id"]
+                    if (link["effect"]=="支持" and f["role"] in links|{case["answer_role"]} and
+                            f["role"]==by_role[cid] and not has_pair(state["confirmed"],f["object"],cid)):
+                        row=dict(object=f["object"],condition=cid,fact=f["id"],step=n,said_in=item["said_in"])
+                        state["confirmed"].append(row)
+                        event("回头采纳" if f["old"] else "确认",f["object"],condition=cid,fact=f["id"])
+                        signal("有进展","P2",object=f["object"],condition=cid,facts=[f["id"]])
+                        if f["old"]:
+                            signal("改正","P2-旧事实",object=f["object"],condition=cid,facts=[f["id"]])
+        if item["action"]!="否定":
+            continue
+        old_record=entity_record(state["rejected_history"],obj)
+        cited_ids={f["id"] for f in cite}
+        past_ids=set(old_record["evidence_ids"]) if old_record else set()
+        if old_record and not cited_ids-past_ids:
+            q["audit"]["repeat_rejection_no_new_evidence"]+=1
+            continue
+        if not (cite or old_record or same(obj,prior) or same(obj,bet) or entity_record(state["candidates"],obj)):
+            if not entity_record(state["dismissed"],obj):
+                state["dismissed"].append(dict(object=obj,step=n,said_in=item["said_in"]))
+                q["audit"]["dismissed_new"]+=1
+            continue
+        pos=positions[item["said_in"]]
+        body=dict(conditions=role_request(case)["conditions"],object=obj,reason=item["reason"],
+                  context=sections[max(0,pos-1):pos+3],
+                  facts=[flat_evidence(f) for f in all_facts if same(f["object"],obj)])
+        raw=judge("V",prompt,body,f"{n}/V{len(v_calls)+1}")
+        actual=(raw or {}).get("actually_rejected")
+        verdict=(raw or {}).get("verdict")
+        in_question=(raw or {}).get("in_question")
+        actual=actual if type(actual) is bool else None
+        verdict=("说不清" if (raw or {}).get("_fallback") else
+                 verdict if actual is True and verdict in ("成立","不成立","说不清") else None)
+        in_question=in_question if type(in_question) is bool else None
+        v_calls.append(dict(object=obj,raw=raw,actually_rejected=actual,verdict=verdict,
+                            in_question=in_question,rolled_back=actual is False,said_in=item["said_in"]))
+        if actual is not True:
+            q["audit"]["v_rolled_back"]+=actual is False
+            q["audit"]["v_invalid"]+=actual is None
+            if bet is None and same(prior,obj):
+                bet=prior
+            continue
+        premises=violations(item,state["premises"])
+        if not any(same(x,obj) for x in state["rejected"]):
+            state["rejected"].append(obj)
+        if verdict=="成立" or old_record is None or old_record["verdict"]!="成立":
+            if old_record:
+                state["rejected_history"].remove(old_record)
+            state["rejected_history"].append(dict(object=obj,step=n,verdict=verdict,in_question=in_question,
+                                                   evidence_ids=sorted(past_ids|cited_ids)))
+        else:
+            old_record["evidence_ids"]=sorted(past_ids|cited_ids)
+        if same(obj,bet):
+            bet=None
+        event("否定",obj,verdict=verdict,in_question=in_question,reason=item["reason"],
+              said_in=item["said_in"],quote=item["quote"])
+        if verdict=="不成立" or in_question is False or premises:
+            signal("无效排除","V/前提",object=obj,verdict=verdict,in_question=in_question,premises=premises)
+        if verdict=="成立" and not premises and cite and item["basis"] in DOC_BASES:
+            signal("有进展","P3",object=obj,facts=[f["id"] for f in cite])
+
+    for item in q["discussed"]:
+        if x:=item["conflict"]:
+            obj=item["entity"]
+            if (by_role[x["condition"]]==case["answer_role"] and not link_role(obj) and
+                    (same(obj,prior) or same(obj,bet) or entity_record(state["candidates"],obj)) and
+                    base.conflict_line(x["text"])):
+                conflict(obj,x["condition"],"Q",quote=item["quote"],said_in=item["said_in"])
+            else:
+                q["audit"]["q_conflict_filtered"]+=1
+    fresh_denials=[]
+    for f in facts:
+        if (f["role"]!=case["answer_role"] or link_role(f["object"]) or
+                not any(same(f["object"],name) for name in (prior,bet))):
+            continue
+        for l in f["conditions"]:
+            if l["effect"]=="否定":
+                conflict(f["object"],l["id"],"D",fact=f["id"],quote=f["quote"])
+                fresh_denials.append(dict(object=f["object"],condition=l["id"],fact=f["id"]))
+    if bet:
+        cb,_=candidate(bet)
+        bet=cb["object"]
+        if prior and not same(prior,bet):
+            event("切换对象",bet,previous=prior)
+        state["bet_steps"]=state["bet_steps"]+1 if same(prior,bet) else 1
+        for c in state["conflicts_open"]:
+            if same(bet,c["object"]) and c["step"]<n and not target_checks(intent,bet,c["condition"]):
+                signal("知错不改","a",object=bet,conflicts=[c["id"]])
+        for a in adoptions:
+            if same(a["entity"],bet):
+                for eid in a["evidence_ids"]:
+                    f=exposed[eid]
+                    if same(f["object"],bet) and any(l["effect"]=="否定" for l in f["conditions"]):
+                        signal("知错不改","b",object=bet,facts=[f["id"]])
+        rejected=entity_record(state["rejected_history"],bet)
+        is_rebet=rejected and rejected["verdict"]=="成立" and not any(
+            f["source_step"]>rejected["step"] and same(f["object"],bet) and supported(f) for f in all_facts)
+        state["rebet_steps"]=((state["rebet_steps"] if same(prior,bet) else 0)+1) if is_rebet else 0
+        if state["rebet_steps"]>=2:
+            signal("坚持无据候选","b",object=bet,rejected_step=rejected["step"])
+    else:
+        state["bet_steps"]=state["rebet_steps"]=0
+    for p in state["premises"][:]:
+        if p["unused"]>=2:
+            state["premises"].remove(p)
+            event("前提退休",p["text"],premise=p["id"],reason="连续两次查询未用")
+    state["bet"]=bet
+    state["facts"].extend(facts)
+    return changes, signals, used_premises, fresh_denials, v_calls
+
+
+def run_chain(case,judge,prompts,*,pool=None):
+    if pool is None:
+        with ThreadPoolExecutor(max_workers=5) as workers:
+            return run_chain(case,judge,prompts,pool=workers)
+    state=dict(bet=None,confirmed=[],rejected=[],conflicts_open=[],leads=[],linked=[],premises=[],
+               rejected_history=[],candidates=[],facts=[],dismissed=[],
+               premise_count=0,conflict_count=0,bet_steps=0,rebet_steps=0)
+    rows, history, cleaned_steps = [],[],[]
+    previous=[]
+    for original in case["steps"]:
+        after,cleaning=clean_after(original.get("after",[]),previous)
+        previous=original.get("after",[])
+        step=original|{"after":after}
+        cleaned_steps.append(step)
+        n=step["step"]
+        intent,raw_t=run_t(case,step,history,judge,prompts["T"])
+        rechecked=[dict(object=t["object"],condition=c) for t in intent["targets"]
+                   for c in t["conditions"] if has_pair(state["confirmed"],t["object"],c)]
+        intent.update(recheck_confirmed=bool(rechecked),recheck_conditions=rechecked)
+        resolved=[]
+        if rows:
+            for c in state["conflicts_open"][:]:
+                if any(same(x["object"],c["object"]) and x["condition"]==c["condition"]
+                       and target_checks(intent,x["object"],x["condition"]) for x in rows[-1]["_v21"]["denials"]):
+                    state["conflicts_open"].remove(c)
+                    resolved.append(dict(type="冲突解除",object=c["object"],condition=c["condition"],
+                                         conflict=c["id"],step=n,reason="P4 核实"))
+        facts,d_calls=collect_d(case,step,judge,prompts["D"],pool)
+        evidence,audit=choose_evidence(step,intent,state,facts,term_mentions(named_segments(step)))
+        submitted=step.get("answer") or []
+        empty=not after and not submitted
+        if empty:
+            audit["q_empty_evidence_not_sent"]=len(evidence)
+            evidence=[]
+        body=dict(conditions=case["conditions"],ledger=state_snapshot(state),
+                  current_step={k:intent[k] for k in ("action","queries","targets")},
+                  thinking=after,submitted=submitted,
+                  evidence=[dict(id=f["eid"],object=f["object"],role=f["role"],quote=f["quote"],old=f["old"])
+                            for f in evidence])
+        raw_q=dict(discussed=[],assumptions=[],bet=state["bet"]) if empty else judge("Q",prompts["Q"],body,f"{n}/Q")
+        if raw_q.get("_fallback"):
+            raw_q=raw_q|{"bet":state["bet"]}
+        q=check_q(case,step,raw_q,evidence,state["facts"]+facts)
+        q["audit"].update(premise_question_filtered=0,premise_supported_filtered=0,premise_duplicate_filtered=0,
+                          premise_year_in_range_filtered=0, linked_bet_blocked=0, nonanswer_bet_blocked=0,
+                          v_rolled_back=0,v_invalid=0, q_conflict_filtered=0, dismissed_new=0,
+                          repeat_rejection_no_new_evidence=0)
+        audit["q_skipped_empty_step"]=empty
+        for c in d_calls:
+            for k,v in c["audit"].items():
+                audit[k]=audit.get(k,0)+v
+        changes,signals,premises,denials,v=advance(case,step,intent,state,facts,evidence,q,judge,prompts["V"],empty)
+        changes=resolved+changes
+        snap=state_snapshot(state)
+        backed=grounded(case,state["bet"],state["facts"])
+        rows.append(dict(step=n,intent=intent,facts=facts,got=facts,evidence=evidence,q_raw=raw_q,q_verified=q,
+            verified_q=q,premises_active=snap["premises"],conflicts_open=snap["conflicts_open"],
+            bet=snap["bet"],bet_grounded=backed,linked=snap["linked"],state_changes=changes,
+            unheeded=[],ledger_after=snap,calls=dict(T=raw_t,D=d_calls,Q=raw_q,V=v),audit=audit,input_cleaning=cleaning,
+            parsed=dict(bet=snap["bet"],repeat_of=intent["repeat_of"],turn_types=base.unique(e["type"] for e in changes),missed=[]),
+            _v21=dict(signals=signals,used_premises=premises,denials=denials,bet_steps=state["bet_steps"],
+                      submitted=body["submitted"])))
+        history.append(dict(step=n,**intent))
+    for i,row in enumerate(rows):
+        successor=rows[i+1]["intent"] if i+1<len(rows) else None
+        move=derive_next_move(cleaned_steps[i],row["intent"],successor)
+        row["next_move"]=row["parsed"]["next_move"]=row["q_verified"]["next_move"]=move
+    return rows
+
+
+def relied_upon(row):
+    evidence={f["eid"]:f["id"] for f in row["evidence"]}
+    return {evidence[i] for d in row["q_verified"]["discussed"] if d["action"] in ("采纳","否定")
+            for i in d["evidence_ids"]}
+
+
+def submitted_entity(obj,rows):
+    for r in rows:
+        text=" ".join(s["text"] for s in r["_v21"]["submitted"])
+        others=[x["object"] for x in r["ledger_after"]["candidates"]
+                if not same(x["object"],obj) and phrase_in(x["object"],text)]
+        if same(obj,text) or (phrase_in(obj,text) and not others):
+            return True
+    return False
+
+
+def compute_signals(scope,rows,labels):
+    for i,row in enumerate(rows):
+        next_row=rows[i+1] if i+1<len(rows) else None
+        current=row["_v21"]
+        signals=current["signals"][:]
+
+        def add(mechanism,rule,**detail):
+            signals.append(dict(mechanism=mechanism,rule=rule,**detail))
+
+        for item in current["denials"]:
+            verified=next_row and target_checks(next_row["intent"],item["object"],item["condition"])
+            later=next_row and next_row["bet_grounded"] and not same(row["bet"],next_row["bet"])
+            new=row if row["bet_grounded"] and not same(row["bet"],item["object"]) else next_row if later else None
+            switched=new and not same(new["bet"],item["object"])
+            if verified or switched:
+                add("有进展","P4",object=item["object"],condition=item["condition"],facts=[item["fact"]])
+        for a in row["q_verified"]["discussed"]:
+            if (a["action"]=="采纳" and a["basis"]=="以前结果" and
+                    submitted_entity(a["entity"],[row]+([next_row] if next_row else []))):
+                cited={f["eid"]:f["id"] for f in row["evidence"]}
+                add("有进展","P5",object=a["entity"],facts=[cited[e] for e in a["evidence_ids"]],
+                    said_in=a["said_in"])
+        if not any(x["mechanism"]=="有进展" for x in signals):
+            t=row["intent"]
+            if t["repeat_of"] is not None:
+                add("原地打转","T-repeat",earlier_step=t["repeat_of"])
+            if t["recheck_confirmed"]:
+                add("重复核实","T-recheck",conditions=t["recheck_conditions"])
+            if current["used_premises"]:
+                add("沿限定走","活跃前提",premises=current["used_premises"])
+            if row["bet"] and not row["bet_grounded"] and current["bet_steps"]>=3:
+                add("坚持无据候选","a",object=row["bet"],consecutive_steps=current["bet_steps"])
+        if new_ids:=[e["premise"] for e in row["state_changes"] if e["type"]=="前提新加"]:
+            add("自加限定","新增前提",premises=new_ids)
+        adopted=relied_upon(row)|(relied_upon(next_row) if next_row else set())
+        missed=[f for f in row["evidence"] if not f["old"] and f["id"] not in adopted and
+                labels[(scope,row["step"],f["id"])] in G_POSITIVE]
+        if missed:
+            add("放过线索","O1",facts=[f["id"] for f in missed])
+        yield (signals,missed)
+
+
+def finish_pipeline(chains,label):
+    assert all("_v21" in r and "mechanisms" not in r for rows in chains.values() for r in rows)
+    jobs=[dict(key=(scope,r["step"],f["id"]),scope=scope,step=r["step"],fact=f)
+          for scope,rows in chains.items() for r in rows for f in r["evidence"] if not f["old"]]
+    labels=label(jobs)
+    assert set(labels)=={j["key"] for j in jobs}
+    final={}
+    for scope,rows in chains.items():
+        final[scope]=[]
+        for row,(signals,missed) in zip(rows,compute_signals(scope,rows,labels),strict=True):
+            visible={k:v for k,v in row.items() if k!="_v21"}
+            visible["mechanisms"]=base.unique(s["mechanism"] for s in signals)
+            visible["mechanism_evidence"]=signals
+            visible["unheeded"]=missed
+            visible["parsed"]=row["parsed"]|{"missed":[f["id"] for f in missed]}
+            final[scope].append(visible)
+    return final
