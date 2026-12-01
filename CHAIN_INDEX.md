@@ -1,3 +1,5 @@
+> 最新实验：[narr v2 + mech v1 完整结果](experiments/chain-local-narr2-mech1-20261130/README.md)。
+
 > 最新补充：[Stage v1 双模型与 narr v1／R4 完整结果](sync/narr-v1-r4-20261130/README.md)。
 
 # 人工理想链与各阶段生成链
