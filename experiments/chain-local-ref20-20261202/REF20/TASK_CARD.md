@@ -1,0 +1,1 @@
+REF20. 207439 only. 33 sealed files and 20 inputs verified; offline tests passed. 80 frozen requests; per-request toggle smoke before formal dispatch. Stop model to idle baseline and retain allocation.
