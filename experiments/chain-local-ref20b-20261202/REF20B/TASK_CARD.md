@@ -1,0 +1,1 @@
+REF20B. 207439 only. 37 sealed files and 20 inputs verified; offline test passed. 80 frozen thinking requests; check actual token lengths before dispatch. Stop service to idle baseline and retain allocation.
