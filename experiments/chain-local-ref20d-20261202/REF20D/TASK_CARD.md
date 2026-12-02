@@ -1,0 +1,1 @@
+REF20D revised plan. First use REF20B unnumbered raw discovery, then matched full and point calls, then packet verification. Only 207439. Stop both replicas and record all four idle readings. Pass the sealed hash and offline test gates. No scoring or evaluation.
