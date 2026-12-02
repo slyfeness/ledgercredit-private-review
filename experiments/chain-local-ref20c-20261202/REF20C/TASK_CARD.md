@@ -1,0 +1,1 @@
+REF20C. 207439 only. 41 sealed files and 20 inputs verified; offline test passed. S1 40 requests, candidate union, then S2 paired chunks up to 10. Check context before each dispatch. Stop service to idle baseline and retain allocation.
