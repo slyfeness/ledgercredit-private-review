@@ -1,0 +1,173 @@
+# 55__rep1 · b
+
+## #1
+- 想查：未知｜c1 c2
+- 查询：animated TV series for children created by physicist premiered 2001-2010
+- 返回：新 5 旧 0
+  - E1@1 [36115] Cosmic Quantum Ray 首次播出时间为 2007 年 11 月 7 日。（关于 Cosmic Quantum Ray；c1+；直接）
+  - E2@1 [36115] Cosmic Quantum Ray 是一部动画电视系列。（关于 Cosmic Quantum Ray；无条件；直接）
+  - E3@1 [36115] Mani Bhaumik 是 Cosmic Quantum Ray 的创作者。（关于 Cosmic Quantum Ray；c2+；直接）
+  - E4@1 [36115] Mani Bhaumik 是一名物理学家。（关于 Mani Bhaumik；c2+；推断）
+- 处理：E1@1 采纳；E2@1 采纳；E3@1 采纳；E4@1 没理会
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 无据断言：该剧集关于一个鞋盒通向第九维度以及量子主题，听起来与物理学有关。
+- 机制：有进展、放过线索、无据断言。档位 有进展
+
+## #2
+- 想查：Mani Bhaumik｜c3 c4；计划不符
+- 查询：Mani Bhaumik physicist PhD university founded 1940-1960 civilian award 2005-2015
+- 返回：新 5 旧 0
+  - E1@2 [12121] Mani Lal Bhaumik 于 2011 年获得了平民奖 Padma Shri。（关于 Mani Lal Bhaumik；c4+；直接）
+- 处理：E1@2 采纳；E4@1 现在采纳
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：有进展、改正、计划不符。档位 有进展
+
+## #3
+- 想查：未知｜c5 c6 c7
+- 查询：Mani Lal Bhaumik book reviewed journal first volume founded 2001-2010 literature art
+- 返回：新 4 旧 1
+  - E1@3 [44223] Rupkatha Journal on Interdisciplinary Studies in Humanities 于 2009 年创立。（关于 Rupkatha Journal on Interdisciplinary Studies in Humanities；c6+；直接）
+  - E2@3 [44223] Rupkatha Journal publishes criticism of emerging literature, innovation, and art.（关于 Rupkatha Journal on Interdisciplinary Studies in Humanities；c6+；直接）
+- 处理：E1@3 采纳；E2@3 采纳
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：有进展。档位 有进展
+
+## #4
+- 想查：未知｜c5
+- 查询：Rupkatha Journal first volume review Mani Lal Bhaumik book
+- 返回：新 3 旧 2
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转。档位 无进展
+
+## #5
+- 想查：Serampore College｜c7
+- 查询：Serampore College founded 1810-1820
+- 返回：新 5 旧 0
+  - E1@5 [50920] Serampore College 成立于 1818 年。（关于 Serampore College；c7+；直接）
+- 处理：E1@5 采纳
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：有进展、有证据不交卷。档位 有进展
+
+## #6
+- 想查：未知｜c5 c6 c7
+- 查询：Rupkatha Journal Volume 1 review Mani Bhaumik book
+- 返回：新 1 旧 4
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转、有证据不交卷。档位 无进展
+
+## #7
+- 想查：未知｜c6
+- 查询：Representation journal founded 2001-2010 literature art
+- 返回：新 2 旧 3
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转、有证据不交卷。档位 无进展
+
+## #8
+- 想查：Representation｜c6
+- 查询："Representation" journal founded year literature art
+- 返回：新 1 旧 4
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：有证据不交卷。档位 无进展
+
+## #9
+- 想查：Representation｜c6（限定：2009）
+- 查询："Representation" journal founded 2009
+- 返回：新 4 旧 1
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转、自加限定、有证据不交卷。档位 跑偏
+
+## #10
+- 想查：未知｜c5（限定：2009）
+- 查询：Rupkatha Journal Volume 1 2009 review Code Name God
+- 返回：新 0 旧 5
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转、自加限定、有证据不交卷。档位 跑偏
+
+## #11
+- 想查：Representation｜c6（限定：限定 2009）
+- 查询："Representation" journal founded 2009 literature art
+- 返回：新 2 旧 3
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转、自加限定、有证据不交卷。档位 跑偏
+
+## #12
+- 想查：Representation｜c6
+- 查询："Representation" journal founded 2009
+- 返回：新 0 旧 5
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转、严格重复、有证据不交卷。档位 冗余
+
+## #13
+- 想查：Representation｜c6
+- 查询："Representation" journal founded 2001 2010
+- 返回：新 5 旧 0
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转、有证据不交卷。档位 无进展
+
+## #14
+- 想查：Representation｜c6（限定：限定 2009）
+- 查询："Representation" journal founded 2009 literature art
+- 返回：新 0 旧 5
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转、自加限定、严格重复、有证据不交卷。档位 冗余
+
+## #15
+- 想查：Representation｜c6（限定：限定 2009）
+- 查询："Representation" journal founded 2009
+- 返回：新 0 旧 5
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转、自加限定、严格重复、有证据不交卷。档位 冗余
+
+## #16
+- 想查：Representation｜c6（限定：限定 2009）
+- 查询："Representation" journal founded 2009 literature art
+- 返回：新 0 旧 5
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转、自加限定、严格重复、有证据不交卷。档位 冗余
+
+## #17
+- 想查：Representation｜c6（限定：限定 2009）
+- 查询："Representation" journal founded 2009 literature art
+- 返回：新 0 旧 5
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转、自加限定、严格重复、有证据不交卷。档位 冗余
+
+## #18
+- 想查：Representation｜c6（限定：限定 2009）
+- 查询："Representation" journal founded 2009 literature art
+- 返回：新 0 旧 0
+- 处理：无
+- 答案链：—
+- 状态：c1 ○ c2 ○ c3 ○ c4 ○ c5 ○ c6 ○ c7 ○ A ○
+- 机制：原地打转、自加限定、有证据不交卷。档位 跑偏
+
