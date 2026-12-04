@@ -1,10 +1,22 @@
 # LedgerCredit
 
-LedgerCredit 研究长程搜索智能体如何获取和采用证据、何时重复搜索，以及如何把这些步骤用于强化学习的信用分配。本仓库是项目的公开实验入口，收录人工参考链、模型生成链、工具调用轨迹和实验报告。
+LedgerCredit 研究长程搜索智能体如何获取和采用证据、何时重复搜索，以及如何把这些步骤用于强化学习的信用分配。本仓库提供训练框架和步级信号准备实验的公开入口。
 
-**快速定位**　[轨迹下载](#自然轨迹) · [按实验版本查找](#实验版本) · [已知缺项](#已知缺项) · [公开代码与复现材料](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/project) · [逐版本核对表](https://github.com/slyfeness/ledgercredit-private-review/blob/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/VERSION_AUDIT.md)
+**快速定位**　[基本框架](#基本框架) · [信号准备尝试](#信号准备尝试) · [轨迹下载](#自然轨迹) · [按实验版本查找](#实验版本) · [已知缺项](#已知缺项) · [公开代码与复现材料](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/project) · [逐版本核对表](https://github.com/slyfeness/ledgercredit-private-review/blob/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/VERSION_AUDIT.md)
 
-## 从哪里看起
+## 基本框架
+
+本节对应 `impl/basic-framework-20261204` 分支的 `基本框架/` 交付。M4–M7 已接通需求与事件结算、同题留一优势、步级信用分配和 PPO 更新。M1–M3 提供原生轨迹适配与语义信号接口。
+
+[框架目录](https://github.com/slyfeness/ledgercredit-private-review/tree/impl/basic-framework-20261204/%E5%9F%BA%E6%9C%AC%E6%A1%86%E6%9E%B6) · [实现说明](https://github.com/slyfeness/ledgercredit-private-review/blob/af43b81a735d55e3feb09db48870d1220e8ac272/%E5%9F%BA%E6%9C%AC%E6%A1%86%E6%9E%B6/README.md) · [验收报告](https://github.com/slyfeness/ledgercredit-private-review/blob/af43b81a735d55e3feb09db48870d1220e8ac272/%E5%9F%BA%E6%9C%AC%E6%A1%86%E6%9E%B6/REPORT.md)
+
+验收通过 67 项测试，独立回放 0 差异，小型模型在合成轨迹上完成 1 次实际参数更新。真实长程任务的训练收益仍待验证。
+
+## 信号准备尝试
+
+下方保留历史代码与实验归档，包括原始轨迹、人工参考链、模型建链、证据抽取、账本、机制判别，以及早期信用分配试验。
+
+### 从哪里看起
 
 - **理解一条链怎样写**　[人工理想链 v1.0](https://github.com/slyfeness/ledgercredit-private-review/blob/a29cbd3ae6b7f90f181b86897174754dc997b1ce/experiments/chain-ideal-v10-20261126/IDEAL_CHAINS.md) · [10 条脱敏参考链](https://github.com/slyfeness/redundancy-mechanism-analysis/blob/d25329fd04ad58f1a20565a613890f5b872cb33b/docs/ideal-chain/IDEAL_REFERENCE_10.md) · [人工撰写与复核流程](https://github.com/slyfeness/redundancy-mechanism-analysis/blob/d25329fd04ad58f1a20565a613890f5b872cb33b/docs/IDEAL_CHAIN.md)
 
@@ -12,7 +24,7 @@ LedgerCredit 研究长程搜索智能体如何获取和采用证据、何时重�
 
 - **看最近一轮的报告**　[运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/6e74b3c32314a772492d6f6d339a41515ae1ce4a/experiments/chain-local-ref20d-20261202/REF20D/REPORT_REF20D.md)
 
-## 自然轨迹
+### 自然轨迹
 
 | 批次 | 轨迹 | 说明 |
 | --- | --- | --- |
@@ -22,11 +34,11 @@ LedgerCredit 研究长程搜索智能体如何获取和采用证据、何时重�
 | DeepSearch-World 16 题试跑（训练） | [4B：128 条](https://github.com/slyfeness/ledgercredit-private-review/tree/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/deepsearch-world-training-pilot/qwen35-4b) · [9B：128 条](https://github.com/slyfeness/ledgercredit-private-review/tree/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/deepsearch-world-training-pilot/qwen35-9b) | 两个模型合计 256 条。[清单](https://github.com/slyfeness/ledgercredit-private-review/blob/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/deepsearch-world-training-pilot/MANIFEST.json) |
 | BrowseComp-Plus 旧 100 条自然轨迹 | [82 条训练轨迹](https://github.com/slyfeness/ledgercredit-private-review/tree/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/natural-browsecompplus-100-20261122) | 本批公开补档仅含训练清单确认的 82 条，另外 18 条未随该批补档。[清单](https://github.com/slyfeness/ledgercredit-private-review/blob/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/natural-browsecompplus-100-20261122/MANIFEST.json) |
 
-## 实验版本
+### 实验版本
 
 公开发布核对覆盖 **107 个实验版本或运行目录**，其中 92 个已有归档、15 个补档。下表另列早期证据采纳、Judge 和 TAO4 归档。“已齐”按该轮明确完成的范围标记。“现存产物已归档”表示在已知归档中找到了该轮产物。**—** 表示公开目录中未定位到独立的该类文件。轨迹栏会区分原始轨迹、整理版、逐步记录和生成输出。[逐版本核对表](https://github.com/slyfeness/ledgercredit-private-review/blob/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/VERSION_AUDIT.md) · [可机读清单](https://github.com/slyfeness/ledgercredit-private-review/blob/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/VERSION_AUDIT.json)
 
-### Stage、Narr、Ledger5 与 REF20
+#### Stage、Narr、Ledger5 与 REF20
 | 实验版本 | 思维链 | 轨迹或逐步记录 | 报告 | 完整性 |
 | --- | --- | --- | --- | --- |
 | [REF20D 首轮](https://github.com/slyfeness/ledgercredit-private-review/tree/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/supplement/chain-local-ref20d-20261202-original-plan) | [结构化链](https://github.com/slyfeness/ledgercredit-private-review/blob/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/supplement/chain-local-ref20d-20261202-original-plan/REF20D/UNION.json) | [生成输出](https://github.com/slyfeness/ledgercredit-private-review/blob/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/supplement/chain-local-ref20d-20261202-original-plan/REF20D/FULL_RESULTS/new20c_20__full__p1.json) | [逐版本核对表](https://github.com/slyfeness/ledgercredit-private-review/blob/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/VERSION_AUDIT.md)（独立报告未公开） | 首轮已归档。105/110 有效，5 条 JSON 最终失败 |
@@ -49,7 +61,7 @@ LedgerCredit 研究长程搜索智能体如何获取和采用证据、何时重�
 | [Narr v1 R4](https://github.com/slyfeness/ledgercredit-private-review/tree/c3cf099659c575010558297ed83c3ea65964047a/experiments/chain-local-narr-v1-r4-20261130) | [可读链条](https://github.com/slyfeness/ledgercredit-private-review/tree/c3cf099659c575010558297ed83c3ea65964047a/experiments/chain-local-narr-v1-r4-20261130/CHAINS_FOR_CLAUDE) | [生成输出](https://github.com/slyfeness/ledgercredit-private-review/tree/c3cf099659c575010558297ed83c3ea65964047a/experiments/chain-local-narr-v1-r4-20261130/RAW) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/c3cf099659c575010558297ed83c3ea65964047a/experiments/chain-local-narr-v1-r4-20261130/REPORT_NARR_V1_R4.md) | 现存产物已归档 |
 | [Narr v1](https://github.com/slyfeness/ledgercredit-private-review/tree/c3cf099659c575010558297ed83c3ea65964047a/experiments/chain-local-narr-v1-20261130) | [可读链条](https://github.com/slyfeness/ledgercredit-private-review/tree/c3cf099659c575010558297ed83c3ea65964047a/experiments/chain-local-narr-v1-20261130/CHAINS_FOR_CLAUDE) | [生成输出](https://github.com/slyfeness/ledgercredit-private-review/tree/c3cf099659c575010558297ed83c3ea65964047a/experiments/chain-local-narr-v1-20261130/RAW) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/c3cf099659c575010558297ed83c3ea65964047a/experiments/chain-local-narr-v1-20261130/REPORT_NARR_V1.md) | 现存产物已归档 |
 
-### v21 与 M2 封版
+#### v21 与 M2 封版
 | 实验版本 | 思维链 | 轨迹或逐步记录 | 报告 | 完整性 |
 | --- | --- | --- | --- | --- |
 | [M2.2.3 CPU 留出](https://github.com/slyfeness/ledgercredit-private-review/tree/9f5af47eb13bd97744f9ec0bd9629e0a43c1dec4/reports/chain-m223-holdout-cpu-20261128) | — | [逐步记录](https://github.com/slyfeness/ledgercredit-private-review/tree/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/supplement/chain-m223-holdout-cpu-20261128/prior60/V1/results) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/9f5af47eb13bd97744f9ec0bd9629e0a43c1dec4/reports/chain-m223-holdout-cpu-20261128/REPORT.md) | 现存产物已补齐 |
@@ -66,7 +78,7 @@ LedgerCredit 研究长程搜索智能体如何获取和采用证据、何时重�
 | [M2.1 盲测复验](https://github.com/slyfeness/ledgercredit-private-review/tree/6f4c525e7efacf92ec976fb0dd2495bd3407e398/reports/chain-m21-reverify-20261127) | — | [逐步记录](https://github.com/slyfeness/ledgercredit-private-review/tree/6f4c525e7efacf92ec976fb0dd2495bd3407e398/reports/chain-m21-reverify-20261127/blind50_run/V1/results) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/6f4c525e7efacf92ec976fb0dd2495bd3407e398/reports/chain-m21-reverify-20261127/REPORT.md) | 现存产物已补齐 |
 | [M2 冻结](https://github.com/slyfeness/ledgercredit-private-review/tree/a4ec0d31737feb821861916f41ea3a0c6e470976/reports/chain-m2freeze-blind-20261127) | — | [逐步记录](https://github.com/slyfeness/ledgercredit-private-review/tree/a4ec0d31737feb821861916f41ea3a0c6e470976/reports/chain-m2freeze-blind-20261127/freeze_run/V1/results) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/a4ec0d31737feb821861916f41ea3a0c6e470976/reports/chain-m2freeze-blind-20261127/REPORT.md) | 现存产物已补齐 |
 
-### 端到端建链
+#### 端到端建链
 | 实验版本 | 思维链 | 轨迹或逐步记录 | 报告 | 完整性 |
 | --- | --- | --- | --- | --- |
 | [端到端 v1.3 r4.6](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/model_outputs/chain-local-e2e-v136-r46-20261130) | [可读链条](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/experiments/chain-local-e2e-v136-r46-20261130/FULL_FOR_CLAUDE) | [生成输出](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/model_outputs/chain-local-e2e-v136-r46-20261130/RAW) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/a29cbd3ae6b7f90f181b86897174754dc997b1ce/experiments/chain-local-e2e-v136-r46-20261130/REPORT_V13_R46.md) | 现存产物已归档 |
@@ -80,7 +92,7 @@ LedgerCredit 研究长程搜索智能体如何获取和采用证据、何时重�
 | [端到端 v1.2（20 条）](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/model_outputs/chain-local-e2e-v12-20traj-20261129) | [可读链条](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/experiments/chain-local-e2e-v12-20traj-20261129/CHAINS) | [生成输出](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/model_outputs/chain-local-e2e-v12-20traj-20261129/RAW) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/a29cbd3ae6b7f90f181b86897174754dc997b1ce/experiments/chain-local-e2e-v12-20traj-20261129/COMPARE_V12_20TRAJ.md) | 现存产物已归档 |
 | [端到端 v1.1（5 条）](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/model_outputs/chain-local-e2e-v11-5traj-20261129) | [可读链条](https://github.com/slyfeness/ledgercredit-private-review/blob/a29cbd3ae6b7f90f181b86897174754dc997b1ce/experiments/chain-local-e2e-v11-5traj-20261129/QWEN27B_V11_5TRAJ_CHAINS.md) | [生成输出](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/model_outputs) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/a29cbd3ae6b7f90f181b86897174754dc997b1ce/experiments/chain-local-e2e-v11-5traj-20261129/COMPARE_V11_5TRAJ.md) | 现存产物已归档 |
 
-### 账本建链、模型对照与理想链
+#### 账本建链、模型对照与理想链
 | 实验版本 | 思维链 | 轨迹或逐步记录 | 报告 | 完整性 |
 | --- | --- | --- | --- | --- |
 | [Claude 理想链补样](https://github.com/slyfeness/ledgercredit-private-review/tree/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/supplement/chain-claude-ideal-20261202) | [可读链条](https://github.com/slyfeness/ledgercredit-private-review/tree/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/supplement/chain-claude-ideal-20261202/OUT/CHECK/CHAINS_FOR_CLAUDE) | [逐步记录](https://github.com/slyfeness/ledgercredit-private-review/tree/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/supplement/chain-claude-ideal-20261202/OUT/CHECK/LEDGERS) | — | 现存产物已补齐 |
@@ -130,7 +142,7 @@ LedgerCredit 研究长程搜索智能体如何获取和采用证据、何时重�
 | [v11-89561ca1](https://github.com/slyfeness/ledgercredit-private-review/tree/b0cc9d3096fc27416957f60051bac67dcd89ce47/reports/chain-v11-20261124) | [可读链条](https://github.com/slyfeness/ledgercredit-private-review/tree/b0cc9d3096fc27416957f60051bac67dcd89ce47/reports/chain-v11-20261124/CHAIN) | [逐步记录](https://github.com/slyfeness/ledgercredit-private-review/tree/b0cc9d3096fc27416957f60051bac67dcd89ce47/reports/chain-v11-20261124/STATE) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/b0cc9d3096fc27416957f60051bac67dcd89ce47/reports/chain-v11-20261124/REPORT.md) | 历史运行已核对。与同版内容合并。同版入口 |
 | [v11](https://github.com/slyfeness/ledgercredit-private-review/tree/b0cc9d3096fc27416957f60051bac67dcd89ce47/reports/chain-v11-20261124) | [可读链条](https://github.com/slyfeness/ledgercredit-private-review/tree/b0cc9d3096fc27416957f60051bac67dcd89ce47/reports/chain-v11-20261124/CHAIN) | [逐步记录](https://github.com/slyfeness/ledgercredit-private-review/tree/b0cc9d3096fc27416957f60051bac67dcd89ce47/reports/chain-v11-20261124/STATE) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/b0cc9d3096fc27416957f60051bac67dcd89ce47/reports/chain-v11-20261124/REPORT.md) | 现存产物已补齐 |
 
-### 早期抽取与读链
+#### 早期抽取与读链
 | 实验版本 | 思维链 | 轨迹或逐步记录 | 报告 | 完整性 |
 | --- | --- | --- | --- | --- |
 | [reader-test](https://github.com/slyfeness/ledgercredit-private-review/tree/9f6dc9aae60c6b7f5be93978dab69e7a4f8196f5/reports/chain-reader-test-20261125) | — | [生成输出](https://github.com/slyfeness/ledgercredit-private-review/tree/9f6dc9aae60c6b7f5be93978dab69e7a4f8196f5/reports/chain-reader-test-20261125/results) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/9f6dc9aae60c6b7f5be93978dab69e7a4f8196f5/reports/chain-reader-test-20261125/REPORT.md) | 现存产物已归档 |
@@ -153,7 +165,7 @@ LedgerCredit 研究长程搜索智能体如何获取和采用证据、何时重�
 | extract-v3.42yhBz | — | — | — | 未定位独立公开目录。详情见[逐版本核对表](https://github.com/slyfeness/ledgercredit-private-review/blob/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/VERSION_AUDIT.md) |
 | [extract-sw.G9L5tQ](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/experiments/chain-extract-v2-sw-20261123) | [可读链条](https://github.com/slyfeness/ledgercredit-private-review/blob/a29cbd3ae6b7f90f181b86897174754dc997b1ce/experiments/chain-extract-v2-sw-20261123/results/W/528__rep1/R2/CHAIN.md) | [逐步记录](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/experiments/chain-extract-v2-sw-20261123/results) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/a29cbd3ae6b7f90f181b86897174754dc997b1ce/experiments/chain-extract-v2-sw-20261123/results/RUN_LOG.md) | 历史运行已核对。与同版内容合并。同版入口 |
 
-### 早期证据采纳、Judge 与 TAO4
+#### 早期证据采纳、Judge 与 TAO4
 | 实验版本 | 思维链 | 轨迹或逐步记录 | 报告 | 完整性 |
 | --- | --- | --- | --- | --- |
 | [证据采纳 v1](https://github.com/slyfeness/ledgercredit-private-review/tree/0bddddb376aed19ab917263d5259d171a32ddd0d/reports/bcp-adoption-v61-20261123) | — | [生成输出](https://github.com/slyfeness/ledgercredit-private-review/blob/0bddddb376aed19ab917263d5259d171a32ddd0d/reports/bcp-adoption-v61-20261123/pairs.jsonl) | [运行报告](https://github.com/slyfeness/ledgercredit-private-review/blob/0bddddb376aed19ab917263d5259d171a32ddd0d/reports/bcp-adoption-v61-20261123/REPORT.md) | 既有资料已公开。产物以该版本目录为准 |
@@ -167,7 +179,7 @@ LedgerCredit 研究长程搜索智能体如何获取和采用证据、何时重�
 | [TAO4 规则迭代](https://github.com/slyfeness/ledgercredit-private-review/tree/aaa4bd33e805a3c61411e72f48f54df7a25c5538/reports/tao4-rule-iteration-20-20261122) | — | [生成输出](https://github.com/slyfeness/ledgercredit-private-review/tree/aaa4bd33e805a3c61411e72f48f54df7a25c5538/reports/tao4-rule-iteration-20-20261122/raw) | — | 既有资料已公开。产物以该版本目录为准 |
 | [TAO4 V31 留出](https://github.com/slyfeness/ledgercredit-private-review/tree/174bad9f28ea28a1f32ad135f7e11a9cbe7ac0cd/reports/tao4-v31-heldout-20261122) | — | — | — | 既有资料已公开。产物以该版本目录为准 |
 
-## M1–M7 早期核验
+### M1–M7 早期核验
 
 M2 的断言、实验证据、账本和 RL 优势试算见下表。各行链接指向对应版本的核验目录。
 | 版本或模块 | 公开归档 |
@@ -177,7 +189,7 @@ M2 的断言、实验证据、账本和 RL 优势试算见下表。各行链接�
 | M3–M7 信用分配 | [信号验收](https://github.com/slyfeness/ledgercredit-private-review/tree/24247577614b08e02d7742a51ec62f4c2529dc4a/signal_check) · [公式试算](https://github.com/slyfeness/ledgercredit-private-review/tree/24247577614b08e02d7742a51ec62f4c2529dc4a/m3m7_check) · [强度扫描](https://github.com/slyfeness/ledgercredit-private-review/tree/24247577614b08e02d7742a51ec62f4c2529dc4a/m3m7_sweep) |
 | 专项审计 | [成功轨迹冗余](https://github.com/slyfeness/ledgercredit-private-review/tree/24247577614b08e02d7742a51ec62f4c2529dc4a/redundancy_success) · [语义 N3 v3](https://github.com/slyfeness/ledgercredit-private-review/tree/24247577614b08e02d7742a51ec62f4c2529dc4a/n3_semantic_v3) · [N1 / D 证据](https://github.com/slyfeness/ledgercredit-private-review/tree/24247577614b08e02d7742a51ec62f4c2529dc4a/n1_d_evidence) · [轨迹扫描](https://github.com/slyfeness/ledgercredit-private-review/tree/24247577614b08e02d7742a51ec62f4c2529dc4a/trajectory_scan) |
 
-## 信用分配实现与数据筛选
+### 信用分配实现与数据筛选
 
 - [Credit v2.1 实现报告](https://github.com/slyfeness/ledgercredit-private-review/blob/fd8a0e1e7156f21a96b2aa0636cded9b178ff0af/reports/credit-v21-20261125/REPORT.md)
 - [Credit v2.1.1 实现报告](https://github.com/slyfeness/ledgercredit-private-review/blob/74d4aa0911f6a8e943f3eb7572793258b7ef0fa4/reports/credit-v211-20261126/REPORT.md)
@@ -185,7 +197,7 @@ M2 的断言、实验证据、账本和 RL 优势试算见下表。各行链接�
 - [Credit v2.2.5.1 补丁规格](https://github.com/slyfeness/ledgercredit-private-review/blob/3e77af804e91aec7bb58631d7af48a490d79a126/reports/credit-v2251-20261126/reference/SPEC_v13.6_PATCH.md)
 - [数据集筛选复核](https://github.com/slyfeness/ledgercredit-private-review/blob/037826d8b72c9e0c1a9d2a7f250d078b5c301c16/dataset_screen/REVIEW_PACKET.md)
 
-## 已知缺项
+### 已知缺项
 
 - BrowseComp-Plus 100 题 × 4 的原生录制目录缺失。400 条整理轨迹可查，其中 242 次未投喂工具返回缺原文。原始 API 封包、生成 token ID 和 logprob 缺失。
 
