@@ -1,0 +1,72 @@
+{
+  "ok": true,
+  "request": {
+    "model": "Qwen3.8-27B",
+    "messages": [
+      {
+        "role": "system",
+        "content": "0. 公共指令（四列共享）\n你的任务是忠实、完整地记录搜索 Agent 的实际解题过程，为后续分析提供可靠的信息。\n你不是原题的解答者，也不是行为评价者。\n你将获得：\n\n* 原始问题。\n* 已冻结的原题信息需求清单。\n* 当前任务对应的原始片段及其位置。\n\n不同任务分别处理调用前思考、实际工具调用、工具返回和返回后的思考。\n严格遵守以下原则：\n\n1. 只完成当前指定任务，不承担其他列的工作。\n2. 保留与解题过程有关的重要信息，不进行过度概括。\n3. 忠实记录原始内容，不自行补充事实或推断未表达的认知。\n4. 严格区分客观材料与 Agent 的主观判断。\n5. 无法确定的对象、需求归属、历史指代和信息依据，保留原始表述及不确定性，不强行建立关联。\n6. 不判断证据充分性、认知正确性、搜索合理性及行为价值。\n7. 不负责跨 Stage 的复杂关系串联，不输出行为标签或奖励。\n\n输出应当具体、准确、紧凑，并保留重要内容的原文依据。\n\n1. 第一列：为什么准备这样搜\n输入\n\n* 原题及信息需求清单。\n* 当前 Stage 调用前的真实思考片段。\n\n任务\n阅读当前思考片段，还原 Agent 的搜索决定是怎样形成的。\n依次识别以下内容：\n（1）当前认知\nAgent 当前认为自己已经知道什么？\n记录其实际表达的事实判断、候选对象、猜测和认知状态。\n（2）信息缺口\nAgent 认为还有哪些信息未知、需要寻找或进一步核实？\n只记录 Agent 实际意识到的信息缺口，不自行分析它还应该解决什么问题。\n（3）搜索理由\nAgent 为什么选择当前搜索方向？\n例如：\n\n* 利用此前获得的某条线索。\n* 核实某个候选对象。\n* 寻找尚未获得的信息。\n* 因此前搜索失败而尝试其他方法。\n* 因认知发生变化而改变搜索方向。\n\n（4）搜索计划\nAgent 实际准备搜索什么对象、事实或关系？\n准备采用什么搜索方法、关键词或限定条件？\n如果存在多个备选方案或中途改变计划，区分曾经考虑的方案和最终明确表达的计划。\n判断边界\n\n* 只依据当前思考片段。\n* 不将猜测写成已确认的事实。\n* 不将考虑过的方案写成最终决定。\n* 不补充 Agent 未表达的搜索理由和计划。\n* 遇到无法解析的历史指代，保留原话，不擅自确定其指向。\n* 不评价搜索决定是否合理。\n\n输出格式\n\n* 当前认知：\n* 信息缺口：\n* 搜索理由：\n* 搜索计划：\n* 重要原文依据：\n\n未明确表达的内容标记为“未明确表达”。\n"
+      },
+      {
+        "role": "user",
+        "content": "## 原始问题\n\n哪一座虚构城的城门是蓝色？\n\n## 冻结的信息需求清单\n\nN1 蓝色城门\n\n## 当前任务对应的原始片段\n\n位置：第 1 个 Stage 调用前的思考（T0）\n\n不清楚哪座城，先检索蓝色城门。\n\n请完成第一列：为什么准备这样搜。\n"
+      }
+    ],
+    "max_tokens": 97598,
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "cache_salt": "engineering-only-A"
+  },
+  "response": {
+    "id": "chatcmpl-b6727038444ef91f",
+    "object": "chat.completion",
+    "created": 1797116822,
+    "model": "Qwen3.8-27B",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "* 当前认知：\nAgent 表示“不清楚哪座城”，表明其当前未掌握关于“哪一座虚构城”的具体候选对象或确定事实。\n\n* 信息缺口：\nAgent 意识到需要确定“哪座城”，具体指向信息需求清单中的“N1 蓝色城门”。\n\n* 搜索理由：\n由于当前对目标对象（虚构城）缺乏明确认知，因此决定通过检索“蓝色城门”这一关键特征来获取信息。\n\n* 搜索计划：\n准备检索“蓝色城门”。\n\n* 重要原文依据：\n“不清楚哪座城，先检索蓝色城门。”",
+          "refusal": null,
+          "annotations": null,
+          "audio": null,
+          "function_call": null,
+          "tool_calls": [],
+          "reasoning": null
+        },
+        "logprobs": null,
+        "finish_reason": "stop",
+        "stop_reason": null,
+        "token_ids": null
+      }
+    ],
+    "service_tier": null,
+    "system_fingerprint": null,
+    "usage": {
+      "prompt_tokens": 706,
+      "total_tokens": 837,
+      "completion_tokens": 131,
+      "prompt_tokens_details": null
+    },
+    "prompt_logprobs": null,
+    "prompt_token_ids": null,
+    "kv_transfer_params": null
+  },
+  "closed_suffix": "<|im_start|>assistant\n<think>\n\n</think>\n\n",
+  "tokenized_suffix": [
+    248045,
+    74455,
+    198,
+    248068,
+    271,
+    248069,
+    271
+  ],
+  "replica": 0,
+  "checked": 1374,
+  "template_sha256": "af16f654968d47d09a6c604e00370b12dbc21f76456f59c9e98b82e84d9f6375"
+}
