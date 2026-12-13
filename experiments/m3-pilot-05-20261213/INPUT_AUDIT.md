@@ -1,0 +1,19 @@
+# 输入与控制变量核验
+
+[Pilot-04 固定提交](https://github.com/slyfeness/ledgercredit-private-review/tree/d95df1fec1586f743e4b65787d850aa544cadbf2/experiments/m3-pilot-04-20261213/) 的 84 份文件已逐项核验。基线清单 SHA-256 为 758e7122392ff6588b1ae07122177ae0bf4d847dedcd277abc95cefe9434a26d。
+
+九条 user 消息逐字节对照 B 组原始请求、输入文件和冻结索引。未向模型提供位置索引、终止清单之外的历史日志、旧判定或验收目标。沿用原始输入和原映射程序，原始采集路径与逐步日志存档情况见[前次说明](https://github.com/slyfeness/ledgercredit-private-review/tree/d95df1fec1586f743e4b65787d850aa544cadbf2/experiments/m3-pilot-04-20261213/INPUT_AUDIT.md)。
+
+第三部分逐字取执行指令 BEGIN 和 END 两个分隔行之间的正文，含空行。第一、二、四部分和共同要求逐字相同。旧请求除消息和随输入重算的 max_tokens 外全部字段、路由及两副本的调度方式原样复用。
+
+|输入|搜索步数|输入 SHA-256|原 B 请求 SHA-256|
+|---|---:|---|---|
+|new20c_01|2|dc7405adb9b07d4232dde7d2e014c85dafdb2237559f1e425118ae5d68d706db|13bcc87bd23c9c7405abc782c5a49707b83b3a5fcc999d93021d2fcb54c2b3db|
+|new20c_02|1|2cb9ec8f6650417b9db83e0d9d34ed3b0f43d8f5ce378611d2e3741ef3d29cc9|edd899604fab062ef35c78fcb6f9b58f44fbc5cc0caf7eef9d5b3a5e21ba492e|
+|new20c_05|4|c73e4c848181fb25c87a3ccb25586bae9a5c32db255c054011be65c1a7bbb007|2ebbc74ff9741baf5f4cb85ecc87a261cecaf3fb2c90ba8fb06005e198aa27c3|
+|new20c_06|20|295fe10972b5e0e6c392d3636883a1d67c57c0d48e13b3e22c2022d5276e89c8|ac0dac48fce99f777989858ec404bd0a323fd7d6ef60deb701e3e2d18a3028d6|
+|new20c_09|8|d958f2fa7a21db324a705463dedf2afbabbdb4f06194bc909929732394a4e7b0|269ac5a255f11654f2b3305347a5622f4c1a47979c5e622a3f9d214b5f86ff54|
+|new20c_13|19|ef1e75ae9abd26d5d3c7d6840599743309275c59943bf7f8a38bb1f08b6a53a1|e5c5fcbe9897f16852238ef99870a57c7b70e6f33ca5e46f2db6849e341eb2ce|
+|new20c_15|1|cf8b30ee917b445683e42384d56f173271ee1d1c2bd55a17973ed97ed158ad34|342cc701a6612c59b64c054a8a1c6829a18749eed578e57853c18982cd70edfc|
+|new20c_18|18|ee67f158eb37b1ce9402d7d84536ab1af59b49572c659f5b92f321aaa985d1f2|b9d335cc3ea1c9006a053f0ec114b1beb4250adb44ae9a17305c98f46daac8a1|
+|new20c_19|18|053589d479730df0a09ad9a9b1fb25a8cf238b52cda3e49e13fc8f3db30dd32d|0f87e45b2781bd59d5fb07127004b5b46d579f6ae21c7b41ac75fe2bce6c3845|
