@@ -6,8 +6,19 @@ from service_backend_m2ind import read,write,digest
 D='一二三四1234'
 COL=re.compile(r'(?:第)?(['+D+r'](?:列?(?:、|,|/|及|和|与|\+|或)第?['+D+r'])*)列|列([1-4])')
 POINT=re.compile(r'(?<![A-Za-z])(?:Stage|S|第(?=\d+(?:步|行|个Stage)))(\d+)(?:步|行|个Stage)?(?!\d)|(?:\bFinal\b|(?<![A-Za-z])F(?![A-Za-z0-9])|Final|正式交卷|正式提交|终局提交)|(?:Partial|末尾未完成|末尾纯生成|末尾未交卷生成)',re.I)
+# Compact column aliases are valid only next to an explicit stage.
+# A1/B2/D4 use matching letter and digit. C1..C4 is also the column prefix.
+_ALIAS = r'(?:col[1-4]|c[1-4]|a1|b2|d4)'
+_COORD = re.compile(
+    r'(?<![A-Za-z])((?:Stage|S)\d+(?:步|行)?|第\d+(?:步|行|个Stage))'
+    r'[-.:·–—]?(' + _ALIAS + r'(?:[-~–—至到、,/+及和与或]' + _ALIAS + r')*)'
+    r'(?![A-Za-z0-9])', re.I)
+def _expand_aliases(match):
+    return match[1] + re.sub(_ALIAS,lambda col:'第'+col[0][-1]+'列',match[2],flags=re.I)
+
 def locate(raw,log):
     s=re.sub(r'[\s*_\x60]','',unicodedata.normalize('NFKC',raw))
+    s=_COORD.sub(_expand_aliases,s)
     def expand_cols(m):
         left,right=(int(t.translate(str.maketrans('一二三四','1234'))) for t in m.groups())
         return '第'+'、'.join(str(i) for i in range(min(left,right),max(left,right)+1))+'列'

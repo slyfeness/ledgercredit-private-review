@@ -2,6 +2,21 @@ import unittest
 from mapping import locate,tables
 log=dict(rows={'S1':dict(c1='S1',c2='S1',c3='S1',c4='S2'),'S2':dict(c1='S2',c2='S2',c3='S2',c4='Final')},tail='Final',steps=2)
 class TestMapping(unittest.TestCase):
+    def test_compact_columns(self):
+        for raw,canonical in [('S1 C4','S1第四列'),('S1 col4','S1第四列'),
+                              ('S1-C3','S1第三列'),('S1 C2-C3','S1第二、三列'),
+                              ('Stage 1.COL2','S1第二列'),('S2-D4(F)','S2第四列(F)'),
+                              ('S1 C3/C4','S1第三、四列'),('S1 C4 + S2 col2','S1第四列 + S2第二列')]:
+            with self.subTest(raw=raw):
+                expected=locate(canonical,log)
+                self.assertEqual(locate(raw,log),dict(expected,raw=raw))
+    def test_compact_guardrails(self):
+        for raw in ('C4','col4','S1-C40','S1需求C4','S1-D3','S1col5','S9-C3','S1-D4(F)','S1 C3-C4'):
+            with self.subTest(raw=raw):
+                self.assertIsNone(locate(raw,log)['unit'])
+        end=dict(log,tail=None,rows={**log['rows'],'S2':dict(log['rows']['S2'],c4=None)})
+        self.assertIn('no_following_generation',locate('S2 col4',end)['issues'])
+        self.assertIn('terminal_not_present',locate('S2-D4(F)',end)['issues'])
     def test_coordinates(self):
         for string,unit in [('S1第一列','S1'),('S1 第 2 列','S1'),('S1·第三列','S1'),('S1行第四列','S2'),('第2步第4列','Final'),('S2 第四列（F）','Final'),('S2第一列及S1第四列','S2'),('S1第四列（归属S2）','S2'),('Final 正式交卷','Final'),('S1 第1、2列','S1'),('S1第四列 → S2 第二列','S2')]:
             with self.subTest(s=string):
