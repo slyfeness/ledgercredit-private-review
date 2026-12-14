@@ -8,7 +8,79 @@ HEADER='标签 信息需求ID 候选或关系 发生位置 具体行为 判定�
 def render(c):
     return '| '+' | '.join(c)+' |'
 TITLES=['为什么准备这样搜','实际搜了什么 → 在追什么','搜索得到了什么','怎样理解这次返回']
-def map_position(place,log):
+# The visible header has a row index ("次") preceding the four content columns.
+# Decode only coordinates, never use the event type or narrative to choose a unit.
+import unicodedata
+_CNUM = str.maketrans('一二三四五','12345')
+_TITLE = {re.sub(r'\s+', '',s):i+1 for i,s in enumerate(TITLES)}
+_SIMPLE = re.compile(r'(S\d+)(?:行)?[·,:\-]?(?:第?([1-5])列|列([1-5]))(?:\(([^()]*)\))?',re.I)
+def _clean(s):
+    return re.sub(r'[\s*_\x60]', '',unicodedata.normalize('NFKC',s))
+def _main(s):
+    # An explicitly introduced supporting reference is not a second event site.
+    return re.sub(r'\((?:结合|(?:具体)?(?:日期|证据|材料|依据)?(?:参见|见))[^()]*S\d+[^()]*\)$','',s,flags=re.I)
+
+def _physical(places):
+    # Use the five-column convention only when the same answer uses both 4
+    # and 5, and every numbered coordinate admits the index-inclusive reading.
+    cols=set()
+    for raw in places:
+        s=_main(_clean(raw)).translate(_CNUM)
+        if not re.search(r'(?i)(?:S|Stage)\d+',s):continue
+        if re.search(r'(?i)(?:C|col)\d+|S\d+[:(]\d|S\d+-\d',s):return False
+        m=_SIMPLE.fullmatch(s)
+        if m:
+            x=int(m[2] or m[3])
+            if m[4] in _TITLE and _TITLE[m[4]]!=x-1:return False
+            cols.add(x)
+        elif re.fullmatch(r'S\d+(?:[-–—]S\d+)?第?[2-5][-–—/][2-5]列',s,re.I):
+            continue
+        else:return False
+    return {4,5}<=cols and 1 not in cols
+
+def map_position(place,log,physical=False):
+    s=_main(_clean(place))
+    rules=[]
+    if s!=_clean(place):rules.append('supporting_reference')
+    compact=s.translate(_CNUM)
+    m=_SIMPLE.fullmatch(compact)
+    if m:
+        col=int(m[2] or m[3])
+        if m[4] in _TITLE and col==_TITLE[m[4]]+1:
+            s=m[1]+'第'+str(col-1)+'列'
+            rules.append('explicit_header')
+        elif physical and 2<=col<=5:
+            s=m[1]+'第'+str(col-1)+'列'
+            rules.append('index_included')
+    elif physical:
+        def shift(m):
+            rules.append('index_included')
+            return '第'+str(int(m[1])-1)+m[2]+str(int(m[3])-1)+'列'
+        s=re.sub(r'第?([2-5])([-–—/])([2-5])列',shift,compact)
+    end=re.fullmatch(r'(?:真实)?终局(?:位置)?(?:/|\()S(\d+)后\)?',s,re.I)
+    if end and int(end[1])==log['steps']:
+        s='终局';rules.append('terminal_after_last')
+    def short(m):
+        rules.append('compact')
+        return m[1]+'第'+(m[2] or m[3])+'列'
+    s=re.sub(r'(?<![a-zA-Z])((?:S|Stage)\d+)(?:\(([1-4])\)|:([1-4]))(?=$|[,，、;及和/](?![0-9]))',short,s,flags=re.I)
+    # Keep every anchor of a stage range even if its suffix lists several columns.
+    def stage_range(m):
+        a,b=int(m[1]),int(m[2])
+        if not (0<a<b<=log['steps']):return m[0]
+        rules.append('stage_range')
+        return ';'.join(f'S{i}'+m[3] for i in range(a,b+1))
+    s=re.sub(r'S(\d+)[-~–—至到]S(\d+)(第?[1-4一二三四](?:列?[-–—/、]第?[1-4一二三四])*列)',stage_range,s,flags=re.I)
+    def stage_list(m):
+        rules.append('shared_columns')
+        return ';'.join(row+m[2] for row in re.split('[、,]',m[1]))
+    s=re.sub(r'(S\d+(?:[、,]S\d+)+)(第?[1-4一二三四](?:[/、]第?[1-4一二三四])+列)',stage_list,s,flags=re.I)
+    if not rules:return _legacy(place,log)
+    answer=_legacy(s,log)
+    return dict(answer,raw=place,prior=locate(place,log),coordinate_read_as=s,position_rules=rules)
+
+
+def _legacy(place,log):
     prior=locate(place,log)
     if prior['unit'] or 'stage_without_column' not in prior['issues']:return prior
     expanded=re.sub(r'(?i)\bS(\d+)\s*[（(]\s*第?\s*\1\s*行\s*[,，]\s*第?\s*([1-4一二三四])\s*列\s*[)）]',r'S\1第\2列',place)
@@ -54,11 +126,12 @@ def parse(text,log,k):
     m=tables(compatible,log)
     assert not m['unparsed'] and not m['outside'] and not m['states']
     assert len(m['events'])==len(original)
+    physical=_physical(item['cells'][3] for item in original.values())
     for e in m['events']:
         v=original[e['line']]
         e.update(source_line=v['line'],original_line=v['line'],original_cells=v['cells'],original_raw=v['raw'])
         assert e['location']==locate(v['cells'][3],log)
-        e['location']=map_position(v['cells'][3],log)
+        e['location']=map_position(v['cells'][3],log,physical)
         assert e['source_raw']=='' and [e['cells'][i] for i in [0,1,2,4,3,6]]==v['cells']
         for code in e['location']['issues']:issues.append(dict(line=v['line'],code=code))
     m.update(unparsed=unparsed,outside=notes,invalid_labels=unknown,source_headers=headers,issues=issues,key=k,

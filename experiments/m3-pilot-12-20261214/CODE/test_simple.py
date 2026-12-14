@@ -7,7 +7,7 @@ def get1(s,log=fake):
     return parse(render(HEADER)+'\n'+render(['---']*6)+'\n'+s,log,'test')[0]
 class Testing(unittest.TestCase):
     def test_loc(self):
-        for pos,u in [('S1第四列','S2'),('S1·怎样理解这次返回','S2'),('S2·怎样理解这次返回 / 终局','Final'),('S1-3','S1'),('S1（第1行，第4列）','S2'),('S1（第2行，第4列）',None),('S1 实际搜了什么列','S1'),('S1 第5列（怎样理解这次返回）',None),('S1-4','S2'),('S2-4/终局','Final'),('S1-2/4',None),('S1-S2',None),('S1-列5',None),('S1 col4','S2'),('S2-C3','S2'),('S1第二列','S1'),('S2第四列','Final'),('终局','Final'),('S3-C2',None),('S1',None),('S1 C3、S2 C2',None),('S1 C4','S2')]:
+        for pos,u in [('S1第四列','S2'),('S1·怎样理解这次返回','S2'),('S2·怎样理解这次返回 / 终局','Final'),('S1-3','S1'),('S1（第1行，第4列）','S2'),('S1（第2行，第4列）',None),('S1 实际搜了什么列','S1'),('S1 第5列（怎样理解这次返回）','S2'),('S1-4','S2'),('S2-4/终局','Final'),('S1-2/4',None),('S1-S2',None),('S1-列5',None),('S1 col4','S2'),('S2-C3','S2'),('S1第二列','S1'),('S2第四列','Final'),('终局','Final'),('S3-C2',None),('S1',None),('S1 C3、S2 C2',None),('S1 C4','S2')]:
             e=get1(sample(pos))['events'][0]
             self.assertEqual(e['location']['unit'],u,pos)
             self.assertEqual(e['original_raw'],sample(pos))
