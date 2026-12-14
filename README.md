@@ -2,7 +2,11 @@
 
 LedgerCredit 研究长程搜索智能体如何获取和采用证据、何时重复搜索，以及如何把这些步骤用于强化学习的信用分配。本仓库提供训练框架和步级信号准备实验的公开入口。
 
-**快速定位**　[基本框架](#基本框架) · [信号准备尝试](#信号准备尝试) · [轨迹下载](#自然轨迹) · [按实验版本查找](#实验版本) · [已知缺项](#已知缺项) · [公开代码与复现材料](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/project) · [逐版本核对表](https://github.com/slyfeness/ledgercredit-private-review/blob/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/VERSION_AUDIT.md)
+**快速定位**　[前期进度](前期进度/) · [基本框架](#基本框架) · [信号准备尝试](#信号准备尝试) · [轨迹下载](#自然轨迹) · [按实验版本查找](#实验版本) · [已知缺项](#已知缺项) · [公开代码与复现材料](https://github.com/slyfeness/ledgercredit-private-review/tree/a29cbd3ae6b7f90f181b86897174754dc997b1ce/project) · [逐版本核对表](https://github.com/slyfeness/ledgercredit-private-review/blob/a10d3f90c83fa13185c6bbf320e78987b7732b87/experiments/chain-trajectory-sync-20261202/VERSION_AUDIT.md)
+
+## [前期进度](前期进度/)
+
+从 [M2 四列思维链和账本](前期进度/M2/冻结版-v1/FROZEN_M2_V1.md) 看证据如何记录，从 [M3 Pilot-11](前期进度/M3/Pilot-11/REPORT.md) 看信用事件如何定位，再看 [M4–M7 训练框架](前期进度/基本框架/README.md) 如何分配信用和更新参数。[汇总目录](前期进度/) 同时提供原始输出、效率对照和各阶段的验证范围。
 
 ## 基本框架
 
