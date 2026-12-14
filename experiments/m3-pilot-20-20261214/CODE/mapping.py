@@ -18,6 +18,17 @@ def _expand_aliases(match):
 
 def locate(raw,log):
     s=re.sub(r'[\s*_\x60]','',unicodedata.normalize('NFKC',raw))
+    # Normalize a single stage-column shorthand before expanding column ranges.
+    # In S1-第三列 the first digit belongs to the stage, not to a column range.
+    dash=re.fullmatch(r'(?:Stage|S)(\d+)[-–—](?:([1-4])|第?([一二三四1-4])列)',s,re.I)
+    if dash:
+        s='S'+dash[1]+'第'+(dash[2] or dash[3])+'列'
+    # The stage prefix for a submission is only redundant at a verified final row.
+    end=re.fullmatch(r'(?:Stage|S)(\d+)(正式交卷|正式提交|终局提交|Final)',s,re.I)
+    if end and int(end[1])==log['steps'] and log['tail']=='Final':
+        row=log['rows'].get('S'+str(log['steps']),{})
+        if row.get('c4')=='Final':
+            s=end[2]
     s=_COORD.sub(_expand_aliases,s)
     def expand_cols(m):
         left,right=(int(t.translate(str.maketrans('一二三四','1234'))) for t in m.groups())

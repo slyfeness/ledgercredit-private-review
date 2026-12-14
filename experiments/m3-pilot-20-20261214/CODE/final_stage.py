@@ -64,7 +64,11 @@ def extract(body,log):
                 alerts.append(dict(code='possible_non_table_record',line=i))
             continue
         cells=[x.strip() for x in re.split(r'(?<!\\)\|',s.removeprefix('|').removesuffix('|'))]
-        if re.fullmatch(r'(?:待定|待核验)?机会\s*ID',cells[0],re.I) and '真实发生位置' not in cells:
+        # Auxiliary opportunity tables may be keyed by source instead of ID.
+        opportunity_id=re.fullmatch(r'(?:待定|待核验)?机会\s*ID',cells[0],re.I)
+        opportunity_source=(re.fullmatch(r'(?:待定|待核验)?机会\s*来源',cells[0])
+            and any(re.search(r'后续处理|核验结果|是否成立\s*O',v) for v in cells[1:]))
+        if (opportunity_id or opportunity_source) and '真实发生位置' not in cells:
             aux_width=len(cells)
         if aux_width and len(cells)==aux_width and cells[0] not in STATES|EVENTS|{'记录类型'}:
             aux.append(dict(line=i,raw=line.rstrip('\r\n')));continue
