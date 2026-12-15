@@ -1,0 +1,89 @@
+We need answer user's request. User asks in Chinese: "请将原题拆解为若干个独立的信息需求。... 仅输出 JSON..." They provide original English question: "What is the sum of the year Sir Carol Reed, director of "The Third Man", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?"
+
+We need output only JSON with needs array, each id C1... text Chinese, quote English original. Need decompose into independent information requirements, preserve all conditions to verify/investigate, no merging different facts, no changing meaning, no omitting final asked info. Need likely identify facts:
+- Carol Reed was director of The Third Man (maybe need verify? The question states director of "The Third Man" as condition. Need include? It says complete preserve all conditions to verify and info to find. The question: sum of year Sir Carol Reed, director of "The Third Man", was knighted, and number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack.
+Information needs:
+C1: Determine the year Sir Carol Reed, who directed The Third Man, was knighted. Quote: "the year Sir Carol Reed, director of \"The Third Man\", was knighted"
+C2: Determine the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for The Third Man soundtrack. Quote: "the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack"
+C3: Compute the sum of the year from C1 and number from C2. Quote: "What is the sum of ... and ..."
+Need maybe separate: verify Carol Reed directed The Third Man? The phrase includes it as descriptive. Since "complete preserve all待核实条件" maybe include: verify that Sir Carol Reed was the director of The Third Man. But original question says "Sir Carol Reed, director of 'The Third Man'". It is a condition identifying the person. Need maybe include as independent info need? They ask each info need corresponds to fact, attribute or relationship to查明或核实. So include:
+C1: 核实 Sir Carol Reed 是否是电影 The Third Man 的导演。 quote: "Sir Carol Reed, director of \"The Third Man\""
+C2: 查明 Sir Carol Reed 被封为爵士的年份。 quote: "the year Sir Carol Reed, director of \"The Third Man\", was knighted"
+C3: 查明 Anton Karas 为电影原声演奏的、通常与维也纳调音相关的齐特琴的弦数。 quote: "the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack"
+C4: 计算上述年份与弦数之和。 quote: "What is the sum of the year ... and the number of strings ..."
+But maybe too granular? Need not merge different facts. The final asked info is sum. Need include all待核实条件: director relation, knighted year, zither strings, Anton Karas played for film's soundtrack, Viennese tuning association. Could break further:
+- Verify Anton Karas played zither for film's soundtrack? The phrase "as played by Anton Karas for the film's soundtrack" is condition. Could include:
+C3: 核实 Anton Karas 是否为电影 The Third Man 的原声带演奏了齐特琴。 quote: "as played by Anton Karas for the film's soundtrack"
+C4: 查明通常与维也纳调音相关的齐特琴的弦数。 quote: "the number of strings on a zither typically associated with Viennese tuning"
+But the question asks number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack. It may require identifying the specific zither type? The number of strings. We can make independent needs:
+C1: 核实 Sir Carol Reed 是电影 The Third Man 的导演。
+C2: 查明 Sir Carol Reed 获得爵士头衔的年份。
+C3: 核实 Anton Karas 为电影 The Third Man 的原声带演奏了齐特琴。
+C4: 查明通常与维也纳调音相关的齐特琴的弦数。
+C5: 计算 Sir Carol Reed 获爵士年份与该齐特琴弦数之和。
+But "typically associated with Viennese tuning" maybe a property of zither, not necessarily Anton Karas? Need preserve. Maybe C4 should include "通常与维也纳调音相关" and "Anton Karas 演奏" combined? If we split, C3 verifies he played zither, C4 number strings. But the number of strings on a zither typically associated with Viennese tuning as played by Anton Karas: could require that the zither he played is typically associated with Viennese tuning. Could include:
+C4: 查明 Anton Karas 为电影原声带演奏的、通常与维也纳调音相关的齐特琴的弦数。 This merges conditions but is one fact. The instruction says no merging different facts. But an information need can be a compound attribute? It says each corresponds to a fact, attribute or relationship. The number of strings is the fact, with conditions. It's okay.
+
+Need output JSON only. Ensure valid JSON. Quotes inside need escaped. Could use original English fragments. Need ensure quote corresponds exactly? It says 对应英文原文. Use substrings. For C1 quote: "Sir Carol Reed, director of \"The Third Man\"" (in JSON need escape quotes). C2: "the year Sir Carol Reed, director of \"The Third Man\", was knighted". C3: "as played by Anton Karas for the film's soundtrack". C4: "the number of strings on a zither typically associated with Viennese tuning". C5: "What is the sum of the year ... and the number of strings ..." Could quote full original? For final sum quote full question maybe. But if quote full, includes all. Need maybe each quote corresponding English original. Could use full for C5.
+
+Need decide number of needs. The user's instruction: "完整保留原题的所有待核实条件和待查明信息，不合并不同事实，不改变原意，不遗漏最终询问的信息。" So likely they expect decomposition into atomic facts. Let's list all atomic:
+1. Sir Carol Reed directed The Third Man. (relationship)
+2. Sir Carol Reed was knighted in a certain year. (fact)
+3. Anton Karas played a zither for the film's soundtrack. (relationship)
+4. The zither is typically associated with Viennese tuning. (attribute) maybe not a fact to find? It's a condition. Need verify? "typically associated" could be a known property. But question asks number of strings on a zither typically associated with Viennese tuning. It may not require verifying association, just use it to identify zither. But "待核实条件" includes it.
+5. The number of strings on that zither. (fact)
+6. Sum of year and number. (final computation)
+Could also "The Third Man has a film's soundtrack" implicit. Not needed.
+
+Maybe:
+C1: 核实 Sir Carol Reed 是否为电影《The Third Man》的导演。 quote: "Sir Carol Reed, director of \"The Third Man\""
+C2: 查明 Sir Carol Reed 被封为爵士的年份。 quote: "the year Sir Carol Reed, director of \"The Third Man\", was knighted"
+C3: 核实 Anton Karas 是否为电影《The Third Man》的原声带演奏了齐特琴。 quote: "as played by Anton Karas for the film's soundtrack"
+C4: 核实所涉及的齐特琴通常与维也纳调音相关。 quote: "a zither typically associated with Viennese tuning"
+C5: 查明该齐特琴的弦数。 quote: "the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack"
+C6: 计算 Sir Carol Reed 被封爵士年份与该齐特琴弦数之和。 quote: "What is the sum of the year Sir Carol Reed, director of \"The Third Man\", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?"
+
+But C4 and C5 maybe overlapping. "a zither typically associated with Viennese tuning" is not a separate fact? It's an attribute. The instruction says each need fact, attribute or relationship. So okay. But if we ask "verify the zither is typically associated" and "find number of strings" separate. However the number of strings need depends on the zither identified by Viennese tuning. Could be okay.
+
+Need avoid over-splitting into trivial? The request says independent information needs. "Independent" maybe each can be looked up separately. C4 (association) not independent from C5? It helps identify. But okay.
+
+Potential issue: "Sir Carol Reed" already includes knighted title; asking year knighted. Need not verify he is Sir? The title indicates. But could include verifying he was knighted? The year fact includes that.
+
+Could output 5 needs:
+C1 director relationship
+C2 knighted year
+C3 Anton Karas played zither for soundtrack
+C4 number of strings on zither typically associated with Viennese tuning
+C5 sum
+This preserves all. But "typically associated with Viennese tuning" included in C4. It doesn't explicitly verify association but phrase includes. Maybe enough.
+
+Need ensure JSON only. No markdown. Need escape double quotes. Let's craft valid JSON:
+{
+  "needs": [
+    {"id":"C1","text":"核实 Sir Carol Reed 是否为电影 The Third Man 的导演。","quote":"Sir Carol Reed, director of \"The Third Man\""},
+    {"id":"C2","text":"查明 Sir Carol Reed 被封为爵士的年份。","quote":"the year Sir Carol Reed, director of \"The Third Man\", was knighted"},
+    {"id":"C3","text":"核实 Anton Karas 是否为电影 The Third Man 的原声带演奏了齐特琴。","quote":"as played by Anton Karas for the film's soundtrack"},
+    {"id":"C4","text":"查明通常与维也纳调音相关、且由 Anton Karas 为该电影原声带演奏的齐特琴的弦数。","quote":"the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack"},
+    {"id":"C5","text":"计算 Sir Carol Reed 被封为爵士的年份与该齐特琴弦数之和。","quote":"What is the sum of the year Sir Carol Reed, director of \"The Third Man\", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?"}
+  ]
+}
+
+Need maybe C4 text includes Anton Karas and film's soundtrack, but quote does not include "The Third Man" but "film's". It's okay.
+
+Could there be a need to identify "The Third Man" film? No.
+
+Need consider if "zither typically associated with Viennese tuning" is a specific instrument: zither? Viennese tuning maybe for zither? Anton Karas played zither. Number of strings typically associated with Viennese tuning? Could be 34? Actually not relevant, only decomposition.
+
+Need ensure "独立" maybe C5 depends on C2 and C4, not independent? But final ask. They said independent information needs, but final sum is computation dependent. It's still a need. Could phrase "计算...".
+
+Need only output JSON. final no explanation.
+
+Double-check JSON escaping: In final, double quotes inside quote strings need backslash. For film's apostrophe no issue. For The Third Man in quote with double quotes: \"The Third Man\".
+
+Could include C1 quote exactly from original: "Sir Carol Reed, director of \"The Third Man\"". Yes.
+
+Need maybe original has "director of "The Third Man"" without comma after Reed? It is "Sir Carol Reed, director of "The Third Man", was knighted". C1 quote: "Sir Carol Reed, director of \"The Third Man\"" okay.
+
+Need maybe C2 quote includes C1. It's okay.
+
+Let's final.

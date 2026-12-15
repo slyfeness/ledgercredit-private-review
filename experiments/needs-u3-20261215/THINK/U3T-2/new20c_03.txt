@@ -1,0 +1,175 @@
+We need answer user's request. User asks in Chinese: "请将原题拆解为若干个独立的信息需求。..." They want only JSON with needs. We need decompose original English question into independent information needs. Need output JSON only. Need analyze original question.
+
+Original: "What is the result of multiplying the first two digits of the Sun's surface temperature in Kelvin by the number of variable stars discovered by Annie Jump Cannon, then multiplying that result by the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant, then subtracting the maximum number of stars Annie Jump Cannon could classify per hour by 1913, and finally dividing the entire result by the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union, rounded to the nearest whole number?"
+
+Need break into independent info needs. Each need corresponds to fact/attribute/relation to verify. Preserve all conditions and final asked info? They say complete preserve original's conditions to verify and info to find, not merge different facts, not change meaning, not omit final asked info. Each need one Chinese sentence with English quote. Output JSON only.
+
+Need identify components:
+- Sun's surface temperature in Kelvin: need value to get first two digits. "the first two digits of the Sun's surface temperature in Kelvin"
+- number of variable stars discovered by Annie Jump Cannon.
+- total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant. This may require: physicists associated with introduction of Boltzmann constant and naming of Boltzmann constant, distinct count. Could be one need? It says total count of distinct physicists associated with both introduction and naming. Maybe need to verify which physicists associated with introduction and naming, and count distinct. But instruction: each info need corresponds to a fact/attribute/relation. Could split into: identify physicists associated with introduction of Boltzmann constant; identify physicists associated with naming; count distinct. But "total count" is a fact. However to verify count need know associated physicists. They ask not merge different facts. Could create separate needs for introduction and naming? But final arithmetic uses total count. Need preserve. Maybe:
+C3: Determine the physicists associated with the introduction of the Boltzmann constant. quote "physicists associated with ... the introduction ... of the Boltzmann constant"?
+C4: Determine the physicists associated with the naming of the Boltzmann constant.
+C5: Determine the total count of distinct physicists from those associated with both introduction and naming. But "both" could mean associated with both introduction and naming? Wording: "total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant" ambiguous: distinct physicists associated with both (the introduction and naming) i.e. union? Actually "associated with both X and Y" can mean associated with X and associated with Y (union of associations) or associated with both events. It says "both the introduction and naming" likely means associated with the introduction and naming (collectively). Need count distinct physicists associated with either/both? The phrase "both the introduction and naming" could require identify those associated with introduction and those associated with naming, then count distinct. To preserve, maybe one need: "查明与玻尔兹曼常数的引入和命名相关的不同物理学家的总数量。" quote entire phrase. But if split, final count still needed. The instruction says each need one fact. "total count" is a fact. But to verify, need underlying facts. They ask "需要查明或核实的事实、属性或关系". Could include underlying. Need not solve, just decompose.
+
+- maximum number of stars Annie Jump Cannon could classify per hour by 1913.
+- last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union. Need year and last two digits? Could split: year adopted; last two digits of that year. But final arithmetic uses last two digits. Need preserve. Could have need: "查明安妮·_jump· Cannon 恒星分类系统被国际天文学联合会正式采用的年份。" and "确定该年份的最后两位数字。" But last two digits is derived, maybe info need. They say complete preserve all to verify conditions and info. Could include derived.
+- final result: perform arithmetic and round to nearest whole number. Need final asked info. "最终计算... rounded to nearest whole number". Need include as need? They say not omit final询问的信息. So include need to compute final result using all prior values. But each need independent? It's a computational need. We can include C? "将上述各数值按原题顺序进行乘法、减法、除法并四舍五入到最接近整数，得到最终结果。" quote "What is the result ... rounded to the nearest whole number?" Need maybe include exact operations.
+
+Need ensure JSON valid. IDs C1... consecutive. Quotes should be corresponding English original. Could quote fragments. Need maybe include all original? For final quote entire question? That's okay. But each quote should correspond. Need not be exact? "对应英文原文" likely quote from original. Use exact substrings.
+
+Let's list possible needs:
+C1: Determine the Sun's surface temperature in Kelvin (to extract first two digits). Chinese: "查明太阳表面温度以开尔文表示的数值，以便取前两位数字。" Quote: "the Sun's surface temperature in Kelvin"
+C2: Determine first two digits of that temperature. Could be separate? Original uses "first two digits of the Sun's surface temperature in Kelvin". If C1 gets value, C2 extracts. Need maybe include because final uses first two digits, not full temperature. Could combine? They say not merge different facts. First two digits is a different attribute. So C2: "确定太阳表面温度（开尔文）数值的前两位数字。" quote "the first two digits of the Sun's surface temperature in Kelvin". But if C1 and C2 both, C2 depends on C1. Independent? "independent information needs" maybe not computationally independent but each fact. Could include both. But maybe overkill. Need complete preserve.
+
+C3: number of variable stars discovered by Annie Jump Cannon. Quote "the number of variable stars discovered by Annie Jump Cannon".
+C4: physicists associated with introduction of Boltzmann constant. Quote "physicists associated with ... the introduction ... of the Boltzmann constant"? Need exact substring? Original: "the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant". If quote fragment "physicists associated with both the introduction and naming of the Boltzmann constant". For separate introduction: "the introduction ... of the Boltzmann constant" not contiguous due to "and naming". Could quote "both the introduction and naming of the Boltzmann constant" for both. But if separate, quote can be not exact? They ask corresponding English original, likely exact phrase. Could use whole phrase for count. Maybe avoid splitting to maintain exact quotes. But instruction: not merge different facts. Count of distinct physicists is one fact, but underlying introduction/naming are different facts. Could have:
+C4: "查明与玻尔兹曼常数的引入相关的物理学家。" quote "the introduction ... of the Boltzmann constant"? Not exact contiguous. Could quote "the introduction and naming of the Boltzmann constant" but includes naming.
+C5: "查明与玻尔兹曼常数的命名相关的物理学家。" quote same.
+C6: "确定与玻尔兹曼常数的引入和命名相关的不同物理学家的总数量。" quote "the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant".
+This preserves. But C4/C5 quotes overlap. Is that okay? Yes.
+
+Alternative: only C4 count. But maybe insufficient to verify. The prompt says "每项信息需求对应一个需要查明或核实的事实、属性或关系。完整保留原题的所有待核实条件和待查明信息，不合并不同事实". Underlying facts are different. So split.
+
+C7: maximum number of stars Annie Jump Cannon could classify per hour by 1913. Quote "the maximum number of stars Annie Jump Cannon could classify per hour by 1913".
+C8: year her stellar classification system was formally adopted by IAU. Quote "the year her stellar classification system was formally adopted by the International Astronomical Union".
+C9: last two digits of that year. Quote "the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union".
+C10: final arithmetic result rounded nearest whole number. Quote entire question? Or "What is the result ... rounded to the nearest whole number?" Need include operations. Could quote "What is the result of multiplying ... rounded to the nearest whole number?" The whole original. But long. It's okay.
+
+Need maybe include "first two digits" as separate from temperature. Let's decide final set. Need not solve. Need only JSON. Ensure no extra text.
+
+Potential issue: "independent" maybe means each can be researched independently. If C2 depends on C1, not independent. But all decomposition often has dependencies. They say independent information needs, each fact. Could avoid derived extraction if not independent? But final uses first two digits. To verify final, need first two digits. It can be determined from temperature. But if we ask "first two digits" as need, it's a fact. It depends but still an info need.
+
+Maybe better to have needs that are atomic facts:
+C1: Sun's surface temperature in Kelvin.
+C2: first two digits of that value.
+C3: number variable stars discovered by Annie Jump Cannon.
+C4: physicists associated with introduction of Boltzmann constant.
+C5: physicists associated with naming of Boltzmann constant.
+C6: total distinct count of physicists from C4 and C5 (associated with both introduction and naming). But "both" maybe intersection? Need phrase: "total count of distinct physicists associated with both the introduction and naming". If it means union of associated with introduction and naming, C6 is derived. If it means intersection (physicists associated with both introduction and naming), C6 is intersection. The wording "associated with both the introduction and naming" could be interpreted as associated with both events, i.e. intersection. But "total count of distinct physicists associated with both the introduction and naming" in natural language could mean count distinct physicists who are associated with the introduction and naming (as a combined set). The phrase "both X and Y" usually means associated with X and associated with Y, i.e. union? Example: "people associated with both the founding and renaming of the company" could mean people associated with founding and people associated with renaming, distinct total? It says "total count of distinct physicists associated with both the introduction and naming" maybe to avoid double counting if same person involved in both. That implies union of two sets: associated with introduction and associated with naming, count distinct. If it meant intersection, "total count of distinct physicists associated with both" could mean those associated with both. But "total count of distinct" suggests union. Need not resolve, just need.
+
+Could C6: "确定与玻尔兹曼常数的引入和命名相关的不同物理学家的总数量（避免重复计数）。" Quote. Good.
+
+C7: max stars classify per hour by 1913.
+C8: year adopted by IAU.
+C9: last two digits of that year.
+C10: final result with operations and rounding.
+
+Need maybe include "Annie Jump Cannon's stellar classification system" relation? C8 covers.
+
+Check if any condition omitted: "multiplying the first two digits ... by the number ... then multiplying that result by ... then subtracting ... and finally dividing ... by ... rounded to nearest whole number". C10 covers operations. But maybe need separate arithmetic steps? They ask final result, not intermediate. But "complete preserve all待核实条件" maybe operations are conditions. C10 can state all operations. Could split arithmetic into intermediate results? But final asks result, not intermediate. It says not omit final询问的信息. It doesn't require intermediate. But "then multiplying that result" etc are conditions. C10 includes them.
+
+Need ensure JSON only. Use double quotes, escape? Chinese fine. Quotes contain apostrophe in Sun's? JSON string with double quotes can contain apostrophe. Need no unescaped double quotes inside. If quote entire original contains no double quotes. Good.
+
+Let's craft JSON:
+{
+ "needs": [
+  {"id":"C1","text":"查明太阳表面温度以开尔文表示的数值。","quote":"the Sun's surface temperature in Kelvin"},
+  {"id":"C2","text":"确定太阳表面温度（开尔文）数值的前两位数字。","quote":"the first two digits of the Sun's surface temperature in Kelvin"},
+  {"id":"C3","text":"查明安妮·_jump· Cannon 发现的变星数量。","quote":"the number of variable stars discovered by Annie Jump Cannon"},
+  {"id":"C4","text":"查明与玻尔兹曼常数的引入相关的物理学家。","quote":"the introduction ... of the Boltzmann constant"?}
+
+Need quote exact? If using ellipsis maybe not exact. Better quote "the introduction and naming of the Boltzmann constant" for C4? But that includes naming. For C4 exact substring: "the introduction" is in original, "of the Boltzmann constant" is in original but not contiguous with introduction due to "and naming". Could quote "both the introduction and naming of the Boltzmann constant" for both C4 and C5? But C4 specifically introduction, C5 naming. It may be acceptable to quote the relevant phrase even if includes both. But "对应英文原文" likely should be exact substring. We can use exact substring "the introduction" for C4? It corresponds but too short. For C5 "naming". But need relation to Boltzmann constant. Could quote "the introduction and naming of the Boltzmann constant" for both, but then not specific. Hmm.
+
+Maybe avoid splitting C4/C5 and just have one need for total count, with quote full phrase. But then underlying facts merged? The instruction says not merge different facts. But the fact "total count" is one fact; underlying identities are not explicitly asked? But to verify count, need them. The prompt: "每项信息需求对应一个需要查明或核实的事实、属性或关系。完整保留原题的所有待核实条件和待查明信息，不合并不同事实". If we only have count, we omit the facts of who was associated with introduction/naming? Are those "待查明信息"? The original asks for count, not list. But count is derived from those facts. The "information need" could be count only. But "不合并不同事实" might prohibit combining introduction and naming into one count? Hmm.
+
+Let's parse user's meta-task: They want decompose original problem into independent information needs. Each need corresponds to a fact, attribute, or relation to be verified. Complete preserve all conditions to verify and info to find, don't merge different facts, don't change meaning, don't omit final asked info. So for a complex arithmetic word problem, we should list each data point and final computation. For Boltzmann constant, the data point is "total count of distinct physicists associated with both the introduction and naming". That is one data point, but it contains two relations (introduction, naming). If we list only count, we merge the two relations? But the count is a single derived attribute. However "distinct physicists associated with both the introduction and naming" is a relation set. Could be one need: determine that count. But to verify, one must know both introduction and naming. The instruction "不合并不同事实" suggests if there are different facts (introduction-associated physicists, naming-associated physicists) list separately. But then final count is also a fact. Maybe list all three.
+
+Need exact quotes for C4/C5. We can quote the full phrase for each, but text differentiates. Example:
+C4 text: "查明与玻尔兹曼常数的引入相关的物理学家。" quote: "physicists associated with both the introduction and naming of the Boltzmann constant"
+C5 text: "查明与玻尔兹曼常数的命名相关的物理学家。" quote same.
+This quote is exact substring and covers both. It's okay that quote isn't minimal. But does it "correspond"? Yes.
+
+C6 text: "确定与玻尔兹曼常数的引入和命名相关的不同物理学家的总数量。" quote same or "the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant". Use full exact.
+
+But if C4/C5 quote same, maybe acceptable. Could use exact substrings:
+C4 quote: "the introduction"
+C5 quote: "naming"
+C6 quote: "the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant"
+But C4/C5 too short, missing Boltzmann constant. Maybe use "the introduction and naming of the Boltzmann constant" for both.
+
+Maybe better: C4: "查明与玻尔兹曼常数的引入和命名相关的物理学家名单，并区分引入与命名两种关联。" quote full. But that merges? Hmm.
+
+Let's consider final answer expected by evaluator? They may check JSON structure and that needs cover components. Over-splitting likely okay. Need avoid invalid JSON. Could include 10 needs.
+
+Need maybe use Annie Jump Cannon Chinese: 安妮·jump· Cannon? Better: 安妮·琼普·坎农? Standard: Annie Jump Cannon = 安妮·琼普·坎农? Actually Chinese often 安妮·詹姆普·坎农? Let's use "安妮·jump· Cannon" no. Use "安妮·琼普·坎农" maybe. But to avoid transliteration issues, can keep English name in Chinese sentence: "Annie Jump Cannon". Chinese description can include English proper noun. E.g. "查明 Annie Jump Cannon 发现的变星数量。" That's fine.
+
+C7: "查明到1913年 Annie Jump Cannon 每小时最多能分类的恒星数量。" quote "the maximum number of stars Annie Jump Cannon could classify per hour by 1913".
+C8: "查明 Annie Jump Cannon 的恒星分类系统被国际天文学联合会正式采用的年份。" quote "the year her stellar classification system was formally adopted by the International Astronomical Union".
+C9: "确定该采用年份的最后两位数字。" quote "the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union".
+C10: "将前两位太阳表面温度数字、变星数量、相关物理学家总数、每小时最多分类恒星数以及年份最后两位数字，按原题的乘法、减法、除法顺序计算，并四舍五入到最接近的整数。" quote "What is the result of multiplying the first two digits of the Sun's surface temperature in Kelvin by the number of variable stars discovered by Annie Jump Cannon, then multiplying that result by the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant, then subtracting the maximum number of stars Annie Jump Cannon could classify per hour by 1913, and finally dividing the entire result by the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union, rounded to the nearest whole number?"
+
+Need maybe C10 quote too long but okay. JSON string length fine.
+
+Could include C11? "rounded to nearest whole number" separate? C10 covers. But maybe rounding is a condition. Could separate: "将最终计算结果四舍五入到最接近的整数。" quote "rounded to the nearest whole number". But final result need includes rounding. To not merge, maybe separate C11. But C10 can include. The instruction says each need one fact/attribute/relation; rounding is an operation. Could be separate. But final asked info is rounded result. Maybe C10 compute unrounded? C11 round? Hmm.
+
+Original final: "What is the result ... rounded to the nearest whole number?" The final info is rounded result. We can have C10: perform arithmetic to get unrounded result. C11: round to nearest whole number. But that's splitting derived. Might be too granular. But "不合并不同事实" maybe operations are not facts. I'd keep final one.
+
+Need ensure "independent" maybe C2, C6, C9, C10 are derived not independent. But all info needs in decomposition can be dependent. They probably mean separate items.
+
+Let's think if there are hidden facts:
+- "first two digits of the Sun's surface temperature in Kelvin" Could require knowing whether to use e.g. 5778 K, first two digits 57. Need value.
+- "number of variable stars discovered by Annie Jump Cannon" She discovered many variable stars? Need number.
+- "total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant" Could require: Boltzmann constant introduced by? named after? Physicists: Ludwig Boltzmann? Maybe Max Planck? Need count. But decomposition only.
+- "maximum number of stars Annie Jump Cannon could classify per hour by 1913" Need fact.
+- "last two digits of the year her stellar classification system was formally adopted by IAU" Need year. IAU adopted? Maybe 1925? last two 25. But not solve.
+
+Need maybe include "her" refers to Annie Jump Cannon. C8 text should clarify.
+
+Potential issue with JSON: If quote contains apostrophe, fine. If contains newline? no. Use standard.
+
+Let's produce final JSON only. Need no markdown. Ensure valid. Use Chinese punctuation? fine.
+
+Double-check IDs consecutive C1-C10.
+
+Maybe include C4/C5/C6 with same quote. Is that okay? Could be seen as merging? Let's refine quotes:
+C4: quote "the introduction" maybe too short. But exact. C5: quote "naming". C6: quote full. But C4 text says associated with introduction of Boltzmann constant; quote only "the introduction" doesn't include Boltzmann constant. Could quote "the introduction and naming of the Boltzmann constant" for C4 and C5. That's exact substring. It includes both but corresponds to the phrase. I think okay.
+
+Alternative: C4 text: "查明在玻尔兹曼常数的引入和命名中，与引入相关的物理学家。" quote "the introduction and naming of the Boltzmann constant". C5 similar. C6 count. Good.
+
+Could C4/C5 be redundant with C6? But preserves underlying.
+
+Need maybe C1 and C2: C2 quote includes first two digits. C1 quote value. Good.
+
+Let's ensure final C10 text doesn't omit "then multiplying that result" etc. It says 按原题的乘法、减法、除法顺序. Maybe enough. Could be more explicit: "用太阳表面温度前两位数字乘以 Annie Jump Cannon 发现的变星数量，再乘以相关物理学家总数，再减去 Annie Jump Cannon 到1913年每小时最多分类的恒星数，最后除以她恒星分类系统被 IAU 正式采用年份的最后两位数字，并四舍五入到最接近整数。" This is one sentence? It has commas, okay. It's a description. Quote full original. Good.
+
+Need maybe "IAU" in Chinese? Use International Astronomical Union full. Fine.
+
+Let's final. But before final, consider if user requested "仅输出 JSON". So final must be JSON object only. No code fences.
+
+Need maybe ensure no trailing comma. final:
+{"needs":[{"id":"C1",...},...]}
+
+Let's draft:
+{
+"needs": [
+{"id":"C1","text":"查明太阳表面温度以开尔文表示的数值。","quote":"the Sun's surface temperature in Kelvin"},
+{"id":"C2","text":"确定太阳表面温度（开尔文）数值的前两位数字。","quote":"the first two digits of the Sun's surface temperature in Kelvin"},
+{"id":"C3","text":"查明 Annie Jump Cannon 发现的变星数量。","quote":"the number of variable stars discovered by Annie Jump Cannon"},
+{"id":"C4","text":"查明与玻尔兹曼常数的引入相关的物理学家。","quote":"the introduction and naming of the Boltzmann constant"},
+{"id":"C5","text":"查明与玻尔兹曼常数的命名相关的物理学家。","quote":"the introduction and naming of the Boltzmann constant"},
+{"id":"C6","text":"确定与玻尔兹曼常数的引入和命名相关的不同物理学家的总数量。","quote":"the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant"},
+{"id":"C7","text":"查明到1913年 Annie Jump Cannon 每小时最多能分类的恒星数量。","quote":"the maximum number of stars Annie Jump Cannon could classify per hour by 1913"},
+{"id":"C8","text":"查明 Annie Jump Cannon 的恒星分类系统被国际天文学联合会正式采用的年份。","quote":"the year her stellar classification system was formally adopted by the International Astronomical Union"},
+{"id":"C9","text":"确定该采用年份的最后两位数字。","quote":"the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union"},
+{"id":"C10","text":"用太阳表面温度（开尔文）的前两位数字乘以 Annie Jump Cannon 发现的变星数量，再乘以与玻尔兹曼常数的引入和命名相关的不同物理学家总数，再减去到1913年 Annie Jump Cannon 每小时最多能分类的恒星数量，最后除以 Annie Jump Cannon 恒星分类系统被国际天文学联合会正式采用年份的最后两位数字，并将结果四舍五入到最接近的整数。","quote":"What is the result of multiplying the first two digits of the Sun's surface temperature in Kelvin by the number of variable stars discovered by Annie Jump Cannon, then multiplying that result by the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant, then subtracting the maximum number of stars Annie Jump Cannon could classify per hour by 1913, and finally dividing the entire result by the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union, rounded to the nearest whole number?"}
+]
+}
+
+Check C4/C5 quote exact substring? Original: "both the introduction and naming of the Boltzmann constant". The substring "the introduction and naming of the Boltzmann constant" is exact (without "both"). Yes.
+
+Could C6 quote exact: "the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant" exact. Yes.
+
+C8 quote exact: "the year her stellar classification system was formally adopted by the International Astronomical Union" exact. Yes.
+
+C9 quote exact: "the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union" exact. Yes.
+
+C10 quote entire original exact? Need check original: "What is the result of multiplying the first two digits of the Sun's surface temperature in Kelvin by the number of variable stars discovered by Annie Jump Cannon, then multiplying that result by the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant, then subtracting the maximum number of stars Annie Jump Cannon could classify per hour by 1913, and finally dividing the entire result by the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union, rounded to the nearest whole number?" Yes.
+
+Need maybe C10 text says "并将结果四舍五入" but quote includes rounded. Good.
+
+One concern: C4 and C5 are not independent because quote same and could be considered same relation? But okay.
+
+Another concern: "total count of distinct physicists associated with both the introduction and naming" could be a single need; adding C4/C5 may be overdecomposition but acceptable. The prompt says not merge different facts, so good.
+
+Need final only JSON. Done.

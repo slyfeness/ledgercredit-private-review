@@ -1,0 +1,98 @@
+We need answer user's request. User asks in Chinese: "请将原题拆解为若干个独立的信息需求。每项信息需求对应一个需要查明或核实的事实、属性或关系。完整保留原题的所有待核实条件和待查明信息，不合并不同事实，不改变原意，不遗漏最终询问的信息。每项需求用一句中文描述，并附上对应的英文原文。仅输出 JSON：{"needs":[{"id":"C1","text":"一句中文","quote":"对应英文原文"}]} 编号从 C1 开始连续递增。"
+
+Original question: "Identify a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality.?"
+
+Need output JSON only with needs. Need decompose into independent information needs. Must preserve all conditions and final ask. Need likely include:
+- Identify the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality.
+- Identify the game at the center of that lawsuit.
+- Identify the publisher of that game.
+- Identify a video game franchise that became a significant asset for that publisher.
+- The franchise was originally created by a studio other than the acquiring entity.
+- Need maybe identify acquiring entity? "acquiring entity" likely publisher? Need parse: "video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game..." The acquiring entity maybe the publisher acquired the franchise? Need need: determine the acquiring entity associated with the franchise? Let's think.
+
+Question likely from some puzzle: 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality. What game at center? Possibly "SingStar"? EMI Music Group sued 4mm Games and Terminal Reality in 2012? Let's recall. EMI Music Group v. 4mm Games? Maybe over "SingStar" using EMI songs? 4mm Games developed "SingStar"? Terminal Reality? Wait Terminal Reality is a game developer. 4mm Games? Maybe "The Singing Telepath"? Need not answer final, just needs.
+
+Need ensure each need independent and quote corresponding English original. The quote should be from original question? It says attach corresponding English original. Probably quote relevant substring of original. Need output JSON only. Need no final answer. Need ids C1...
+
+Need decide granularity. Original: "Identify a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality.?"
+
+Information needs:
+C1: Determine the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality. quote: "the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C2: Identify the game at the center of that lawsuit. quote: "the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C3: Identify the publisher of that game. quote: "the publisher of the game at the center..."
+C4: Identify a video game franchise that became a significant asset for that publisher. quote: "a video game franchise ... that became a significant asset for the publisher of the game..."
+C5: Verify that the franchise was originally created by a studio other than the acquiring entity. quote: "originally created by a studio other than the acquiring entity"
+C6: Identify the acquiring entity relevant to the franchise? The phrase "acquiring entity" needs查明. Maybe "acquiring entity" is the entity that acquired the franchise/studio? Need include: determine what "the acquiring entity" refers to in relation to the franchise. quote: "the acquiring entity".
+C7: Final ask: identify the franchise. quote: "Identify a video game franchise"
+
+But instruction: complete preserve all conditions and final ask, don't merge different facts. Could have C1 final target? Need each need corresponds to fact/attribute/relation to查明 or核实. We can make:
+C1: 查明2012年EMI Music Group针对4mm Games和Terminal Reality提起诉讼的案件。 quote: "the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C2: 查明该诉讼核心涉及的游戏。 quote: "the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C3: 查明该游戏由哪家发行商发行。 quote: "the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C4: 查明该发行商获得/拥有哪些成为其重要资产的电子游戏系列。 quote: "a video game franchise ... that became a significant asset for the publisher"
+C5: 核实该电子游戏系列最初由哪家工作室创建。 quote: "originally created by a studio other than the acquiring entity"
+C6: 核实创建该系列的工作室是否不同于收购主体。 quote: "a studio other than the acquiring entity"
+C7: 查明“收购主体”在该语境中指代哪个实体。 quote: "the acquiring entity"
+C8: 最终确定符合上述所有条件的电子游戏系列名称。 quote: "Identify a video game franchise"
+
+Need maybe "acquiring entity" could be the publisher? If publisher acquired franchise from original studio? Need include.
+
+Need ensure quotes are exact English original substrings? They ask corresponding English original. Could use full original for some. Better use exact phrases. For C4, quote maybe "a video game franchise ... that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" but ellipsis not exact? Better use exact substring: "a video game franchise" and "became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality". But one quote per need. Could use full original sentence for final? Need not exact? It says 对应英文原文. Use exact substring.
+
+Need output JSON only. Ensure valid JSON. Chinese text. quotes English. Need no markdown.
+
+Let's consider if too many needs? It's okay. Need independent. Maybe C5 and C6 can be combined? Instruction says don't merge different facts. "originally created by a studio other than the acquiring entity" contains two facts: originally created by a studio; studio other than acquiring entity. Need separate? Could separate:
+C5: 查明该系列最初由哪个工作室创建。 quote: "originally created by a studio"
+C6: 查明该系列最初创建工作室是否不同于收购主体。 quote: "other than the acquiring entity"
+C7: 查明收购主体是谁。 quote: "the acquiring entity"
+
+Need also "became a significant asset" maybe verify. C4: identify franchise that became significant asset. C5 maybe verify it became significant asset? But identify includes. Need maybe "became a significant asset for the publisher" is condition, need verify. Could have C4: 查明该发行商有哪些电子游戏系列成为其重要资产。 quote: "became a significant asset for the publisher of the game..."
+C5: 核实候选系列是否确实成为该发行商的重要资产。 quote: "became a significant asset for the publisher"
+But if C4 already, maybe redundant. Need complete preserve conditions. We can include verification needs.
+
+Maybe final answer expects list of subquestions for search. Let's craft robust:
+C1: 查明“2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality”具体是哪起诉讼。 quote: "the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C2: 查明该诉讼核心所针对的游戏是什么。 quote: "the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C3: 查明该游戏的发行商是谁。 quote: "the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C4: 查明该发行商拥有或获得过哪些电子游戏系列。 quote: "a video game franchise" maybe too broad. Better: "a video game franchise ... that became a significant asset for the publisher" but exact? Could quote full: "a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" But that's whole. Maybe for C4: "became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality".
+C5: 核实该电子游戏系列是否成为该发行商的重要资产。 quote: "became a significant asset for the publisher"
+C6: 查明该电子游戏系列最初由哪个工作室创建。 quote: "originally created by a studio"
+C7: 查明“the acquiring entity”在该语境中指代哪个收购主体。 quote: "the acquiring entity"
+C8: 核实最初创建该系列的工作室是否不同于该收购主体。 quote: "a studio other than the acquiring entity"
+C9: 最终确定并给出符合全部条件的电子游戏系列名称。 quote: "Identify a video game franchise"
+
+Need maybe "originally created by a studio other than the acquiring entity" means the franchise was created by a studio that is not the acquiring entity. If acquiring entity is publisher? Need identify. Good.
+
+Need ensure quotes exact. For C4 quote: "a video game franchise" maybe not enough. But corresponding original can be phrase. Need maybe use "a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" for C9? But each quote can be full original? It's okay.
+
+Could make C1: "Identify the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality." quote: "the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C2: "Identify the game at the center of that lawsuit." quote: "the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C3: "Identify the publisher of that game." quote: "the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C4: "Identify video game franchises that became a significant asset for that publisher." quote: "a video game franchise ... that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" But ellipsis not exact. Use exact: "a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" maybe too whole but exact.
+C5: "Verify that the franchise became a significant asset for that publisher." quote: "became a significant asset for the publisher"
+C6: "Identify the studio that originally created the franchise." quote: "originally created by a studio"
+C7: "Identify the acquiring entity relevant to the franchise." quote: "the acquiring entity"
+C8: "Verify that the original creating studio is other than the acquiring entity." quote: "a studio other than the acquiring entity"
+C9: "Provide the final franchise name satisfying all conditions." quote: "Identify a video game franchise"
+
+Need only JSON. Ensure no trailing commas.
+
+Double-check user's language: "请将原题拆解为若干个独立的信息需求。" They want needs. "完整保留原题的所有待核实条件和待查明信息，不合并不同事实，不改变原意，不遗漏最终询问的信息。" So include final ask. Good.
+
+Potential issue: "acquiring entity" might refer to "publisher of the game"? The publisher acquired the franchise? Need need to identify acquiring entity. Good.
+
+Could there be a need: "the game at the center of lawsuit" maybe game is "SingStar"? The publisher maybe Sony Computer Entertainment? EMI lawsuit? Let's not answer. But decomposition should not assume.
+
+Need maybe "4mm Games and Terminal Reality" are defendants. Need identify lawsuit. Good.
+
+Let's ensure JSON valid with escaped quotes? We can output plain JSON. Chinese strings no issue. Quotes inside English? Original has no quotes. Good.
+
+Need maybe use id C1... continuous. final.
+
+Let's think if any condition omitted: "originally created by a studio other than the acquiring entity" includes "originally" and "studio" and "other than acquiring entity". We have C6, C7, C8. "became a significant asset for the publisher of the game at the center..." C3, C4, C5. "video game franchise" C4/C9. "2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" C1. "game at center" C2. "publisher" C3. final identify C9. Good.
+
+Could C4 be too broad and duplicates final. But okay.
+
+Need maybe "acquiring entity" could be "the acquiring entity" of the franchise or studio. Need C7. Good.
+
+Let's produce JSON only. Ensure no markdown. final.

@@ -1,0 +1,72 @@
+We need answer user's request. Need produce JSON only. Need parse original question: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+
+We need decompose into independent information needs. Need preserve all conditions and final asked info. Need each need one Chinese sentence and corresponding English original. Only output JSON.
+
+We need identify facts:
+- Universal Declaration of Human Rights adopted: city and year? The question says "in the city where the UDHR was adopted, in the same year". Need determine city and year of adoption.
+- First nuclear reactor tested in that city in that same year: name.
+Maybe need split:
+C1: Which city was the Universal Declaration of Human Rights adopted in? quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: In what year was the Universal Declaration of Human Rights adopted? quote: "in the same year" (or whole? Need corresponding English original maybe "in the same year" refers to adoption year. But to identify year, quote maybe "the Universal Declaration of Human Rights was adopted" plus "in the same year". Need one sentence Chinese and quote.
+C3: What was the name of the first nuclear reactor tested in that city in that year? quote: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+But instruction: complete preserve all pending conditions and final asked info, not merge different facts. We might need separate:
+- Identify adoption city.
+- Identify adoption year.
+- Identify first nuclear reactor tested in that city in that year (name).
+Maybe also need verify that it was first nuclear reactor tested there in that year. But that's same as final.
+Could include:
+C1: 需要查明《世界人权宣言》是在哪座城市通过的。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明《世界人权宣言》通过的年份。 quote: "in the same year"
+C3: 需要查明在上述城市、上述年份中测试的第一座核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+But C2 quote "in the same year" doesn't explicitly say UDHR adopted year? It's in context. Maybe better quote: "the Universal Declaration of Human Rights was adopted, in the same year". But original phrase: "the city where the Universal Declaration of Human Rights was adopted, in the same year". Could use that.
+Need only JSON. Ensure valid.
+
+Potential issue: "tested in the city ... in the same year" could mean first nuclear reactor tested in that city in the same year as adoption. Need know city/year. Could be Paris? UDHR adopted in Paris 1948. First nuclear reactor tested in Paris in 1948? Actually first nuclear reactor in France? "First nuclear reactor tested in Paris in 1948"? Maybe "CP-1"? Let's think but not needed for decomposition. But maybe need include "first nuclear reactor tested" not necessarily built? Need name.
+
+Need ensure independent info needs. Maybe:
+C1: Determine the city where UDHR was adopted.
+C2: Determine the year in which UDHR was adopted.
+C3: Determine the name of the first nuclear reactor tested in that city during that year.
+This is enough.
+
+Could there be ambiguity: "in the same year" could refer to year of first nuclear reactor tested? The question: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?" It likely means the same year as adoption. Need decompose accordingly.
+
+Need output only JSON no markdown.
+
+Double-check user Chinese: "请将原题拆解为若干个独立的信息需求。
+
+每项信息需求对应一个需要查明或核实的事实、属性或关系。
+
+完整保留原题的所有待核实条件和待查明信息，不合并不同事实，不改变原意，不遗漏最终询问的信息。
+
+每项需求用一句中文描述，并附上对应的英文原文。
+
+仅输出 JSON：
+
+{"needs":[{"id":"C1","text":"一句中文","quote":"对应英文原文"}]}
+
+编号从 C1 开始连续递增。"
+
+Need maybe include all conditions: city where UDHR adopted, same year, first nuclear reactor tested, name. We can make 4:
+C1: 需要查明《世界人权宣言》被通过的城市。 quote "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明《世界人权宣言》被通过的年份。 quote "in the same year"
+C3: 需要查明在该城市、该年份中测试的第一座核反应堆。 quote "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C4: 需要查明该第一座核反应堆的名称。 quote "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+But C3 and C4 maybe same fact? "first nuclear reactor" and its name. The final asked info is name. Could combine? Instruction not merge different facts. The reactor identity and name are closely same? But if need name, identifying reactor includes name. However "first nuclear reactor tested" is an entity, "name" is attribute. Could separate: C3 identify which reactor was first tested; C4 identify its name. But if we don't know name, identifying reactor is same as name. But to be safe, separate? Need not over-split? It says each info need corresponds to a fact, attribute, or relation. Complete preserve. Could do:
+C1 city
+C2 year
+C3 relation: which first nuclear reactor was tested in that city in that year
+C4 attribute: name of that reactor
+But C3 and C4 might be redundant. But allowed? "不合并不同事实" maybe separate entity and name. Yet if final asks name, C4 enough if C1/C2. But C3 verifies the reactor was first tested. The final question includes "first nuclear reactor tested". So C3 needed.
+
+Maybe:
+C1: 需要查明《世界人权宣言》是在哪座城市被通过的。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明《世界人权宣言》被通过的年份，即题目中“同一年”所指的年份。 quote: "in the same year"
+C3: 需要查明在上述城市、上述年份中测试的第一座核反应堆是哪一座。 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C4: 需要查明该第一座核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+This is fine.
+
+Need ensure quote exact from original? It says corresponding English original. Could be substring or full. Use exact substrings. For C2 quote "in the same year" exact. C3 quote exact substring? Original: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?" The substring "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year" exact? Original has "What was the name of " before, yes. It includes comma. Good.
+C4 full sentence exact.
+
+Need only JSON. Ensure no trailing. final.
