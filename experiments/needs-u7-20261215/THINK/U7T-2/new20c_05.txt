@@ -1,0 +1,219 @@
+我们需要回答用户要求：阅读原题，列出回答该问题需要核实的各项条件、需要查明的未知信息，以及最终要求的结果。只拆题，不解题。输出 JSON，needs 数组，每项 id C1 开始，text 一句中文，quote 对应英文原文。英文引文直接摘录原题，不改写、不拼接。
+
+原题：What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?
+
+需要拆题。问题包含：
+- 城市：Universal Declaration of Human Rights was adopted 的城市。需要查明该城市。
+- 年份：in the same year 指 UDHR adopted 的年份？需要核实在同一年。
+- 在该城市，该年份，测试的第一个核反应堆的名字。需要查明“first nuclear reactor tested”的定义/事件，以及名字。
+最终要求结果：该反应堆的名字。
+
+用户要求：不同的事实或经历分别列出，分别需要查明的未知信息也分别列出。同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。完整的比较或关联条件保留在一起。忠实保留原题含义、限定条件及相互关系，包括适用于多个条件的共同限定。不得遗漏最终询问，不增加或重复列出需求。只拆题，不解题。
+
+我们需要输出 JSON 仅。需要决定拆成几个 needs。可能：
+C1: 需要查明《世界人权宣言》通过的城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明《世界人权宣言》通过的年份，作为“同年”的共同限定。 quote: "in the same year"
+C3: 需要查明在上述城市、上述年份测试的第一个核反应堆的名称。 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C4: 最终要求：该核反应堆的名字。 quote: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+
+但用户说同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。完整的比较或关联条件保留在一起。也许不要单独列年份，因为“in the same year”是共同限定，适用于“first nuclear reactor tested”和 UDHR adopted? 原句结构：What was the name of the first nuclear reactor tested in the city where the UDHR was adopted, in the same year? “in the same year” likely modifies tested and adopted? It says first nuclear reactor tested ... in the same year. Same year as adoption. It is a relation between reactor tested and UDHR adopted. We need list conditions. Could be:
+C1: 需要查明《世界人权宣言》通过的城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明《世界人权宣言》通过的城市中，在同一年测试的第一个核反应堆的名称。 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C3: 最终询问该名称。 quote: "What was the name of ...?"
+
+But user asks: 列出回答该问题需要核实的各项条件、需要查明的未知信息，以及最终要求的结果。不同的事实或经历分别列出，分别需要查明的未知信息也分别列出。同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。完整的比较或关联条件保留在一起。
+
+This suggests separate facts: UDHR adoption city; first nuclear reactor tested in that city in same year. The “same year” is associated with UDHR adoption; maybe need know adoption year as part of reactor condition, not separate? But to answer, one must know year. However if we keep “in the same year” in reactor condition, it's a relation requiring both adoption year and test year. Could list:
+C1: 需要查明《世界人权宣言》通过的城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明《世界人权宣言》通过的年份，以确定“同年”限定。 quote: "in the same year"
+C3: 需要查明在该城市、在该年份测试的第一个核反应堆的名称。 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C4: 最终要求该名称。 quote: "What was the name of ...?"
+
+But user says 同一条件中已经给出的时间...不单独列项. The year is not explicitly given but is needed. It says 需要查明的未知信息也分别列出. So year is unknown info. But “in the same year” is a relation. Could be C2. But maybe not if it's part of C3. The instruction: 同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。 The phrase “in the same year” is a限定 in the original, should be retained in the condition about reactor tested, not separately listed? It says 不单独列项 for already given time/place/object/background/other限定. But “same year” references another fact, not given explicitly. It is a限定, but also unknown relation. The instruction also says 完整的比较或关联条件保留在一起. So “in the same year” should remain with the reactor condition and adoption relation, not separate. But we still need to verify the adoption year? The condition “first nuclear reactor tested ... in the same year” implicitly requires the year of adoption. If we list C2 separately, might violate “完整的关联条件保留在一起” and “不单独列项”. But the user also wants unknown info separately for different facts. Hmm.
+
+Let's parse original: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+The question asks for name. It contains a nested relative clause: city where UDHR was adopted. Then "in the same year" likely means in the same year as UDHR was adopted. It could also mean in the same year as the city? No, same year as adoption. So the unknowns:
+1. City of adoption of UDHR.
+2. Year of adoption of UDHR (to apply same year). But this is part of adoption fact. Could list as one condition: 需要查明《世界人权宣言》通过的城市和年份。 quote: "the city where the Universal Declaration of Human Rights was adopted, in the same year"? But quote should be direct excerpt. If combine city and year, quote can be "the city where the Universal Declaration of Human Rights was adopted, in the same year" but that includes reactor? Actually phrase includes city and same year. But if C1 text: 需要查明《世界人权宣言》通过的城市及“同年”所指的通过年份。 quote: "the city where the Universal Declaration of Human Rights was adopted, in the same year". Is that a direct excerpt? Yes from original: "the city where the Universal Declaration of Human Rights was adopted, in the same year". It is contiguous? Original: "the city where the Universal Declaration of Human Rights was adopted, in the same year" yes after "adopted" comma. It's a direct excerpt. It preserves city and same year relation. But it doesn't mention reactor. It's okay? The quote corresponds to condition. But “in the same year” without reactor may be ambiguous. Yet condition is about adoption city and year.
+
+C2: 需要查明在该城市、在该年份测试的第一个核反应堆的名称。 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C3: 最终询问名称。 quote: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+
+But C2 and C3 overlap heavily. User says 不得遗漏最终询问，不增加或重复列出需求. If C2 asks name of reactor, that's essentially final result. Maybe C2 should be condition to verify existence/identity, C3 final asks name. But that may be repetitive. Need avoid repeating. Maybe list:
+C1: 需要查明《世界人权宣言》通过的城市及“同年”所指的通过年份。 quote: "the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C2: 需要查明在该城市、在该年份测试的第一个核反应堆。 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C3: 最终要求给出该核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+
+This is not too repetitive: C2 unknown reactor, C3 final result name. But C2 text says 查明...反应堆, C3 says 给出名称. The original asks name; C2 could be "需要查明...反应堆的名称"? That repeats final. Better C2: "需要查明在该城市、在该年份测试的第一个核反应堆。" Then final asks name. But to answer final, need name; C2 is condition. Good.
+
+Could we need to clarify "first" meaning earliest tested? The original says first nuclear reactor tested. Need verify which reactor was first tested in that city in that year. That's C2.
+
+Need output only JSON. Ensure valid JSON. Quotes with double quotes escaped? We can output JSON with strings containing quotes. Need no markdown.
+
+Potential issue: quote must be direct excerpt, no改写 no拼接. For C1, quote "the city where the Universal Declaration of Human Rights was adopted, in the same year" is direct excerpt? Original: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?" The substring from "the city" to "same year" is exactly: "the city where the Universal Declaration of Human Rights was adopted, in the same year". Yes.
+C2 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year" direct substring from "the first" to "same year". Yes.
+C3 quote: full question. Yes.
+
+But user: 每项需求用一句中文描述，并附上对应的英文原文。英文引文直接摘录原题，不改写、不拼接。 "对应的英文原文" likely each quote should correspond to that need. C1 quote includes "in the same year" which is also part of C2. Is that okay? It is direct. But maybe C1 should only be city: quote "the city where the Universal Declaration of Human Rights was adopted". Then C2 quote includes same year. But then year unknown not listed separately? C2 includes same year. That may satisfy. Let's consider:
+C1: 需要查明《世界人权宣言》通过的城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明在该城市、在《世界人权宣言》通过的同一年测试的第一个核反应堆。 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C3: 最终要求给出该核反应堆的名称。 quote: "What was the name of ...?"
+This avoids C1 quote including same year. But C2 text mentions year; quote includes same year. It doesn't explicitly say need to find adoption year, but implied. The unknown info for C2 includes the reactor, and to identify it need year. Is that enough? The instruction says 分别需要查明的未知信息也分别列出. The unknown info in C2 is the reactor; the year is a限定. Maybe okay.
+
+But "in the same year" is a relation to adoption. If C1 only city, C2 includes same year, the relation is preserved. Good.
+
+Could final answer require only name, so C3 final. Good.
+
+Need think if there are multiple facts/experiences: "Universal Declaration of Human Rights was adopted" is one fact; "first nuclear reactor tested" is another. We list both.
+
+Could there be ambiguity: "first nuclear reactor tested in the city ... in the same year" could mean first among reactors tested in that city in that year, not first ever in city. The phrase "first nuclear reactor tested in the city ..., in the same year" could mean the first (earliest) reactor tested in that city during that year. Need preserve. C2 text: 需要查明在该城市、在《世界人权宣言》通过的同一年测试的第一个核反应堆。 Good.
+
+Need maybe include "tested" not "built" or "operated". We preserve.
+
+Now, user asks: 阅读原题，列出回答该问题需要核实的各项条件、需要查明的未知信息，以及最终要求的结果。 It might expect all conditions and unknown info, not just three? Let's deeply analyze to ensure no missing.
+
+Original question: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+
+Potential hidden requirements:
+- Identify the city where UDHR was adopted.
+- Identify the year UDHR was adopted (same year).
+- Identify nuclear reactor(s) tested in that city in that year.
+- Determine which one was first tested (if multiple) or the first one.
+- Provide its name.
+
+The instruction says 不同的事实或经历分别列出，分别需要查明的未知信息也分别列出。 So maybe need separate:
+C1: 需要查明《世界人权宣言》通过的城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明《世界人权宣言》通过的年份，作为“同年”的参照。 quote: "in the same year"
+C3: 需要查明在该城市、在该年份测试的第一个核反应堆。 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C4: 最终要求给出该核反应堆的名称。 quote: full question.
+
+But user says 同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。 "in the same year" is a限定 in the original, but not explicitly a given time; it's a reference. It says 不单独列项 for already given time/place/object/background/other限定. Does that mean we should not list "in the same year" as separate item? It says 同一条件中已经给出的...限定信息保留在该条件中，不单独列项. If we list C2 as "in the same year", that's a separate item for a限定, likely violates. But it also says 需要查明的未知信息也分别列出. The year is unknown. Hmm.
+
+Maybe the intended format from similar tasks: They want decompose question into verification conditions, each with quote. They emphasize not to split given modifiers from their condition. For example, if question: "What was the name of the first nuclear reactor tested in the city where X was adopted, in the same year?" You should not list "the city", "the year", "the reactor" as separate bare entities? But you need unknown info. The phrase "同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项" means if a condition includes a time/place/object/background, keep them in that condition, don't list them as separate needs. For instance, don't list "need to find the city" separately if the condition is "reactor tested in the city where..."? But here the city is an unknown subcondition. The question has nested dependency. They also say "不同的事实或经历分别列出". So separate facts: UDHR adoption; reactor testing. Within each fact, keep modifiers.
+
+Thus likely:
+C1: 需要查明《世界人权宣言》通过的城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明在该城市、在《世界人权宣言》通过的同一年测试的第一个核反应堆。 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C3: 最终要求该核反应堆的名称。 quote: full.
+
+But does C1 need year? If not, C2 says "在《世界人权宣言》通过的同一年" which requires knowing year, but C1 only city. The unknown year is not explicitly listed. However C2 quote includes "in the same year", and text says "在《世界人权宣言》通过的同一年". That condition includes the year relation. Is that enough? It says 需要查明的未知信息也分别列出. The unknown info in C2 is the reactor, but the year is a condition to find it. Maybe okay because the condition itself says need to identify reactor in same year; to do that one must know year. But the list is not solving steps, just needs. It might be acceptable.
+
+Could C1 text include both city and year without separate item: "需要查明《世界人权宣言》通过的城市及“同年”所指的通过年份。" quote: "the city where the Universal Declaration of Human Rights was adopted, in the same year". This keeps same year with adoption fact, not separate. Then C2 reactor condition. This seems best: it lists unknown info for adoption fact (city and year) together, preserving relation. But quote includes "in the same year" which is not solely adoption; it's relation to reactor. But the phrase in original attaches to reactor tested? Grammar: "tested ... in the same year". The "in the same year" modifies tested, not adopted. But semantically same year as adopted. If C1 quote includes it, it's still direct excerpt. But the condition text says adoption city and year. The quote "the city where ... adopted, in the same year" could be seen as not exactly corresponding because "in the same year" modifies tested. Yet it's the only phrase indicating same year. It's okay? Maybe not.
+
+Alternative: C1 quote: "the city where the Universal Declaration of Human Rights was adopted" only. C1 text: 需要查明《世界人权宣言》通过的城市及通过年份。 But quote doesn't include year. Is that allowed? The quote should correspond; if text mentions year not in quote, maybe not faithful. But the original has "in the same year" elsewhere. Could quote for C1 be "the Universal Declaration of Human Rights was adopted, in the same year"? That's direct substring? Original: "the Universal Declaration of Human Rights was adopted, in the same year" yes. It references adoption and same year. Text: 需要查明《世界人权宣言》通过的年份，作为“同年”限定。 But that would be separate year item, maybe violates.
+
+Let's inspect instruction: "同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。完整的比较或关联条件保留在一起。" This strongly suggests not to create a separate item for "in the same year". Keep it in the reactor condition. So C2 should include it. C1 can just city. The adoption year is not a separate item, but it's embedded in C2 as "same year". However to verify C2, one needs adoption year. But the item C2 is a complete condition: first reactor tested in city where UDHR adopted, in same year. That includes both facts and relation. It may be enough.
+
+But user also says "不同的事实或经历分别列出". The fact of UDHR adoption is separate from reactor testing. If C2 includes both, maybe not separate? C1 handles adoption city, C2 handles reactor testing with same-year relation. Good.
+
+Need final result: name. C3.
+
+Could there be a need to verify "first" as earliest in that year? C2 text can include "第一个" and "测试". Good.
+
+Let's think of possible final JSON:
+{
+  "needs": [
+    {"id":"C1","text":"需要查明《世界人权宣言》通过的城市。","quote":"the city where the Universal Declaration of Human Rights was adopted"},
+    {"id":"C2","text":"需要查明在该城市、在《世界人权宣言》通过的同一年测试的第一个核反应堆。","quote":"the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"},
+    {"id":"C3","text":"最终要求给出该核反应堆的名称。","quote":"What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"}
+  ]
+}
+
+This seems clean. But does C2 text "在《世界人权宣言》通过的同一年" add interpretation? It clarifies same year. It's faithful. It doesn't solve. Good.
+
+Could C2 text be "需要查明在该城市、在同年测试的第一个核反应堆。" But "同年" ambiguous. Better specify.
+
+Need ensure quote direct: C2 quote starts with "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year". Yes.
+
+Could C1 quote be "the city where the Universal Declaration of Human Rights was adopted". Yes.
+
+Could final quote full question. Yes.
+
+Now, maybe the user expects "needs" to include final asked result only once, not both C2 and C3? They say 不得遗漏最终询问，不增加或重复列出需求. If C2 is "需要查明...第一个核反应堆" and C3 "最终要求给出名称", not exactly duplicate. But C2 might be considered a requirement to find reactor, C3 final name. It's okay.
+
+Could we merge C2 and C3? If C2 text: "最终要求给出在该城市、在《世界人权宣言》通过的同一年测试的第一个核反应堆的名称。" quote full question. Then only C1 and C2. But user says list conditions, unknown info, and final result. If final result includes condition, maybe enough. But they likely want final result separate. The instruction: "列出回答该问题需要核实的各项条件、需要查明的未知信息，以及最终要求的结果。" So final result should be listed. It can be separate.
+
+Maybe need include "需要核实的各项条件" and "需要查明的未知信息" as separate? The output schema only needs items. Each item can be condition or unknown or final. We can label in text.
+
+Let's consider if C1 should be "需要核实《世界人权宣言》通过的城市这一条件。" But text should be one Chinese sentence. "需要查明《世界人权宣言》通过的城市。" good.
+
+Potential issue: The original asks "What was the name of the first nuclear reactor tested in the city where ... was adopted, in the same year?" It might be asking for the name of the first nuclear reactor tested in that city, and the testing occurred in the same year as adoption. It doesn't necessarily ask to verify the city? But yes.
+
+Could "first nuclear reactor tested in the city" mean first in the city's history, not just that year? The phrase "in the same year" could modify "tested" and "adopted": the reactor was tested in the same year (as adoption). "first nuclear reactor tested in the city" could mean the first reactor ever tested in that city, and it happened in the same year as adoption. If there were multiple in that year, first among them? The wording "first nuclear reactor tested in the city ..., in the same year" likely means the first reactor tested in that city in that year. But could be first ever in city, tested in same year. We should preserve ambiguity? The text "第一个核反应堆" in that city, in same year. It doesn't specify "ever". Good.
+
+Need maybe not interpret "first" as earliest in that year? It says "第一个". Good.
+
+Let's think if there is a known answer: UDHR adopted in Paris in 1948. First nuclear reactor tested in Paris in 1948? Maybe "Pile P-1"? No, Chicago Pile-1 was 1942. Paris? Maybe "U-1"? Actually first nuclear reactor in France was U-1, built in Paris? It reached criticality in 1948? Maybe name "U-1". But we don't solve. The decomposition should not include answer.
+
+Need ensure no extra text outside JSON. Final only JSON.
+
+Double-check JSON escaping: strings contain double quotes? We can include quote values without inner double quotes. The full question has no double quotes. Good.
+
+Potential alternative: include C1 quote "the Universal Declaration of Human Rights was adopted" instead of city phrase? But need city. Use city phrase.
+
+Could C1 text: "需要查明《世界人权宣言》通过的城市。" quote: "the city where the Universal Declaration of Human Rights was adopted". Good.
+
+C2 text: "需要查明在该城市、在《世界人权宣言》通过的同一年测试的第一个核反应堆。" quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year". This quote includes city and same year. Good.
+
+C3 text: "最终要求给出该核反应堆的名称。" quote: full. Good.
+
+Will this satisfy "分别需要查明的未知信息也分别列出"? C1 unknown city; C2 unknown reactor; C3 final name. Year not explicit. But C2 includes same year. If they expect year unknown, maybe missing. Could add C2 text: "需要查明在该城市、在《世界人权宣言》通过的同一年测试的第一个核反应堆及其名称。" But final separate. Hmm.
+
+Maybe better to include C1 as city and year together:
+C1 text: "需要查明《世界人权宣言》通过的城市及“同年”所指的通过年份。" quote: "the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C2 text: "需要查明在该城市、在该年份测试的第一个核反应堆。" quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C3 final name.
+
+This explicitly lists year unknown. But quote C1 includes "in the same year" which is not a city phrase. Is it direct? Yes. Does it violate keeping complete relation? It keeps same year with adoption city, but the same year relation is to reactor. However the phrase "in the same year" appears after adopted, so it's okay. But C1 text says "同年所指的通过年份" which is an interpretation. It doesn't solve. It may be more complete.
+
+But user: "同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。" If C1 includes year, it's not separate. Good. "完整的比较或关联条件保留在一起。" The relation "same year" is between adoption and reactor; C1 only adoption, C2 reactor. But C1 quote includes same year, C2 quote includes same year. The relation is split? C1 uses same year to define adoption year, C2 uses same year to define reactor year. That might be okay because both conditions share the relation. But maybe the complete relation should be in C2 only. Hmm.
+
+The phrase "in the same year" is a single modifier. If we use it in both C1 and C2, we repeat quote. User says 不增加或重复列出需求. Repeating quote may be okay if different needs? But maybe not.
+
+Maybe the optimal is three items with C1 city only, C2 complete reactor condition including same year, C3 final. This avoids repeating same year in C1. But year unknown not explicit. However C2 condition includes same year, so to verify it one must know year. The list is of needs, not sub-needs. It may be acceptable.
+
+Let's read user wording carefully:
+"阅读原题，列出回答该问题需要核实的各项条件、需要查明的未知信息，以及最终要求的结果。
+
+不同的事实或经历分别列出，分别需要查明的未知信息也分别列出。同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。完整的比较或关联条件保留在一起。
+
+忠实保留原题的含义、限定条件及相互关系，包括适用于多个条件的共同限定。不得遗漏最终询问，不增加或重复列出需求。
+
+只拆题，不解题，不推测答案，不规划解题步骤。
+
+每项需求用一句中文描述，并附上对应的英文原文。英文引文直接摘录原题，不改写、不拼接。
+
+仅输出 JSON：
+
+{"needs":[{"id":"C1","text":"一句中文","quote":"对应英文原文"}]}
+
+编号从 C1 开始连续递增。"
+
+They want "各项条件、需要查明的未知信息，以及最终要求的结果". For each different fact/experience, list separately, and unknown info separately. "同一条件中已经给出的...限定信息保留在该条件中，不单独列项" means don't break down a condition into its modifiers. "完整的比较或关联条件保留在一起" means if there is a comparison/association, keep it together. The association here: reactor tested in same year as UDHR adopted. So the complete condition should be: "the first nuclear reactor tested in the city where the UDHR was adopted, in the same year". That is one condition. The other fact: city where UDHR adopted? But that's embedded in the complete condition. If we list C1 city separately, are we splitting the complete condition? But it's a different fact (adoption) and unknown city. The instruction says different facts separately. So yes.
+
+Maybe list:
+C1: 需要查明《世界人权宣言》通过的城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明在该城市、在《世界人权宣言》通过的同一年测试的第一个核反应堆。 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C3: 最终要求给出该核反应堆的名称。 quote: full.
+
+This keeps complete association in C2. C1 is a subfact but necessary. It doesn't list year separately. Good.
+
+Could C2 text be considered planning solving step? It says need to find reactor, not steps. Fine.
+
+Need maybe include "tested" as condition, not "built". Good.
+
+Let's ensure Chinese one sentence each. C2: "需要查明在该城市、在《世界人权宣言》通过的同一年测试的第一个核反应堆。" One sentence. C3: "最终要求给出该核反应堆的名称。" One sentence.
+
+Potential issue: C2 text says "第一个核反应堆" but original "first nuclear reactor tested" could be name of reactor, not reactor itself. But okay.
+
+Could final C3 quote full question; C2 quote is substring. No拼接. Good.
+
+Now final output JSON only. Need no analysis. final JSON.
+
+Let's consider if we should include C1 quote with "the city where the Universal Declaration of Human Rights was adopted" and C2 quote with full phrase. The C2 quote includes C1 quote, but that's not "拼接". It's direct. Repetition of quote maybe not issue.
+
+Alternative to avoid repetition: C2 quote could be "the first nuclear reactor tested ... in the same year" but must direct, no ellipsis. So include full.
+
+Now, maybe user expects "needs" to include "What was the name" as final, but C3 text "最终要求给出该核反应堆的名称" quote full. Good.
+
+Let's produce final.

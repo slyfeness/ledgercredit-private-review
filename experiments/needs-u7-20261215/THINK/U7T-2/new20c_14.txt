@@ -1,0 +1,46 @@
+我们需要回答用户要求：只拆题，不解题，不推测答案，不规划解题步骤。输出仅 JSON，格式 {"needs":[{"id":"C1","text":"一句中文","quote":"对应英文原文"}]}。需要阅读原题，列出回答该问题需要核实的各项条件、需要查明的未知信息，以及最终要求的结果。不同事实或经历分别列出，分别需要查明的未知信息也分别列出。同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。完整比较或关联条件保留在一起。忠实保留原题含义、限定条件及相互关系，包括适用于多个条件的共同限定。不得遗漏最终询问，不增加或重复列出需求。每项需求用一句中文描述，并附上对应英文原文。英文引文直接摘录原题，不改写、不拼接。
+
+原题：What is the sum of the year Sir Carol Reed, director of "The Third Man", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?
+
+需要拆成需求：
+1. 需要查明 Sir Carol Reed 作为《The Third Man》导演被授勋/爵士化的年份。中文：需要查明导演《The Third Man》的 Sir Carol Reed 获得爵士头衔的年份。英文原文：the year Sir Carol Reed, director of "The Third Man", was knighted
+2. 需要查明与维也纳调式通常相关、Anton Karas 为电影原声演奏的齐特琴的弦数。中文：需要查明 Anton Karas 为电影原声演奏的、通常与维也纳调式相关的齐特琴的弦数。英文原文：the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack
+3. 最终要求：计算上述年份与弦数之和。中文：需要求上述爵士年份与齐特琴弦数之和。英文原文：What is the sum of ... ? 但英文引文需要直接摘录原题，不改写不拼接。最终询问可以引用整句？用户说每项需求附对应英文原文，英文引文直接摘录原题，不改写、不拼接。对于最终结果，可以引用 "What is the sum of the year Sir Carol Reed, director of \"The Third Man\", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?" 这是整句，直接摘录。也可以只引用 "the sum" 但不够完整？最好整句作为最终询问。
+
+需要注意 JSON 中引号转义。英文原文包含双引号 "The Third Man"。在 JSON 字符串中需要转义为 \"。输出仅 JSON，无 markdown。
+
+是否要把“director of The Third Man”作为共同限定保留在 C1 中。是的。C2 保留 Anton Karas for film's soundtrack 等。
+
+是否要拆分“zither typically associated with Viennese tuning”和“as played by Anton Karas for film's soundtrack”？它们是同一未知信息的限定，保留在一起。
+
+是否要列“需要核实的各项条件”可能包括确认 Sir Carol Reed 是 The Third Man 导演？原题已给出，作为限定，不单独列项。需要查明的未知信息是年份和弦数。最终求和。
+
+中文一句描述，不能太复杂？可以。
+C1 text: 需要查明导演《The Third Man》的 Sir Carol Reed 被授勋为爵士的年份。
+quote: the year Sir Carol Reed, director of "The Third Man", was knighted
+C2 text: 需要查明 Anton Karas 为电影原声演奏的、通常与维也纳调式相关的齐特琴的弦数。
+quote: the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack
+C3 text: 需要求上述年份与弦数之和。
+quote: What is the sum of the year Sir Carol Reed, director of "The Third Man", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?
+
+检查是否“不增加或重复列出需求”：C3 最终询问重复了 C1/C2 的原文，但作为最终询问需要，可能重复不可避免。用户说不得遗漏最终询问，不增加或重复列出需求。这里 C3 的 quote 包含 C1/C2 的片段，但它是最终询问整句，不算重复列出需求？可能可以。也可以 C3 quote 用 "What is the sum of ...?" 整句。因为直接摘录原题，不拼接。OK。
+
+是否要输出 id C1, C2, C3。
+
+确保 JSON valid. Use double quotes. Escape internal quotes.
+Final:
+{"needs":[{"id":"C1","text":"需要查明导演《The Third Man》的 Sir Carol Reed 被授勋为爵士的年份。","quote":"the year Sir Carol Reed, director of \"The Third Man\", was knighted"},{"id":"C2","text":"需要查明 Anton Karas 为电影原声演奏的、通常与维也纳调式相关的齐特琴的弦数。","quote":"the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack"},{"id":"C3","text":"需要求上述年份与弦数之和。","quote":"What is the sum of the year Sir Carol Reed, director of \"The Third Man\", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?"}]}
+
+Double-check user's instruction: "阅读原题，列出回答该问题需要核实的各项条件、需要查明的未知信息，以及最终要求的结果。" We list unknowns and final. Good.
+"不同的事实或经历分别列出，分别需要查明的未知信息也分别列出。" C1 and C2.
+"同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。完整的比较或关联条件保留在一起。" yes.
+"忠实保留原题的含义、限定条件及相互关系，包括适用于多个条件的共同限定。" The final sum relation in C3.
+"只拆题，不解题，不推测答案，不规划解题步骤。" yes.
+"每项需求用一句中文描述，并附上对应的英文原文。英文引文直接摘录原题，不改写、不拼接。" C3 quote is entire original, direct. C1/C2 quotes are substrings, direct.
+"仅输出 JSON" yes.
+
+Potential issue: C1 quote "the year Sir Carol Reed, director of \"The Third Man\", was knighted" includes comma and quotes. OK.
+Could "knighted" means year he was knighted, not "授勋为爵士"? yes.
+Could "Viennese tuning" be "维也纳调式"? maybe "维也纳定弦" more accurate for zither tuning. Use "维也纳定弦" instead of 调式? Original "Viennese tuning" in zither context is tuning. Chinese: 通常与维也纳定弦相关. Better. C2: 需要查明 Anton Karas 为电影原声演奏的、通常与维也纳定弦相关的齐特琴的弦数。 Good.
+
+Need ensure no extra text. final JSON only.

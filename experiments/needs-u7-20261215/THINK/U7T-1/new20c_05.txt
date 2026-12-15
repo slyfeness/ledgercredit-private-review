@@ -1,0 +1,67 @@
+我们需要回答用户要求：只拆题，不解题。输出 JSON，包含 needs 数组，每项 id、text、quote。需要阅读原题："What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+
+我们要列出回答该问题需要核实的各项条件、需要查明的未知信息，以及最终要求的结果。不同事实或经历分别列出，分别需要查明的未知信息也分别列出。同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。完整的比较或关联条件保留在一起。忠实保留原题含义、限定条件及相互关系，包括适用于多个条件的共同限定。不得遗漏最终询问，不增加或重复列出需求。只拆题，不解题，不推测答案，不规划解题步骤。每项需求用一句中文描述，并附上对应英文原文。英文引文直接摘录原题，不改写、不拼接。仅输出 JSON。
+
+需要分析原题。问题：What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?
+
+这句话有点歧义："in the same year" 可能指 Universal Declaration of Human Rights was adopted 的年份。需要核实的条件：
+C1: 需要查明《世界人权宣言》在哪个城市被通过/采纳。原文对应 "the city where the Universal Declaration of Human Rights was adopted" 或整句? 需要一句中文描述，附英文原文直接摘录。可以 quote 原句片段。
+C2: 需要查明《世界人权宣言》被通过/采纳的年份。原文 "the Universal Declaration of Human Rights was adopted" 或 "in the same year"。
+C3: 需要查明在该城市、该年份（即《世界人权宣言》通过的同一年）测试的第一座核反应堆的名称。原文 "the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"。最终要求结果就是名称。
+
+但用户要求：不同的事实或经历分别列出，分别需要查明的未知信息也分别列出。同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。完整的比较或关联条件保留在一起。
+
+也许拆成：
+C1: 需要查明《世界人权宣言》被通过/采纳的城市。quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明《世界人权宣言》被通过/采纳的年份，即“同一年”所指年份。quote: "the Universal Declaration of Human Rights was adopted, in the same year" 或 "in the same year"? 但英文引文直接摘录原题，不拼接。可以 quote "in the same year" 但中文描述包含年份。
+C3: 需要查明在该城市且在该年份测试的第一座核反应堆的名称。quote: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?" 或片段 "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"。
+
+但是否需要单独列“最终要求的结果”？C3 就是最终询问。不要重复。
+
+注意：原题 "in the same year" 可能修饰 "tested"，即核反应堆测试年份与 UDHR adopted 年份相同。我们要保留共同限定：城市是 UDHR adopted 的城市，年份是 UDHR adopted 的年份。C1 和 C2 是分别事实：城市、年份。C3 是关联条件：在该城市该年份测试的第一座核反应堆名称。
+
+是否要列“需要查明‘同一年’具体指哪一年”？可以。
+
+英文 quote 必须直接摘录原题，不改写、不拼接。可以摘录连续片段。比如 C1 quote: "the city where the Universal Declaration of Human Rights was adopted"。C2 quote: "in the same year" 但这样中文描述：需要查明“同一年”所指的年份，即《世界人权宣言》被通过/采纳的年份。quote 只是 "in the same year" 可能不够对应“UDHR adopted”。也可 quote: "the Universal Declaration of Human Rights was adopted, in the same year" 这是连续片段吗？原句有逗号：... was adopted, in the same year? 是连续。可以。C3 quote: "the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year" 连续。
+
+但用户说“每项需求用一句中文描述，并附上对应的英文原文。英文引文直接摘录原题，不改写、不拼接。” 如果 C2 中文描述包含 UDHR adopted，英文 quote 可以 "the Universal Declaration of Human Rights was adopted" 但这样没有 same year。也可以 "in the same year"。哪个更好？需要对应需求。需求是查明 UDHR adopted 的年份。原文中表达年份的是 "in the same year"，但“same year”指代 adopted 的年份。为了忠实，quote 可用 "the Universal Declaration of Human Rights was adopted, in the same year"。这是连续片段，包含 adopted 和 same year。中文：需要查明《世界人权宣言》被通过/采纳的年份，即“同一年”所指的年份。
+
+C1 中文：需要查明《世界人权宣言》被通过/采纳的城市。quote: "the city where the Universal Declaration of Human Rights was adopted"。
+C3 中文：需要查明在上述城市且上述年份测试的第一座核反应堆的名称。quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"。最终询问是 name，但 quote 没包含 name? 可以包含 "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?" 整句。但 C3 是最终结果，quote 整句更对应。不过 C1/C2 已引用部分，重复没关系？用户说不重复列出需求，不是不重复引文。可以。
+
+是否要列“需要查明‘first nuclear reactor tested’中的 first 指什么？” 不需要，原题已限定。
+
+考虑歧义： "tested in the city where ... adopted, in the same year" 可能 "in the same year" 修饰 "adopted" 还是 "tested"? 语法上可能：the first nuclear reactor tested in the city ... in the same year. It likely means tested in same year as adoption. We need not solve, just list.
+
+Need output only JSON. Ensure valid JSON, no markdown.
+
+Potential final:
+{
+ "needs": [
+  {"id":"C1","text":"需要查明《世界人权宣言》被通过/采纳的城市。","quote":"the city where the Universal Declaration of Human Rights was adopted"},
+  {"id":"C2","text":"需要查明《世界人权宣言》被通过/采纳的年份，即“同一年”所指的年份。","quote":"the Universal Declaration of Human Rights was adopted, in the same year"},
+  {"id":"C3","text":"需要查明在上述城市且上述年份测试的第一座核反应堆的名称。","quote":"What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"}
+ ]
+}
+
+Check quotes are exact substrings:
+Original: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+C1 quote: "the city where the Universal Declaration of Human Rights was adopted" exact yes.
+C2 quote: "the Universal Declaration of Human Rights was adopted, in the same year" exact? Original has "the Universal Declaration of Human Rights was adopted, in the same year?" yes substring without question mark. It is continuous. Good.
+C3 quote entire original exact. Good.
+
+But user says “不同的事实或经历分别列出，分别需要查明的未知信息也分别列出。” We have C1 city fact, C2 year fact, C3 reactor name. Good.
+
+Could C2 quote be only "in the same year"? But our quote includes adopted. Fine.
+
+Need ensure no extra explanation. JSON only.
+
+Double-check Chinese: “通过/采纳” maybe use “通过” because adopted. Could be “被通过/采纳”。 One sentence. Good.
+
+Potential issue: "in the same year" could refer to same year as what? The question asks "in the city where UDHR was adopted, in the same year" Could be "the first nuclear reactor tested in the city ... in the same year [as the city? no]". It's likely same year as adopted. We list as need to clarify year. Good.
+
+Need maybe include "需要查明‘同一年’与《世界人权宣言》被通过/采纳的年份是否一致"? No, not solve.
+
+Could there be a need to verify "first nuclear reactor tested" in that city in that year, not first ever in city? The phrase says first nuclear reactor tested in the city ... in the same year. It could mean first among those tested in that city in that year. We can phrase: 需要查明在该城市且在该年份测试的第一座核反应堆的名称。 Good.
+
+No more.

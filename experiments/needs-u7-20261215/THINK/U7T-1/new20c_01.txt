@@ -1,0 +1,130 @@
+我们需要回答用户：只拆题，不解题，不推测答案，不规划解题步骤。输出仅 JSON，needs 数组，每项 id C1 连续，text 一句中文，quote 对应英文原文直接摘录原题不改写不拼接。
+
+原题：What is the birth date of the father of the nobleman whose daughter married the only son of Carl von In der Maur?
+
+需要列出回答该问题需要核实的各项条件、需要查明的未知信息，以及最终要求的结果。不同事实或经历分别列出，分别需要查明的未知信息也分别列出。同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。完整的比较或关联条件保留在一起。忠实保留原题含义限定条件及相互关系，包括适用于多个条件的共同限定。不得遗漏最终询问，不增加或重复列出需求。只拆题，不解题。
+
+我们需要将问题拆解成条件/未知信息/最终结果。
+
+问题语义：求“the father of the nobleman whose daughter married the only son of Carl von In der Maur”的出生日期。
+
+需要核实的条件/未知信息：
+1. Carl von In der Maur 的唯一儿子是谁？（only son of Carl von In der Maur）
+2. 哪位贵族的嫁女儿嫁给了该唯一儿子？（the nobleman whose daughter married the only son of Carl von In der Maur）
+3. 该贵族的父亲是谁？（the father of the nobleman）
+4. 最终要求：该父亲的出生日期是什么？（What is the birth date ...）
+
+是否要列出“需要查明的未知信息”分别列出。可能可以拆为：
+C1: 需要查明 Carl von In der Maur 的唯一儿子的身份。 quote: "the only son of Carl von In der Maur"
+C2: 需要查明其女儿嫁给了 Carl von In der Maur 的唯一儿子的贵族身份。 quote: "the nobleman whose daughter married the only son of Carl von In der Maur"
+C3: 需要查明该贵族的父亲身份。 quote: "the father of the nobleman"
+C4: 需要查明该父亲的出生日期。 quote: "What is the birth date of the father of the nobleman whose daughter married the only son of Carl von In der Maur?"
+
+但是用户要求“不同的事实或经历分别列出，分别需要查明的未知信息也分别列出。同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。完整的比较或关联条件保留在一起。” 这里“the nobleman whose daughter married the only son of Carl von In der Maur”是一个完整关联条件，保留在一起。也许 C2 应包含“其女儿嫁给了 Carl von In der Maur 的唯一儿子”的贵族。C3 是“该贵族的父亲”。C4 最终询问出生日期。
+
+是否 C1 和 C2 有重复？ C1 是 only son，C2 是 nobleman whose daughter married the only son... 但 C2 包含 C1 的限定，是否重复？ 用户说“不增加或重复列出需求”。如果 C2 已经包含 only son，C1 可能重复。但回答需要核实的各项条件、需要查明的未知信息。要查明 nobleman，必须先查明 only son？ 但拆题可以列最终链条中的各项未知信息，不重复。我们可以列：
+C1: 需要查明 Carl von In der Maur 的唯一儿子。 quote: "the only son of Carl von In der Maur"
+C2: 需要查明女儿嫁给该唯一儿子的贵族。 quote: "the nobleman whose daughter married the only son of Carl von In der Maur"
+C3: 需要查明该贵族的父亲。 quote: "the father of the nobleman"
+C4: 最终要求该父亲的出生日期。 quote: "What is the birth date of the father of the nobleman whose daughter married the only son of Carl von In der Maur?"
+
+这看起来有重复：C2 quote 包含 C1 quote，C4 包含全部。但用户要求最终询问不得遗漏，且每项需求附英文原文。最终询问必须完整原文。条件可以部分原文。是否重复列出需求？ “不增加或重复列出需求” 可能意味着不要列同一需求两次。C1 和 C2 是否同一需求？ C1 是子需求，C2 是另一层需求，不是完全重复，因为 C2 要求 nobleman，而 C1 要求 only son。虽然 C2 包含 C1 的限定，但对象不同。可以接受。
+
+但“同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。” 例如 Carl von In der Maur 是对象，保留在 C1 中，不单独列“需要查明 Carl von In der Maur 是谁”？ 原题没有问 Carl 是谁，不需要。 
+
+“完整的比较或关联条件保留在一起。” “whose daughter married the only son of Carl von In der Maur”是关联条件，保留在 C2。 
+
+“不同的事实或经历分别列出，分别需要查明的未知信息也分别列出。” 事实：唯一儿子存在；贵族女儿嫁给他；贵族有父亲；父亲有出生日期。 
+
+是否要列“需要查明的未知信息”而不是“事实”？ 每项需求一句中文描述。可以：
+C1: 需要查明 Carl von In der Maur 的唯一儿子是谁。
+C2: 需要查明其女儿嫁给该唯一儿子的贵族是谁。
+C3: 需要查明该贵族的父亲是谁。
+C4: 需要查明该父亲的出生日期。
+
+英文 quote 必须直接摘录原题，不改写、不拼接。 C1 quote: "the only son of Carl von In der Maur" 是原文片段。C2 quote: "the nobleman whose daughter married the only son of Carl von In der Maur" 原文片段。C3 quote: "the father of the nobleman" 原文片段。C4 quote: 完整原句。 
+
+是否 C2 的中文“其女儿嫁给该唯一儿子”中“该唯一儿子”指 C1，忠实。 
+
+是否要保留“nobleman”的限定“whose daughter married the only son of Carl von In der Maur”在 C2，中文要完整。 
+
+最终输出仅 JSON。不要其他文本。
+
+检查 JSON 合法：双引号，转义？ 无。 
+
+可能问题中“nobleman whose daughter married the only son”可能指“贵族的儿子？不，daughter married the only son” 即贵族的女儿嫁给了 Carl 的唯一儿子。 中文：其女儿嫁给了 Carl von In der Maur 的唯一儿子的贵族。 
+
+C3: “该贵族的父亲” 原文 "the father of the nobleman"。 
+
+C4: “最终要求查明该父亲的出生日期。” 原文完整句。 
+
+是否要列“需要核实的各项条件”包括“Carl von In der Maur 是唯一儿子的父亲”？ 原句“only son of Carl von In der Maur”已经限定。 不需要单独列。 
+
+是否要列“女儿嫁给了唯一儿子”这一经历？ C2 包含。 
+
+是否要列“贵族有女儿”？ 包含在 C2。 
+
+是否要列“贵族有父亲”？ C3。 
+
+是否要列“父亲有出生日期”？ C4。 
+
+是否要列“唯一儿子有身份”？ C1。 
+
+Potential issue: quote for C3 "the father of the nobleman" is in original, yes. It doesn't include full relation but okay. 
+
+Could there be ambiguity: “the nobleman whose daughter married the only son of Carl von In der Maur” could be the nobleman is the father-in-law of Carl's only son. Need identify nobleman. Then father of nobleman. birth date. 
+
+Maybe the chain could be:
+- Identify the only son of Carl von In der Maur.
+- Identify the nobleman whose daughter married that son.
+- Identify the father of that nobleman.
+- Identify the birth date of that father.
+
+This is likely expected. 
+
+Need ensure “只拆题，不解题，不推测答案，不规划解题步骤。” Our items are not solving. 
+
+Need final JSON only. 
+
+Double-check user: “阅读原题，列出回答该问题需要核实的各项条件、需要查明的未知信息，以及最终要求的结果。
+
+不同的事实或经历分别列出，分别需要查明的未知信息也分别列出。同一条件中已经给出的时间、地点、对象、背景及其他限定信息保留在该条件中，不单独列项。完整的比较或关联条件保留在一起。
+
+忠实保留原题的含义、限定条件及相互关系，包括适用于多个条件的共同限定。不得遗漏最终询问，不增加或重复列出需求。
+
+只拆题，不解题，不推测答案，不规划解题步骤。
+
+每项需求用一句中文描述，并附上对应的英文原文。英文引文直接摘录原题，不改写、不拼接。
+
+仅输出 JSON：
+
+{"needs":[{"id":"C1","text":"一句中文","quote":"对应英文原文"}]}
+
+编号从 C1 开始连续递增。”
+
+We need maybe include “需要核实的各项条件” not just unknown info. Could phrase each as “需要查明...”。 
+
+Could C1 and C2 be considered duplicate because C2 includes C1? But if we omit C1, then C2 asks identify nobleman whose daughter married the only son; to answer need identify only son but not separately. The instruction says different facts or experiences separately list, unknown info separately. The only son is a distinct unknown fact. So include. 
+
+Could C4 quote full sentence be considered repeating C1-C3? But final question must be included. It's not a duplicate of needs? It is final result. The instruction says not omit final question, not increase or duplicate requirements. Including full sentence as final result is required. It may repeat wording but acceptable. 
+
+Maybe we should make C4 text “最终要求查明该父亲的出生日期。” quote full sentence. 
+
+Need ensure no extra spaces? JSON can have spaces. 
+
+Let's consider if “birth date” should be “出生日期” not “生卒日期”。 yes.
+
+Alternative: C1 text: “需要查明 Carl von In der Maur 的唯一儿子。” quote: "the only son of Carl von In der Maur"
+C2: “需要查明其女儿嫁给该唯一儿子的贵族。” quote: "the nobleman whose daughter married the only son of Carl von In der Maur"
+C3: “需要查明该贵族的父亲。” quote: "the father of the nobleman"
+C4: “最终要求查明该父亲的出生日期。” quote: "What is the birth date of the father of the nobleman whose daughter married the only son of Carl von In der Maur?"
+
+This is concise.
+
+Check if “其女儿” in C2 may be ambiguous: whose daughter? the nobleman's daughter. Good.
+
+Could “该唯一儿子” in C2 refer to C1, but quote includes full. Good.
+
+Need output only JSON. 
+
+No need to mention analysis. Final.
