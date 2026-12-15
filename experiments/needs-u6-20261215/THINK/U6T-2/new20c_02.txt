@@ -1,0 +1,46 @@
+We need answer user's request. Need parse original question into needs. User asks: "What is the number of years between the release of Steven Curtis Chapman's album "Speechless" and the completion of Maria's Big House of Hope?"
+
+We need output JSON only with needs. Need split into information conditions and final required info. Each need a complete fact/event/relation. Need preserve all valid info, conditions. Need not solve. Need English quotes direct from original. Need likely needs:
+C1: release year of Steven Curtis Chapman's album "Speechless". Quote: "release of Steven Curtis Chapman's album \"Speechless\""
+C2: completion year of Maria's Big House of Hope. Quote: "completion of Maria's Big House of Hope"
+C3: number of years between those two events. Quote: "What is the number of years between the release of Steven Curtis Chapman's album \"Speechless\" and the completion of Maria's Big House of Hope?" But final required info should be complete. However instruction: don't repeat listing same target if already included by other needs? The final target is the number of years between the two events, which depends on C1 and C2. We should include final requirement. But if C1 and C2 are facts, final is calculation. Need include. Could C3 text: "需要查明 Steven Curtis Chapman 的专辑 “Speechless” 发行与 Maria's Big House of Hope 竣工之间相隔的年数。" quote full question. That's final. But maybe "number of years between" is final. Need not include separate? The prompt says "以及最终要求查明或计算的信息" and "完整保留最终要求查明或计算的信息". So include final. But also "不重复列出同一目标，也不重复列出已被其他需求完整包含的信息." C3 not fully included by C1/C2 because it's relation/calculation. Need include.
+
+Need ensure quotes are direct excerpts, no ellipsis. For C1 quote can be "release of Steven Curtis Chapman's album \"Speechless\"". It's direct substring. C2 quote "completion of Maria's Big House of Hope". C3 quote full question. But full question includes both conditions; is that okay? It is final. It repeats C1/C2 info but final requirement includes relation. The instruction says don't repeat listing same target, but final target includes the two events. It's okay? Maybe they want each need as independent info value. The final target is "number of years between..." It inherently references events. We can quote full original. Need JSON only.
+
+Need consider if "Maria's Big House of Hope" maybe a specific building? We don't need identity. Need preserve. Could there be ambiguity: "Maria's Big House of Hope" maybe "Maria's Big House of Hope" completion. Need not infer.
+
+Need output only JSON. Ensure valid JSON, escape quotes. Could use Chinese text with English album title in quotes? JSON strings need escape double quotes. We can use Chinese quotes “Speechless” to avoid escaping? But quote field must English original. For text Chinese can use “Speechless”. In JSON, double quotes around string; internal double quotes must escape. Better use Chinese full-width quotes in text, no escape. For quote fields, original has double quotes around Speechless? Original: What is the number of years between the release of Steven Curtis Chapman's album "Speechless" and the completion of Maria's Big House of Hope? It includes straight double quotes. In JSON, need escape: "quote":"release of Steven Curtis Chapman's album \"Speechless\"". That's valid. For full quote: "What is the number of years between the release of Steven Curtis Chapman's album \"Speechless\" and the completion of Maria's Big House of Hope?"
+
+Need maybe C1 text: "查明 Steven Curtis Chapman 的专辑 “Speechless” 的发行年份。" C2: "查明 Maria's Big House of Hope 竣工的时间（年份）。" But "completion" could be date, but final asks years between release and completion; likely year. Need preserve "completion" not necessarily year? The question asks number of years between release and completion; to compute need years. But if completion has exact date? "number of years between" could require release date and completion date? Usually years between years. Need not add. Could state "查明 Maria's Big House of Hope 竣工的时间。" But final asks years, so need time. The original says completion, not completion year. To be faithful, need "completion of Maria's Big House of Hope". For calculation, need its completion time. But if only year needed? We can say "查明 Maria's Big House of Hope 竣工的时间。" Similarly release time. But final asks number of years, likely release year and completion year. Should we specify year? The question asks number of years between release and completion, so the relevant info is the release year and completion year. But original doesn't explicitly say year. However "number of years between" implies dates/years. Need not change. Could text: "查明 Steven Curtis Chapman 的专辑 “Speechless” 发行于哪一年。" Is that adding? It's necessary. But instruction says faithful preserve, not add. It's okay to express as year because final asks years. But if release date has month/day, number of years might need exact? Usually album release year. Need avoid over-specifying? "发行时间" safer. But final asks number of years; to compute need times. Let's use "发行时间" and "竣工时间". But "number of years between" may require year difference; if times include date, still. The needs: release time, completion time, number of years between. That is faithful.
+
+Need maybe include "Steven Curtis Chapman's album" possessive. Text: "查明 Steven Curtis Chapman 的专辑 “Speechless” 的发行时间。" Quote substring. C2: "查明 Maria's Big House of Hope 的竣工时间。" Quote substring. C3 final: "计算从 Steven Curtis Chapman 的专辑 “Speechless” 发行到 Maria's Big House of Hope 竣工之间相隔的年数。" Quote full. But final target is not "计算" maybe "查明". It's okay.
+
+Need ensure "不同事实或事件分别列出". C1 and C2 separate. C3 relation. Good.
+
+Potential issue: The final C3 quote full original includes C1 and C2, but it's final. The instruction says "不重复列出同一目标，也不重复列出已被其他需求完整包含的信息." Is C3 fully containing C1/C2? It asks number of years between release and completion; it does not explicitly ask to find release or completion separately. It includes them as operands. But C1/C2 are not fully included? They are conditions. The final target includes the relation. It's okay.
+
+Need output JSON only. No markdown. Ensure valid. Use array. IDs C1 C2 C3.
+
+Double-check English quotes direct:
+C1 quote: "release of Steven Curtis Chapman's album \"Speechless\"" exactly substring? Original: "the release of Steven Curtis Chapman's album "Speechless" and..." Yes substring without "the". It is direct excerpt. It doesn't include "the" but okay? "直接摘录原题" can be phrase. It should be contiguous. It is contiguous: release of Steven Curtis Chapman's album "Speechless". Good.
+C2 quote: "completion of Maria's Big House of Hope" contiguous. Good.
+C3 quote: full question. Good.
+
+Could C1 quote include "the"? "the release of Steven Curtis Chapman's album \"Speechless\"" also contiguous. Better include "the"? It is from original. But the need is release; "the" not important. Direct excerpt can be "release...". Both valid. To be safe, include exact phrase with article? The original: "What is the number of years between the release of Steven Curtis Chapman's album "Speechless" and the completion of Maria's Big House of Hope?" The substring "the release of Steven Curtis Chapman's album \"Speechless\"" is contiguous. Use that. C2: "the completion of Maria's Big House of Hope". Good.
+
+Need maybe final quote full includes articles. Good.
+
+Let's craft JSON:
+{
+  "needs": [
+    {"id":"C1","text":"查明 Steven Curtis Chapman 的专辑 “Speechless” 的发行时间。","quote":"the release of Steven Curtis Chapman's album \"Speechless\""},
+    {"id":"C2","text":"查明 Maria's Big House of Hope 的竣工时间。","quote":"the completion of Maria's Big House of Hope"},
+    {"id":"C3","text":"计算从 Steven Curtis Chapman 的专辑 “Speechless” 发行到 Maria's Big House of Hope 竣工之间相隔的年数。","quote":"What is the number of years between the release of Steven Curtis Chapman's album \"Speechless\" and the completion of Maria's Big House of Hope?"}
+  ]
+}
+
+Need ensure JSON valid with escaped quotes. Yes.
+
+But user requested "每项需求用一句中文描述，并附上对应的英文原文。英文引文直接摘录原题，不改写、不使用省略号拼接。" C3 quote full. Good.
+
+Need final only JSON. No analysis. final.

@@ -1,0 +1,35 @@
+We need answer user's request. Need parse original question and output JSON only with needs. User asks in Chinese: read full original problem, split into information conditions needed and final required info. Each need one sentence Chinese plus English quote. Only output JSON. Need not solve.
+
+Original English: "What is the sum of the year Sir Carol Reed, director of "The Third Man", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?"
+
+We need decompose into independent info conditions and final required info. Need preserve all valid info, constraints. Identify needs:
+- Year Sir Carol Reed, director of "The Third Man", was knighted.
+- Number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack.
+- Final: sum of these two numbers.
+
+Need maybe include that Carol Reed was director of The Third Man? It's a constraint on the person. Need retain in need. Could be C1: "查明电影《第三人》导演 Sir Carol Reed 受封骑士的年份。" quote: "the year Sir Carol Reed, director of "The Third Man", was knighted". C2: "查明通常与维也纳调弦相关联、并由 Anton Karas 为电影原声演奏的齐特琴的弦数。" quote: "the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack". C3: "计算上述年份与弦数之和。" quote: "What is the sum of the year Sir Carol Reed, director of "The Third Man", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?" But final requirement should be complete. Could quote entire original? They say English quote direct excerpt original, no ellipsis. For final can quote full sentence. But maybe avoid duplicating info already contained? It says don't repeat same goal, don't repeat info fully included by other needs. But final required info must be preserved. If C3 quote full sentence includes C1/C2, but that's okay? It says not repeat listing same goal? Need final requirement. Could make C3: "计算 Sir Carol Reed 受封年份与 Anton Karas 演奏的维也纳调弦齐特琴弦数之和。" quote: "What is the sum of the year Sir Carol Reed, director of "The Third Man", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?" That repeats but final. Maybe acceptable.
+
+Need only JSON. Ensure valid JSON. Quotes inside quote: original has double quotes around The Third Man. In JSON need escape. Could use Unicode curly? Original: director of "The Third Man". Need quote exact? It uses straight double quotes. In JSON string escape: "the year Sir Carol Reed, director of \"The Third Man\", was knighted". For C2 quote: "the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack". For C3 full: "What is the sum of the year Sir Carol Reed, director of \"The Third Man\", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?"
+
+Need think if "Sir Carol Reed" title includes knighted? It's okay. Need maybe separate fact: Carol Reed directed The Third Man? The question says "Sir Carol Reed, director of The Third Man" as appositive. Is that an information condition? It identifies the person, but not a fact to retrieve? The instruction: split into information conditions needed to answer. The fact he directed film is a constraint, not a need to verify? Could include in C1 as constraint. Good.
+
+Could there be need: "Anton Karas played zither for film's soundtrack"? It's constraint in C2. We include.
+
+Need ensure each need independent information value. C1 and C2 are facts. C3 final calculation. Good.
+
+Potential issue: "the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack" Could be interpreted: number of strings on the zither (the one Anton Karas played for soundtrack) typically associated with Viennese tuning. Need preserve. Good.
+
+Final output JSON only. No analysis. Need maybe no markdown. Ensure valid.
+
+Let's craft:
+{
+  "needs": [
+    {"id":"C1","text":"查明电影《第三人》的导演 Sir Carol Reed 受封骑士的年份。","quote":"the year Sir Carol Reed, director of \"The Third Man\", was knighted"},
+    {"id":"C2","text":"查明通常与维也纳调弦相关联、并由 Anton Karas 为该电影原声演奏的齐特琴的弦数。","quote":"the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack"},
+    {"id":"C3","text":"计算上述年份与弦数之和。","quote":"What is the sum of the year Sir Carol Reed, director of \"The Third Man\", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?"}
+  ]
+}
+
+Check "film's" apostrophe okay in JSON. Need maybe Chinese "《第三人》" translation okay? It says each need one Chinese sentence, quote English. Translation can be faithful. "The Third Man" usually 《第三人》. Good.
+
+Need ensure no extra text. final JSON.
