@@ -16,3 +16,7 @@ python ledgercredit/quick_publish.py --name m3-next --stage m3 --width 9 --syste
 - 思考由 chat_template_kwargs.enable_thinking 控制。--budget 仅限 on，同时写入模板参数和 vLLM 0.19.1 实际使用的请求顶层 thinking_token_budget。当前 MTP 2 路径不能保证硬上限，按实际 token_ids 到结束标记 248069 的长度核验，超限标记 over_budget 并排除出通过数。省略 --budget 即不设额外预算。
 - 完成后会公开推送到原仓库 review/<name> 的 experiments/<name>/，仅使用获准发布的输入。关闭代理，SSH 流式取回内存，临时裸 Git 仓库按 V4 提交创建新分支，独立回读逐个校验 SHA-256。不修改 main。若传输中断，可用相同名称加 --publish-only 仅发布已生成的包或再次验证，不推理。
 - 在已分配的计算作业步内执行测试 `PYTHONPATH=$PWD:$PWD/ledgercredit:$PWD/tests python -B -m unittest discover -s tests`。服务不会随快测退出，常驻上限受 Slurm 分配时限约束。
+
+### SMOKE-1 回执
+
+20 份原始输出均可按 V4 的 JSON 解析方式读取。new20c_12 的第 2 项缺少 id，19 份通过完整格式检查，详情见 [该题解析](PARSED/SMOKE-1/new20c_12.json)。未重试。入口试跑仅使用 needs，m2 和 m3 仅做离线单测。发布时已将 Git 远端逐文件取回验证与本地组装提交分开，重试发布不重跑推理。

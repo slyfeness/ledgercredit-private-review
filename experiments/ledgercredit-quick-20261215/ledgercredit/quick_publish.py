@@ -52,11 +52,12 @@ def repo(tmp):
 def verify(c,ref,prefix,fs):
     with tempfile.TemporaryDirectory() as t:
         g=repo(t)
-        g('fetch','-q','--no-tags','--depth=1','--filter=blob:none','origin',ref)
+        g('remote','remove','origin')
+        g('fetch','-q','--no-tags','--depth=1','--filter=blob:none',REMOTE,ref)
         check(g('rev-parse','FETCH_HEAD').decode().strip()==c,'remote branch mismatch')
         ids={n:o for o,n in (x.split('\t') for x in g('ls-tree','-r','--format=%(objectname)%x09%(path)',c+':'+prefix[:-1]).decode().splitlines())}
         check(set(ids)==set(fs),'remote file list')
-        g('fetch','-q','--no-tags','--stdin','origin',data=('\n'.join(sorted(set(ids.values())))+'\n').encode())
+        g('fetch','-q','--no-tags','--stdin',REMOTE,data=('\n'.join(sorted(set(ids.values())))+'\n').encode())
         stream=io.BytesIO(g('cat-file','--batch',data=('\n'.join(ids.values())+'\n').encode()))
         for n,b in ids.items():
             oid,typ,size=stream.readline().decode().split()
