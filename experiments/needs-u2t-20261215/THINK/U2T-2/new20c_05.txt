@@ -1,0 +1,199 @@
+We need answer user's request. User asks in Chinese: 阅读原题，列出其中每一个需要查明的信息或核实的条件。 Single info need is independently confirmable fact, relation or unknown attribute. Original题对未知对象给出的每一条独立条件都应保留，即使不核实该条件也可能找到答案。不要将多个独立条件合并为寻找同一个对象的任务。保留原题的对象、关系和限定条件，以及最终需要查明的信息，不遗漏、不重复、不改变原意。 Each need one Chinese sentence plus English original quote. Output only JSON: {"needs":[{"id":"C1","text":"...","quote":"..."}]} numbering C1.
+
+Original question: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+
+Need decompose into info needs.
+We need identify:
+- The city where the Universal Declaration of Human Rights was adopted. (fact)
+- The year in which the Universal Declaration of Human Rights was adopted (because "in the same year" refers to that year). (fact)
+- The first nuclear reactor tested in that city in that year. (object)
+- The name of that reactor. (final answer)
+Maybe also condition: "tested in the city" and "in the same year" are conditions. Need list each independent condition from original题? It says original题对未知对象给出的每一条独立条件都应保留. The unknown object is "first nuclear reactor tested in the city where UDHR was adopted, in the same year". Conditions: first nuclear reactor; tested in the city where UDHR adopted; in same year (as adoption). Need final info: name.
+Need not merge multiple independent conditions into one task. So likely:
+C1: 需要查明《世界人权宣言》在哪个城市通过。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明《世界人权宣言》通过的年份。 quote: "in the same year" maybe plus "Universal Declaration of Human Rights was adopted"? The quote should correspond to English original. For same year, quote: "in the same year". But to know same year as adoption, maybe need include adopted year. Original: "in the same year" refers to year UDHR adopted. Could quote "in the same year".
+C3: 需要查明在上述城市、上述年份测试的第一座核反应堆。 quote: "the first nuclear reactor tested in the city ... in the same year" maybe full. But if C3 includes city/year? It's relation. Need not merge independent conditions? It says don't merge multiple independent conditions into finding same object. But we need identify object with conditions. Maybe separate:
+C3: 需要查明在该城市测试的核反应堆中，哪一座是同年测试的第一座。 quote: "the first nuclear reactor tested in the city ... in the same year"
+C4: 需要查明该核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested..."
+Could also need verify "first nuclear reactor tested" condition: first, nuclear reactor, tested. But single info need can be fact/relation/unknown attribute. We should list every independent condition. Maybe:
+C1 city where UDHR adopted.
+C2 year UDHR adopted.
+C3 first nuclear reactor tested in that city in that year.
+C4 name of that reactor.
+But C3 combines city/year and first/tested. Is that okay? It's the unknown object. The instruction: "原题对未知对象给出的每一条独立条件都应保留，即使不核实该条件也可能找到答案。不要将多个独立条件合并为寻找同一个对象的任务。" This suggests if original says "first nuclear reactor tested in the city where UDHR adopted, in same year", conditions: first, nuclear reactor, tested, in city, in same year. But we can't list too granular? Single info need is independently confirmable fact, relation or unknown attribute. "first" is a relation/superlative, "nuclear reactor" category, "tested" event, city, year. But maybe they want not merge multiple independent conditions into one task. Example: if question asks "What is the capital of the country where X happened in year Y?" needs: identify country, identify capital. Not list "capital" separately? Hmm.
+
+Need output JSON only. Need ensure quotes are exact substrings? "对应英文原文" likely quote from original. Use exact phrases.
+
+Let's parse original: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+Potential info needs:
+1. Determine the name of the Universal Declaration of Human Rights? It's given, no need? It's known object, but maybe need verify adoption city/year. The question asks name of reactor. Need know city and year.
+2. City where UDHR adopted.
+3. Year of adoption (same year).
+4. First nuclear reactor tested in that city in that year.
+5. Name of that reactor.
+
+But C4 and C5 maybe redundant: C4 identifies reactor, C5 asks name. The final need is name. Could combine? "需要查明在该城市同年测试的第一座核反应堆的名称" is final. But instruction says preserve final info and conditions, not merge multiple independent conditions. If C4 is identify reactor, C5 name, maybe okay. But C4 already includes conditions.
+
+Maybe better:
+C1: 需要查明《世界人权宣言》通过的地点（城市）。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明《世界人权宣言》通过的年份。 quote: "in the same year"
+C3: 需要查明在该城市测试的核反应堆。 quote: "nuclear reactor tested in the city"
+C4: 需要查明该核反应堆是同年测试的第一座。 quote: "the first nuclear reactor tested ... in the same year"
+C5: 需要查明该核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested"
+
+But C3/C4 maybe too granular and quotes awkward. "nuclear reactor tested in the city" exact? Original has "the first nuclear reactor tested in the city". Could quote "nuclear reactor tested in the city". C4 quote "the first nuclear reactor tested ... in the same year" not contiguous. Better quote full "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year". But that repeats.
+
+Need "不遗漏、不重复". If C1 city, C2 year, C3 first reactor tested in city/year, C4 name. That's concise. But does C3 merge conditions? It is the unknown object with conditions. The instruction says don't merge multiple independent conditions into寻找同一个对象的任务. Hmm maybe they mean don't say "find the reactor that satisfies all conditions" as one need if there are independent conditions? Actually: "单个信息需求是一个能够独立确认的事实、关系或未知属性。原题对未知对象给出的每一条独立条件都应保留，即使不核实该条件也可能找到答案。不要将多个独立条件合并为寻找同一个对象的任务。" This strongly says: If original has unknown object with multiple conditions, keep each independent condition as separate need, not merge into one "find object". So we should break down conditions:
+- It is a nuclear reactor. (unknown object category)
+- It was tested. (event)
+- It was tested in the city where UDHR adopted. (location condition)
+- It was tested in the same year (as UDHR adopted). (time condition)
+- It was the first such reactor tested (superlative/order condition)
+- Need its name.
+Plus need city and year as intermediate facts? Are those independent conditions? They are needed to resolve location/time. The city where UDHR adopted is an unknown attribute (city). The year is unknown attribute.
+
+Could list:
+C1: 需要查明《世界人权宣言》在哪个城市通过。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明《世界人权宣言》在哪一年通过。 quote: "in the same year"
+C3: 需要查明该核反应堆是一座核反应堆。 quote: "nuclear reactor"
+C4: 需要查明该核反应堆被测试过。 quote: "tested"
+C5: 需要查明该核反应堆的测试地点是上述城市。 quote: "tested in the city where the Universal Declaration of Human Rights was adopted"
+C6: 需要查明该核反应堆的测试时间是上述同年。 quote: "in the same year"
+C7: 需要查明该核反应堆是上述城市同年测试的第一座。 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C8: 需要查明该核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested"
+
+But C3/C4 maybe too trivial? "nuclear reactor" is given as object type, not really info to查明? But it's a condition to verify candidate. The instruction says every independent condition should be preserved. "nuclear reactor" is a condition. "tested" is condition. "first" condition. "in city" condition. "in same year" condition.
+
+However "single info need is independently confirmable fact, relation or unknown attribute." "需要查明该核反应堆是一座核反应堆" is not a fact to confirm? It is a category constraint. Could phrase: "需要确认所寻找的对象属于核反应堆。" quote "nuclear reactor". That is independent.
+
+Need avoid duplicates: C1 and C5 both city. C1 is city where UDHR adopted; C5 is reactor tested in that city. They are different relations. C2 and C6 year. C2 adoption year; C6 reactor tested same year. Good.
+
+But maybe too many. Let's infer expected from similar tasks. They ask to list information needs for a question. Usually for multi-hop QA, decompose into subquestions:
+- Where was the Universal Declaration of Human Rights adopted?
+- When was it adopted?
+- What was the first nuclear reactor tested in that city in that year?
+- What was its name?
+But instruction about not merging independent conditions might be from benchmark requiring atomic conditions. They want each condition from original unknown object preserved. The example? We don't have. Need produce robust JSON.
+
+Let's think of original: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+Unknown object: "the first nuclear reactor tested in the city where UDHR adopted, in same year". Conditions:
+- name (target attribute)
+- first
+- nuclear reactor
+- tested
+- in the city where UDHR adopted
+- in same year
+Also the nested unknowns: city where UDHR adopted; year of adoption (same year). So atomic needs:
+C1: UDHR adoption city.
+C2: UDHR adoption year.
+C3: candidate is a nuclear reactor.
+C4: candidate was tested.
+C5: candidate's test location is C1 city.
+C6: candidate's test time is C2 year.
+C7: candidate is the first such tested reactor (in that city/year? first nuclear reactor tested in that city in same year). This is a relation/order.
+C8: candidate's name.
+
+Could C7 be "需要查明该核反应堆是同年在该城市测试的第一座核反应堆。" quote full. It includes first, tested, city, year. But that's merging. But "first" is independent condition; to confirm first, need compare with others. It inherently references city/year/tested/nuclear reactor. But as a condition, it's one relation: it was the first. Could quote "the first".
+
+Maybe list:
+C1: 需要查明《世界人权宣言》通过的城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要查明《世界人权宣言》通过的年份。 quote: "in the same year"
+C3: 需要确认目标对象是核反应堆。 quote: "nuclear reactor"
+C4: 需要确认目标对象经过测试。 quote: "tested"
+C5: 需要确认目标对象的测试城市是《世界人权宣言》通过的城市。 quote: "tested in the city where the Universal Declaration of Human Rights was adopted"
+C6: 需要确认目标对象的测试年份是《世界人权宣言》通过的同年。 quote: "in the same year"
+C7: 需要确认目标对象是第一座符合条件的核反应堆。 quote: "the first nuclear reactor tested"
+C8: 需要查明目标核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested"
+
+But C7 quote "the first nuclear reactor tested" not include city/year; okay. "first" condition.
+
+Need ensure JSON valid. Quotes contain apostrophes? No. Need maybe use exact original phrases. For C2 quote "in the same year" is exact but doesn't mention UDHR adopted. Could be ambiguous but original context. Maybe quote "Universal Declaration of Human Rights was adopted, in the same year" to support year. But C1 quote already includes adopted. C2: "in the same year" enough? It says same year as adopted. Could quote "was adopted, in the same year". Exact substring: "was adopted, in the same year". Original: "... was adopted, in the same year?" Yes. Use that. C1 quote: "the city where the Universal Declaration of Human Rights was adopted". Good.
+
+C3 quote "nuclear reactor" exact. C4 "tested" exact. C5 quote "tested in the city where the Universal Declaration of Human Rights was adopted" exact? Original: "tested in the city where the Universal Declaration of Human Rights was adopted" yes. C6 quote "in the same year" exact. C7 quote "the first nuclear reactor tested" exact? Original: "the first nuclear reactor tested" yes. C8 quote "What was the name of the first nuclear reactor tested" exact? Original starts with that. Good.
+
+But C5 and C7 overlap. C5 location condition, C7 first condition. C7 includes tested but not location/year. Fine.
+
+Could C3 and C4 be considered not "需要查明" because they are given? But instruction says conditions should be preserved. Maybe phrase as "需要确认".
+
+Need only output JSON. No markdown. Ensure Chinese text one sentence each.
+
+Alternative less granular:
+C1 city, C2 year, C3 first reactor tested in city/year, C4 name. This may be expected. But instruction explicitly: "不要将多个独立条件合并为寻找同一个对象的任务。" If I output C3 as "first nuclear reactor tested in city/year" that's merging multiple conditions. So granular is safer.
+
+Let's ensure no duplicate: C1 city of UDHR; C5 reactor tested in that city. C2 year of UDHR; C6 reactor tested same year. C3 nuclear reactor; C4 tested; C7 first; C8 name. Good.
+
+Could need "the Universal Declaration of Human Rights was adopted" as event? C1 and C2 cover. Do we need verify UDHR adoption happened? Not necessary. But maybe condition: UDHR adopted in city/year. C1/C2.
+
+Maybe C7 "第一座" should be "需要确认目标对象是在该城市该年测试的第一座核反应堆。" But that merges. However "first" cannot be independent from scope? The original condition is "first nuclear reactor tested in the city ... in same year". The scope is city/year. If we separate C7 as just first, it's vague. But info need can be relation: target is the first nuclear reactor tested (in that city/year). It necessarily references scope. Is that merging? The instruction says don't merge multiple independent conditions into finding same object. But a superlative condition includes scope. Maybe okay.
+
+Let's consider atomicity: A single info need is independently confirmable fact, relation, or unknown attribute. "Target is first" is not confirmable without scope. But we can state scope using previously identified needs; that's not merging? It references C1/C2. It's a relation.
+
+Maybe list as:
+C1: 需要查明《世界人权宣言》通过的城市。
+C2: 需要查明《世界人权宣言》通过的年份。
+C3: 需要确认目标对象是核反应堆。
+C4: 需要确认目标对象被测试。
+C5: 需要确认目标对象在上述城市被测试。
+C6: 需要确认目标对象在上述年份被测试。
+C7: 需要确认目标对象是上述城市上述年份测试的第一座核反应堆。
+C8: 需要查明目标对象的名称。
+
+This is clear. Quotes:
+C1 "the city where the Universal Declaration of Human Rights was adopted"
+C2 "in the same year" or "was adopted, in the same year". Use "was adopted, in the same year".
+C3 "nuclear reactor"
+C4 "tested"
+C5 "tested in the city where the Universal Declaration of Human Rights was adopted"
+C6 "in the same year"
+C7 "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C8 "What was the name of the first nuclear reactor tested"
+
+C7 quote full includes all, maybe duplicates but okay. It corresponds to first condition. C8 quote includes first etc but target name.
+
+Need maybe C2 quote "Universal Declaration of Human Rights was adopted, in the same year" exact? Original: "the Universal Declaration of Human Rights was adopted, in the same year". Use that. It includes adopted. Good.
+
+Check JSON escaping: quotes inside? Use double quotes for JSON, inner no double. Fine.
+
+Potential issue: user requested "仅输出 JSON". final must be JSON only.
+
+Let's ensure numbering continuous C1-C8.
+
+Could there be need to identify "the city where UDHR adopted" and "same year" as one? No separate.
+
+Let's think if "first nuclear reactor tested" historically: first nuclear reactor tested in Paris in 1948? Maybe answer not needed. But info needs only.
+
+Maybe the question is trick: UDHR adopted in Paris 1948. First nuclear reactor tested in Paris in 1948? There was "APR-1" (first French nuclear reactor) tested in Paris? Actually first reactor in France was APR-1, tested in 1948 at Saclay? City? Paris? The question asks name. But not needed.
+
+Need ensure "in the same year" could refer to same year as adoption, yes.
+
+Could "tested in the city where ... adopted, in the same year" mean reactor tested in that city in the same year as the city's adoption? yes.
+
+Now final JSON.
+
+Double-check Chinese sentences one sentence:
+C1 "需要查明《世界人权宣言》通过的城市。"
+C2 "需要查明《世界人权宣言》通过的年份。"
+C3 "需要确认目标对象是核反应堆。"
+C4 "需要确认目标对象被测试过。"
+C5 "需要确认目标对象在《世界人权宣言》通过的城市被测试。"
+C6 "需要确认目标对象在《世界人权宣言》通过的同年被测试。"
+C7 "需要确认目标对象是在该城市该年测试的第一座核反应堆。"
+C8 "需要查明该核反应堆的名称。"
+
+Quotes exact:
+C1 "the city where the Universal Declaration of Human Rights was adopted"
+C2 "was adopted, in the same year" (original has "was adopted, in the same year?" yes)
+C3 "nuclear reactor"
+C4 "tested"
+C5 "tested in the city where the Universal Declaration of Human Rights was adopted"
+C6 "in the same year"
+C7 "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C8 "What was the name of the first nuclear reactor tested"
+
+Is C2 quote enough? It says "was adopted, in the same year". Good.
+
+Could C5 quote includes C1, but okay. C7 quote full. C8 quote includes first etc. No problem.
+
+Need maybe not use "目标对象" too abstract? It's fine.
+
+Let's final.

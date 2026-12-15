@@ -1,0 +1,221 @@
+We need answer user's request. User asks in Chinese: Read original question, list every piece of information or condition to verify. Single info need is independently confirmable fact, relation, unknown attribute. For each independent condition given about unknown object in original question, preserve even if not verifying might find answer. Don't merge multiple independent conditions into same object task. Preserve object, relations, constraints, final info needed, no omission/duplication/alteration. Each need one Chinese sentence plus corresponding English original. Output JSON only: {"needs":[{"id":"C1","text":"...","quote":"..."}]} IDs C1...
+
+Original English question: "What ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa', whose family was also known for their significant contributions to the Papal States' administration?"
+
+We need decompose.
+
+Unknown object? The question asks: What ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron of Bernini's Ecstasy of Saint Teresa, whose family was also known for significant contributions to Papal States' administration?
+
+We need list every info need or condition to verify.
+
+Need preserve:
+- The artwork is Gian Lorenzo Bernini's 'Ecstasy of Santa Teresa'.
+- There was a Venetian patron of that artwork.
+- That patron's family was known for significant contributions to Papal States' administration.
+- The patron held an ecclesiastical office distinct from cardinalate.
+- Need identify that ecclesiastical office.
+
+But instructions: "原题对未知对象给出的每一条独立条件都应保留，即使不核实该条件也可能找到答案。不要将多个独立条件合并为寻找同一个对象的任务。" Need not merge multiple independent conditions. Need each independent condition as a need.
+
+What are independent conditions?
+1. Identify the Venetian patron of Bernini's Ecstasy of Saint Teresa. (object)
+2. Verify that patron's family was known for significant contributions to Papal States' administration. (condition about patron)
+3. Verify that the patron held an ecclesiastical office distinct from cardinalate. (condition)
+4. Determine the specific ecclesiastical office held by that patron. (final info)
+
+But also "distinct from the cardinalate" is a constraint on office, maybe independent condition: the office is not cardinalate. But final info asks what office distinct from cardinalate. We can list: the office held was distinct from cardinalate. But maybe that's part of final unknown attribute. Need preserve.
+
+Also "Venetian patron" includes two attributes: patron of the work; Venetian. Could separate? Single info need is independently confirmable fact, relation or unknown attribute. Original gives "the Venetian patron of..." That is object with attributes. We may need identify patron and verify Venetian origin. But the question says "Venetian patron" as given condition; we should preserve. Could be: "The patron of the work was Venetian." and "The patron was associated with Bernini's Ecstasy of Saint Teresa." But if we identify patron, the relation to work is central.
+
+Need output JSON only. Need quotes corresponding English original. For each need, quote should be corresponding English original. Could quote substring.
+
+Need decide granularity. User says "原题对未知对象给出的每一条独立条件都应保留，即使不核实该条件也可能找到答案。不要将多个独立条件合并为寻找同一个对象的任务。" This suggests if original says "Venetian patron ... whose family ... contributions ... held office distinct from cardinalate", each condition should be separate, not just "find the patron". Need list:
+C1: The artwork in question is Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'. quote: "Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"
+C2: There was a patron of that artwork. quote: "patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"
+C3: That patron was Venetian. quote: "Venetian patron"
+C4: That patron's family was known for significant contributions to the Papal States' administration. quote: "whose family was also known for their significant contributions to the Papal States' administration"
+C5: That patron held an ecclesiastical office. quote: "ecclesiastical office ... was held by the Venetian patron"
+C6: That ecclesiastical office was distinct from the cardinalate. quote: "distinct from the cardinalate"
+C7: Need determine the specific ecclesiastical office. quote: "What ecclesiastical office ... was held by the Venetian patron"
+
+But maybe C1 is not a condition to verify? It's given. But "列出其中每一个需要查明的信息或核实的条件" includes conditions to verify. The artwork is known, but maybe need verify. It is an independent condition. Could include.
+
+Need avoid duplication. If C2 says patron of work, C3 says Venetian. Good.
+
+Potential issue: "whose family" refers to patron's family. Need preserve. Could say "该赞助人的家族以...著称".
+
+Need quote exact English. For C5 quote: "ecclesiastical office ... was held by the Venetian patron" but original doesn't have ellipsis. We can quote "ecclesiastical office ... was held"? Better quote contiguous substring: "ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron". But that includes distinct condition, duplicate. Could quote "ecclesiastical office ... was held by" not exact. Need corresponding English original, likely substring. We can use "ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron" for C5? But then C6 duplicate quote? Could use same? They said no duplicate needs, but quotes can overlap? Better each need has quote corresponding. Could C5 quote "was held by the Venetian patron" and text "该赞助人曾担任某个教会职务。" C6 quote "distinct from the cardinalate". C7 quote "What ecclesiastical office ... was held"? Hmm.
+
+Maybe final answer needs identify office, so C7: "需要查明该赞助人所担任的具体教会职务是什么。" quote: "What ecclesiastical office ... was held by the Venetian patron" but original full? Could quote full question? But each need one quote. Could quote "What ecclesiastical office" maybe.
+
+Need only JSON. Ensure valid JSON, no markdown.
+
+Let's think if there are hidden entities: The Venetian patron of Ecstasy of Saint Teresa is Cardinal Scipione Borghese? Wait, Ecstasy of Saint Teresa commissioned by Cardinal Scipione Borghese? He was a cardinal, not distinct from cardinalate? But question says distinct from cardinalate. Maybe patron was Cardinal Scipione Borghese, family Borghese known contributions to Papal States? But office distinct from cardinalate? Scipione held office? He was Bishop of Albano? Or maybe "Venetian patron" is not Borghese? Let's inspect: Bernini's Ecstasy of Saint Teresa in Cornaro Chapel, Santa Maria della Vittoria, commissioned by Cardinal Scipione Borghese? The Cornaro family? Venetian patron? The chapel funded by Cardinal Scipione Borghese? Actually the Cornaro Chapel was commissioned by Cardinal Scipione Borghese, but named after Cornaro family? The patron might be Cardinal Scipione Borghese, a Roman pope's nephew, not Venetian. The question says "Venetian patron ... whose family was also known for significant contributions to Papal States' administration". Could be "Cardinal Francesco Barberini"? No Venetian? Let's not solve, just list needs.
+
+But maybe the unknown object is "ecclesiastical office". Conditions: held by Venetian patron of Bernini's Ecstasy; family known contributions; distinct from cardinalate. We need list.
+
+Need ensure not merge "Venetian patron" and "family contributions" into one. Good.
+
+Could there be condition "distinct from cardinalate" meaning not cardinal, but if patron was cardinal, then the office distinct from cardinalate could be e.g. bishop, archbishop, patriarch, dean, etc. Need preserve.
+
+Need maybe include "the patron was a patron of the specific work, not merely associated." Good.
+
+Let's craft JSON:
+{
+ "needs": [
+  {"id":"C1","text":"需要确认所讨论的艺术作品是詹·洛伦佐·贝尼尼的《圣特蕾莎的狂喜》。","quote":"Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"},
+  {"id":"C2","text":"需要确认该作品有一位赞助人。","quote":"patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"},
+  {"id":"C3","text":"需要确认该赞助人是威尼斯人。","quote":"Venetian patron"},
+  {"id":"C4","text":"需要确认该赞助人的家族以对教国行政管理的重大贡献而著称。","quote":"whose family was also known for their significant contributions to the Papal States' administration"},
+  {"id":"C5","text":"需要确认该赞助人曾担任教会职务。","quote":"ecclesiastical office ... was held by the Venetian patron"}? quote not exact due ellipsis. Better "ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron" but includes C6. Could quote "was held by the Venetian patron". That's exact substring. Text: "需要确认该赞助人曾担任某个职务。" But "ecclesiastical office" not in quote. Maybe quote "ecclesiastical office" and text "需要确认该赞助人担任的是教会职务。" But held relation missing. Could quote "was held by". Hmm.
+
+Need corresponding English original. It can be phrase. For C5: text "需要确认该赞助人曾担任一个教会职务。" quote "ecclesiastical office ... was held by the Venetian patron" not exact. Better use full clause: "ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron". It includes distinct, but okay? If C6 separate, duplicate quote maybe not ideal. Could C6 quote "distinct from the cardinalate". C5 quote "was held by the Venetian patron" and text "需要确认该赞助人曾担任该职务。" But doesn't mention ecclesiastical office. Could text: "需要确认该赞助人曾担任一个（教会）职务。" quote "was held by the Venetian patron". It's okay? Corresponding original is not full but relation.
+
+Maybe C5: "需要确认该赞助人曾担任的职务属于教会职务。" quote "ecclesiastical office". C6: "需要确认该教会职务不同于枢机主教职位。" quote "distinct from the cardinalate". C7: "需要查明该赞助人所担任的具体教会职务名称。" quote "What ecclesiastical office". This is clean.
+
+But C5 text: "需要确认该赞助人曾担任教会职务。" quote "ecclesiastical office ... was held"? If quote just "ecclesiastical office" doesn't show held. But question asks what office was held. The held relation is in C7 maybe. Need preserve "was held by". Could C7: "需要查明由该威尼斯赞助人所担任的具体教会职务。" quote "What ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron". This full quote covers held. But then C5/C6 duplicate. Hmm.
+
+Maybe fewer needs:
+C1: The work is Bernini's Ecstasy.
+C2: The patron of that work was Venetian.
+C3: The patron's family known for contributions to Papal States administration.
+C4: The patron held an ecclesiastical office distinct from cardinalate.
+C5: Need identify the specific ecclesiastical office.
+
+But instruction: don't merge multiple independent conditions. C4 merges held office and distinct. Could split:
+C4: The patron held an ecclesiastical office.
+C5: The office was distinct from cardinalate.
+C6: Need identify office.
+
+C2 merges patron and Venetian? Could split patron relation and Venetian. But "Venetian patron" is one noun phrase; maybe independent attributes. To be safe, split.
+
+Need quotes exact substrings. Let's list with exact substrings:
+Original: What ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa', whose family was also known for their significant contributions to the Papal States' administration?
+
+Substrings:
+- "Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"
+- "patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"
+- "Venetian"
+- "whose family was also known for their significant contributions to the Papal States' administration"
+- "ecclesiastical office"
+- "distinct from the cardinalate"
+- "was held by the Venetian patron"
+- "What ecclesiastical office"
+
+Could use:
+C1 text: 需要确认题目所指作品是詹·洛伦佐·贝尼尼的《圣特蕾莎的狂喜》。 quote: "Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"
+C2 text: 需要确认该作品存在一位赞助人。 quote: "patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"
+C3 text: 需要确认该赞助人具有威尼斯身份。 quote: "Venetian patron" (or "Venetian")
+C4 text: 需要确认该赞助人的家族以对教国行政管理的重大贡献著称。 quote: "whose family was also known for their significant contributions to the Papal States' administration"
+C5 text: 需要确认该赞助人曾担任教会职务。 quote: "ecclesiastical office ... was held by the Venetian patron" not exact. Use "was held by the Venetian patron" plus text? Maybe quote "ecclesiastical office" not held. Could combine C5 and C7? But final need is identify office, which includes held. Maybe C5: "需要确认该赞助人曾担任某个职务。" quote "was held by the Venetian patron". C6: "需要确认该职务是教会职务。" quote "ecclesiastical office". C7: "需要确认该教会职务不同于枢机主教职位。" quote "distinct from the cardinalate". C8: "需要查明该具体教会职务的名称。" quote "What ecclesiastical office". This is very granular, no merging. But is "the patron held an office" and "the office is ecclesiastical" separate? Yes.
+
+But maybe too granular? User says single info need is independently confirmable fact, relation or unknown attribute. This is okay.
+
+Need avoid "不重复". C5 "was held by the Venetian patron" and C8 "What ecclesiastical office ... was held" overlap. But C8 is final unknown, C5 is condition. Could be considered duplicate? The final need to identify office inherently includes held. But they ask preserve final info. Could have C8: "需要查明该赞助人所担任的具体教会职务是什么。" quote "What ecclesiastical office". That doesn't duplicate held? It does. But final info is separate from verifying condition? Hmm.
+
+Maybe better:
+C1: Confirm work.
+C2: Confirm patron relation.
+C3: Confirm Venetian.
+C4: Confirm family contributions.
+C5: Confirm the patron held an ecclesiastical office distinct from cardinalate. (But merges held and distinct? Could be one condition? The original phrase "ecclesiastical office, distinct from the cardinalate, was held" is a single unknown attribute? But instruction says each independent condition. "distinct" is independent.)
+C6: Need identify office.
+
+I think final answer should be around 6-7 needs. Need satisfy likely evaluation? They may expect list of conditions:
+- The patron of Bernini's Ecstasy of Saint Teresa was Venetian.
+- The patron's family made significant contributions to Papal States administration.
+- The patron held an ecclesiastical office other than cardinalate.
+- Identify that office.
+Maybe also artwork. But "原题对未知对象给出的每一条独立条件都应保留" unknown object is office? Conditions about patron: Venetian, patron of work, family contributions, held office, distinct. Need include all.
+
+Let's consider if "Venetian patron of ... whose family..." could refer to a person who is both Venetian and patron. The unknown object is office. The conditions on the holder: (a) Venetian, (b) patron of work, (c) family known contributions, (d) held office distinct from cardinalate. The final: office name.
+
+Could output:
+C1: 需要确认该作品是贝尼尼的《圣特蕾莎的狂喜》。 quote: "Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"
+C2: 需要确认该作品有一位赞助人。 quote: "patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"
+C3: 需要确认该赞助人是威尼斯人。 quote: "Venetian patron"
+C4: 需要确认该赞助人的家族以对教国行政管理的重大贡献著称。 quote: "whose family was also known for their significant contributions to the Papal States' administration"
+C5: 需要确认该赞助人曾担任教会职务。 quote: "ecclesiastical office ... was held by the Venetian patron" (not exact). Use "was held by the Venetian patron" maybe.
+C6: 需要确认该教会职务不同于枢机主教职位。 quote: "distinct from the cardinalate"
+C7: 需要查明该赞助人所担任的具体教会职务。 quote: "What ecclesiastical office"
+
+But C5 quote not include ecclesiastical. Could C5 text: "需要确认该赞助人曾担任某个职务。" quote: "was held by the Venetian patron". C6? Need "church office" separate. Maybe C5: "需要确认该赞助人担任的职务是教会职务。" quote: "ecclesiastical office". C6: "需要确认该赞助人确实曾担任该职务。" quote: "was held by the Venetian patron". This is awkward.
+
+Maybe use full clause for C5 and C6 can quote part. Duplicates in quotes okay? They said no duplicate needs, not no duplicate quotes. But to be safe, C5 quote: "ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron" and C6 quote "distinct from the cardinalate". That duplicates. But C5 is "held an ecclesiastical office" and C6 "distinct". Could be okay.
+
+Alternative: C5: "需要确认该赞助人曾担任一个不同于枢机主教职位的教会职务。" This merges distinct. But instruction says don't merge independent conditions. So split.
+
+Could C5 quote "was held by" and C6 quote "ecclesiastical office"? Let's design non-overlapping quotes:
+C1 quote "Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"
+C2 quote "patron of"
+C3 quote "Venetian"
+C4 quote "whose family was also known for their significant contributions to the Papal States' administration"
+C5 quote "was held by"
+C6 quote "ecclesiastical office"
+C7 quote "distinct from the cardinalate"
+C8 quote "What"
+But quotes too short? Corresponding original okay.
+
+Need text for C5: "需要确认该职务是由该赞助人担任的。" quote "was held by". C6: "需要确认该职务属于教会职务。" quote "ecclesiastical office". C7: "需要确认该教会职务不同于枢机主教职位。" quote "distinct from the cardinalate". C8: "需要查明该具体职务的名称。" quote "What ecclesiastical office". This is precise, no merging. But C2 "patron of" text: "需要确认该赞助人与该作品之间存在赞助关系。" quote "patron of". Good.
+
+But is "the Venetian patron" a single object? C2 and C3 separate. Good.
+
+Potential problem: "whose family" antecedent is patron. C4 text should specify patron's family. quote includes "whose family". Good.
+
+Need final JSON only. Ensure Chinese punctuation okay. JSON strings with apostrophe? English quote contains apostrophe? Original has 'Ecstasy...' single quotes. In JSON, double quotes outer, single quotes inside okay. Also Papal States' administration has apostrophe, okay. Need escape? No.
+
+Let's decide final list. I'd prefer 8 needs:
+C1 work
+C2 patron relation
+C3 Venetian
+C4 family contributions
+C5 held by patron
+C6 ecclesiastical office
+C7 distinct from cardinalate
+C8 identify office
+
+But C5 and C6 maybe order: The question says "What ecclesiastical office ... was held by..." So C5 could be "需要确认该赞助人曾担任某一职务。" quote "was held by". C6 "需要确认该职务是教会职务。" quote "ecclesiastical office". C7 distinct. C8 final.
+
+Could C1 be unnecessary? It's given but need verify? The task says list every need to verify condition. The artwork is a condition identifying patron. Include.
+
+Could C2 "patron of" and C3 "Venetian" be too fragmented? But instructions favor not merging. Good.
+
+Need ensure "单个信息需求是一个能够独立确认的事实、关系或未知属性。" C5 "was held by" is relation, independently confirmable? Yes: did the patron hold an office? But without specifying office, maybe not. But it's a condition. C6 attribute. Good.
+
+Could C8 "What ecclesiastical office" quote only "What ecclesiastical office" but final need is identify office. Good.
+
+Let's produce JSON only.
+
+Double-check no markdown. Valid JSON:
+{
+  "needs": [
+    {"id":"C1","text":"需要确认题目所指的作品是詹·洛伦佐·贝尼尼的《圣特蕾莎的狂喜》。","quote":"Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"},
+    {"id":"C2","text":"需要确认该作品有一位赞助人。","quote":"patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"},
+    {"id":"C3","text":"需要确认该赞助人是威尼斯人。","quote":"Venetian patron"},
+    {"id":"C4","text":"需要确认该赞助人的家族以对教国行政管理的重大贡献而著称。","quote":"whose family was also known for their significant contributions to the Papal States' administration"},
+    {"id":"C5","text":"需要确认该赞助人曾担任某一职务。","quote":"was held by the Venetian patron"},
+    {"id":"C6","text":"需要确认该职务属于教会职务。","quote":"ecclesiastical office"},
+    {"id":"C7","text":"需要确认该教会职务不同于枢机主教职位。","quote":"distinct from the cardinalate"},
+    {"id":"C8","text":"需要查明该赞助人所担任的具体教会职务名称。","quote":"What ecclesiastical office"}
+  ]
+}
+
+Is C5 quote "was held by the Venetian patron" includes Venetian patron, duplicate C3? But okay. Maybe quote "was held by" to avoid duplicate. But corresponding original phrase maybe too short. Use "was held by". Text: "需要确认该职务是由该赞助人担任的。" quote "was held by". Better.
+
+C2 quote "patron of" maybe too short. Use "patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'". Good.
+
+C3 quote "Venetian" or "Venetian patron". Use "Venetian". Text: "需要确认该赞助人具有威尼斯身份。" quote "Venetian".
+
+C5 quote "was held by". Text: "需要确认该职务是由该赞助人担任的。" Good.
+
+C6 quote "ecclesiastical office". Text: "需要确认该职务属于教会职务。" Good.
+
+C8 quote "What ecclesiastical office". Text: "需要查明该具体教会职务的名称。" Good.
+
+But C6 and C8 both quote ecclesiastical office. No duplicate need? C6 condition, C8 final. okay.
+
+Could C5 "was held by" and C8 "What ecclesiastical office" not enough to indicate held? C8 text says held. Good.
+
+Need maybe C2 "需要确认该作品存在一位赞助人" but original says "the Venetian patron" presupposes. Good.
+
+Let's final. Ensure only JSON. final.
