@@ -1,0 +1,21 @@
+--- a/verl/workers/fsdp_workers.py
++++ b/verl/workers/fsdp_workers.py
+@@ -396,7 +396,11 @@
+-            apply_monkey_patch(
+-                model=actor_module,
+-                use_remove_padding=use_remove_padding,
+-                ulysses_sp_size=self.ulysses_sequence_parallel_size,
+-                use_fused_kernels=use_fused_kernels,
+-                fused_kernels_backend=fused_kernels_backend,
+-            )
++            if actor_model_config.model_type == "qwen3_5":
++                if use_remove_padding or use_fused_kernels or self.ulysses_sequence_parallel_size != 1:
++                    raise ValueError("Qwen3.5 requires separate padded sequences, native forward and SP=1")
++            else:
++                apply_monkey_patch(
++                    model=actor_module,
++                    use_remove_padding=use_remove_padding,
++                    ulysses_sp_size=self.ulysses_sequence_parallel_size,
++                    use_fused_kernels=use_fused_kernels,
++                    fused_kernels_backend=fused_kernels_backend,
++                )
