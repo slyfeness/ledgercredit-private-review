@@ -1,0 +1,28 @@
+--- a/ledgercredit/live.py
++++ b/ledgercredit/live.py
+@@ -119,11 +119,12 @@
+         user=(root/'RENDERED'/(k+'.md')).read_bytes().decode() if j else m.load_traj(root/'inputs',k)['question']
+         # Preserve the entire supplied system message, including the closing LF.
+         messages=[dict(role='system',content=sp),dict(role='user',content=user)]
+-        n=tokenize(relay,0,messages,True)
++        thinking=j or cfg.get('needs_thinking',True)
++        n=tokenize(relay,0,messages,thinking)
+         if n>=cfg['context']:
+             save(costs/'CONTEXT.json',dict(group=g,key=k,prompt_tokens=n))
+             raise ValueError('context exhausted before generation')
+-        q=Job(dict(messages=messages,salt=salts[g],think=True),n).payload(n)
++        q=Job(dict(messages=messages,salt=salts[g],think=thinking),n).payload(n)
+         assert 'seed' not in q and 'thinking_token_budget' not in q
+         p=root/'REQUESTS'/g/(k+'.json')
+         if p.exists():assert read(p)==q
+@@ -157,7 +158,9 @@
+             msg=ch['message'];body=msg.get('content') or ''
+             marker=ids.count(248069)!=1 or bool(re.search(r'</?think>',body))
+             long=ch['finish_reason']=='length' or len(ids)>=q['max_tokens']
+-            again=attempt==1 and (not body.strip() or marker) and not long
++            if not q['chat_template_kwargs']['enable_thinking']:
++                marker=248069 in ids or bool(msg.get('reasoning') or msg.get('reasoning_content') or re.search(r'</?think>',body))
++            again=(g in cfg['judge'] or cfg.get('needs_retry',True)) and attempt==1 and (not body.strip() or marker) and not long
+             save(retry if again else dest,dict(request=q,raw_response=o,replica=rep,start=t,end=end,elapsed=end-t,attempt=attempt,marker=marker,long=long,empty=not body.strip()))
+             print('returned',g,k,attempt,round(end-t,1),len(ids),ch['finish_reason'],flush=True)
+         rec=read(dest)
