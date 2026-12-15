@@ -1,61 +1,48 @@
-# 五个对比方法的配置与入口
+# 四种方法的共用接口
 
-本包只准备接口。先转换一次 JSONL，再按方法生成入口并检查返回的 JSON。所有生成的训练脚本都保留首行退出保护，命令不会启动训练器、检索或 Judge。
+只生成强化学习配置、补丁和合成输入。入口位于 [CODE/rl_only.py](CODE/rl_only.py)。生成脚本开头保留 CPU_INTEGRATION_ONLY 保护，执行会以 64 退出。本次未启动训练器。
 
-## 以后换模型和数据
+## 配置
 
-复制 [CONFIG.example.json](CONFIG.example.json) 为自己的配置。相对文件名以配置所在目录为基准。选择新的可写工作目录，避免覆盖先前的转换结果。原生模型路径和工作目录需为不含空格及 shell 特殊字符的绝对路径。
+复制 [CONFIG.example.json](CONFIG.example.json) 后统一设置以下字段。四种方法使用同一份配置。更换配置时换用空的工作目录。
 
-| 配置项 | 填什么 | 使用位置 |
-| --- | --- | --- |
-| model.path | 本地模型目录。示例路径仅占位 | 五个入口共用的策略路径 |
-| model.chat_template | null 沿用模型自带模板，或指定 UTF-8 Jinja 文件 | [模型视图](CODE/interface.py)保留原权重链接，在工作目录写独立的 chat_template.jinja 和 tokenizer_config.json，不改原文件 |
-| data.input | 每行一题的 JSONL 文件 | [统一转换器](CODE/prepare_train.py) |
-| data.reward_route | 上游已有的问答评分分派名，如 nq。不能随意填未注册的名称 | CW 系列添加 searchR1_ 前缀，另两库使用原值。示例中的 nq 只选择分派路径，未加载该数据集 |
-| retrieval.url | 不带凭据的 HTTP(S) 服务地址，默认 http://127.0.0.1:8000/retrieve | CW 系列工具 YAML、GiGPO 的 env.search.search_url、DeepRAG 的 retriever.url |
-| retrieval.top_k | 正整数，默认 3 | 对应工具的 topk、GiGPO 的 env.search.topk、DeepRAG 的 retriever.topk 与服务参数 |
-| retrieval.corpus_dir | 默认 B/data/searchr1_wiki18_e5，B 由环境变量 b 替换。也可用其他绝对目录 | 检索服务参数清单中的 e5_Flat.index、wiki-18.jsonl、e5-base-v2 三个子路径 |
-| eg.claims_file | 默认 null，保留给以后批准的清单提供方 | EG 入口记录路径，仅定义单条 `{"id":"…","claims":[…]}` 契约。本轮不打开、生成或推断清单 |
+|字段|约定|
+|---|---|
+|model.path|唯一的初始策略绝对路径。示例 /placeholder/policy 仅占位。拒绝单方法模型覆盖、独立 SFT 配置及恢复选项。|
+|model.chat_template|null 沿用模型模板。指定 UTF-8 Jinja 文件时创建隔离视图，四者使用同一视图，不修改原模型。|
+|data.input|JSONL 文件。每行仅有唯一非空字符串 id、非空字符串 question 和非空字符串数组 answers。相对路径按配置所在目录解析。|
+|data.reward_route|上游奖励分发名称。示例 nq 只用于路由。支持的名称见 [load](CODE/interface.py)。|
+|retrieval.url、retrieval.top_k|无认证信息的检索地址和正整数。示例为 http://127.0.0.1:8000/retrieve 和 3。|
+|retrieval.corpus_dir|默认 B/data/searchr1_wiki18_e5。B/ 取环境变量 b 对应的存储根。仅准备参数，不读语料、不请求服务。|
+|eg.claims_file|可选证据清单路径，每行格式为 `{"id":"…","claims":[…]}`。只保留接口，本轮为 null。|
 
-聊天模板作用于模型分词器，各方法的任务提示和原生文本标记仍由各仓库定义。自定义模板先做 Jinja 语法检查，使用独立目录，遇到不一致的旧视图会拒绝覆盖。检索地址负责客户端路由，语料目录只用于预备服务端参数，客户端不会自动在给定地址部署服务。上游默认路由为 /retrieve，其他地址须已有兼容端点。这里只验证参数和离线传输格式。
+固定代码来源为 [CW-GRPO](https://github.com/zsxmwjz/CW-GRPO/tree/7c149aefbec844f5a374f6d0b3a0e09ac6b92994) 和 [verl-agent](https://github.com/langfengQ/verl-agent/tree/20bd331bdbc9026a5668e11362178e10ab7400c8)。前者承载 GRPO、CW-GRPO、EG-GRPO，后者承载 GiGPO。所有脚本都设置 `trainer.resume_mode=disable`，避免初始策略被旧的自动续训覆盖。脚本名保留上游写法，实际模型来自配置。CPU 校验覆盖路径和模板传递，未比对实际权重。
 
-## 统一输入和产物
+## CPU 入口
 
-```json
-{"id":"toy-2","question":"How many moons orbit Sample Planet L?","answers":["two","2"]}
-```
-
-id 为不重复的非空字符串，question 为非空字符串，answers 为非空字符串数组。拒绝缺项、额外字段、空答案和重复 ID。全部答案按输入顺序传给 reward_model.ground_truth.target，原 ID 进入 metadata.id。转换后的训练表留在工作目录的 private 下，上传包仅附 [5 条合成题](FIXTURES/questions.jsonl) 与[回读记录](CHECKS/conversion.json)。
-
-| 方法 | 训练表相对路径 | 处理函数 |
-| --- | --- | --- |
-| GRPO、CW-GRPO、EG-GRPO | private/CW-GRPO/train.parquet | CW 的 process_single_row，保留工具参数 |
-| GiGPO | private/verl-agent/train.parquet | verl-agent 的 process_single_row，含 env_kwargs |
-| DeepRAG-RL | private/Search-R1-for-DeepRAG/train.parquet | 原 make_prefix，沿用去除题面首尾空白、末尾缺问号时补问号的逻辑 |
-
-## 五个方法的命令
-
-在已获批的 Slurm CPU 批处理脚本中执行，当前目录为本包根目录。下列命令中的绝对路径均需替换。u 下的目录名和源码提交见 [upstream.py](CODE/upstream.py)。本次集群固定源码根为 /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-20261215/src。
+在交付目录的独立副本中设置以下环境。u 下须已有上述固定版本的 CW-GRPO 和 verl-agent 两个目录。PY 指向带 PyTorch CPU、PyArrow、NumPy 及 PyYAML 等依赖的 Python 3.11 环境。
 
 ```bash
-set -euo pipefail
-umask 077
-export b=/file_storage01/home/USER
-export u=/absolute/path/to/pinned_sources
-export w=/absolute/path/to/new_scratch
-export PY=/absolute/path/to/python
-export CUDA_VISIBLE_DEVICES='' PYTHONDONTWRITEBYTECODE=1 TRANSFORMERS_OFFLINE=1
-export TMPDIR="$w/tmp" XDG_CACHE_HOME="$w/cache"
-mkdir -p "$TMPDIR" "$XDG_CACHE_HOME"
-cfg=/absolute/path/to/config.json
-"$PY" CODE/prepare_train.py --config "$cfg"
-"$PY" CODE/interface.py --config "$cfg" --method GRPO
-"$PY" CODE/interface.py --config "$cfg" --method CW-GRPO
-"$PY" CODE/interface.py --config "$cfg" --method GiGPO
-"$PY" CODE/interface.py --config "$cfg" --method DeepRAG-RL
-"$PY" CODE/interface.py --config "$cfg" --method EG-GRPO
+export b=/file_storage01/home/ACCOUNT/PROJECT
+export w="$b/work/empty-run"
+export u="$b/pinned"
+export PY="$b/env/bin/python"
+export cfg="$PWD/CONFIG.example.json"
+# 仅复验示例配置，使用五条合成题及固定数值样例
+sbatch CODE/verify.sbatch
 ```
 
-每条命令按同一套配置生成隔离的 integrated 目录和 patches，打印指定方法的路径及参数。使用同一个工作目录时顺序执行。上游源码不改动。EG 复用 GRPO 入口的第二层差异，另生成 eg_recipe.sh。复制文件、固定提交及各方法生成路径见[接口回执](CHECKS/overlay.json)。[补丁](PATCHES/)展示示例配置，换配置后应重新生成。
+如只需获取接口，在独立 CPU 批处理脚本中选用以下命令。转换命令生成两个宿主格式的 train.parquet。省略 --method 时一次输出全部入口，指定时仅打印所选方法的配置。复验与手工生成各自使用不同的空目录。
 
-仅复核合成样例时使用 [verify.sbatch](CODE/verify.sbatch)，在包的可写副本根目录设置上述 b、u、w、PY，提前创建日志目录后提交 `sbatch --output="$w/verify-%j.log" CODE/verify.sbatch`。该入口固定使用示例配置，不接收真实题库。文件哈希校验应在重新生成带路径和作业号的回执之前执行。
+```bash
+set -eu
+export CUDA_VISIBLE_DEVICES='' PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$w"
+"$PY" CODE/rl_only.py --config "$cfg" --convert
+"$PY" CODE/rl_only.py --config "$cfg" --method GRPO
+"$PY" CODE/rl_only.py --config "$cfg" --method CW-GRPO
+"$PY" CODE/rl_only.py --config "$cfg" --method EG-GRPO
+"$PY" CODE/rl_only.py --config "$cfg" --method GiGPO
+```
+
+[脚本和路径回执](RL_ONLY/interfaces.json)记录本次示例配置。新模型的引擎适配、工具协议和外部评分依赖需在模型与训练数据确定后另行验证，详见[兼容性说明](RL_ONLY/COMPAT.md)。
