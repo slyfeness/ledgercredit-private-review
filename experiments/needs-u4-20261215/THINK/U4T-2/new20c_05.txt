@@ -1,0 +1,123 @@
+We need answer user's request. Need produce JSON only. User asks in Chinese: read original problem, split into independent information conditions. Output JSON with needs array id C1... text Chinese one sentence quote corresponding English original. Original problem: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?"
+We need decompose into info conditions, not answer. Need preserve info and constraints. Need likely conditions:
+- Need name of first nuclear reactor tested.
+- The reactor was tested in a city.
+- That city is where Universal Declaration of Human Rights was adopted.
+- The testing occurred in the same year as adoption? Let's parse: "in the city where the Universal Declaration of Human Rights was adopted, in the same year" Ambiguous: first nuclear reactor tested in the city ... in the same year. Same year as what? likely same year as the UDHR was adopted. So condition: the nuclear reactor was tested in that city in the same year the UDHR was adopted. Need split facts/events. Different facts separate, same event constraints together.
+Could be:
+C1: 需要找出一个核反应堆的名称。 quote: "What was the name of the first nuclear reactor"
+C2: 该核反应堆是首个被测试的核反应堆。 quote: "the first nuclear reactor tested"
+C3: 该核反应堆的测试地点是《世界人权宣言》通过的所在城市。 quote: "in the city where the Universal Declaration of Human Rights was adopted"
+C4: 该测试发生在《世界人权宣言》通过的同年。 quote: "in the same year"
+Need ensure quote corresponds to original English. Could combine C2 and C3? "first nuclear reactor tested in the city where..." same event: first tested in city same year. Requirement: different facts/events separately, same fact/event constraints together. The event: first nuclear reactor tested in the city where UDHR adopted, in same year. Maybe need one condition for event and one for target name. But also UDHR adopted city and year are separate facts? The question asks name. Need independent info conditions: target: name of first nuclear reactor; event: tested in city where UDHR adopted; temporal: same year as adoption. But "same year" refers to adoption, so condition: tested in same year as UDHR adopted. Need preserve.
+Maybe:
+C1: 需要确定一个核反应堆的名称。 quote: "What was the name of the first nuclear reactor"
+C2: 该核反应堆是在《世界人权宣言》通过的所在城市被测试的。 quote: "tested in the city where the Universal Declaration of Human Rights was adopted"
+C3: 该核反应堆是首个在该城市于《世界人权宣言》通过的同年被测试的核反应堆。 quote: "the first nuclear reactor tested ... in the same year" But quote should be contiguous? It says corresponding English original, can be non-contiguous? Better use exact phrase maybe "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year". But if C1 uses part, C2 uses part, C3 uses whole? Need no overlap? It's okay? Need split into independent info conditions. Could output:
+C1: 需要找出一个核反应堆的名称。 quote: "What was the name of the first nuclear reactor"
+C2: 该核反应堆是首个被测试的核反应堆。 quote: "the first nuclear reactor tested"
+C3: 该核反应堆的测试地点是《世界人权宣言》通过的所在城市。 quote: "in the city where the Universal Declaration of Human Rights was adopted"
+C4: 该核反应堆的测试时间与《世界人权宣言》通过的时间在同一年。 quote: "in the same year"
+But C2 and C3 and C4 are parts of same event; requirement says same fact/event constraints keep together. If we separate "first", "city", "same year" maybe violates. Better keep event constraints together:
+C1: 需要找出一个核反应堆的名称。 quote: "What was the name of"
+C2: 该核反应堆是首个在《世界人权宣言》通过的所在城市、于通过同年被测试的核反应堆。 quote: "the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+This is two conditions. But "different facts or events separately" maybe UDHR adopted is a fact, city and year are conditions. But the question's needed info conditions could be:
+- target: name of first nuclear reactor
+- event: tested in city where UDHR adopted, same year
+- reference event: UDHR adopted (city and year) maybe implicit.
+Need complete preserve. If only C2 includes all constraints, okay. But maybe they want split into atomic conditions: city where UDHR adopted; same year; first nuclear reactor tested; name. But "same fact/event constraints together" suggests not to split the event's constraints. The event is "first nuclear reactor tested in the city ... in same year". So one condition for that event. Another for target name. But the phrase "where the Universal Declaration of Human Rights was adopted" is a separate fact? It's a relative clause defining city. Could be separate condition: identify city of UDHR adoption. And same year condition: identify year of UDHR adoption. But if we keep event constraints together, we don't separate.
+Let's inspect user's instruction: "阅读原始问题，将其拆分为回答该问题所需要解决的独立信息条件。要求：* 不同的事实或事件分别列出，同一事实或事件的限定条件保留在一起。* 完整保留原题的信息与限定条件，不增加、不改变、不遗漏。* 仅拆分问题，不回答问题，不分析解题过程。逐条输出拆分后的信息条件。每项需求用一句中文描述，并附上对应的英文原文。" So they want independent information conditions to solve. Different facts/events separate, constraints of same fact/event together. So likely:
+C1: 需要确定《世界人权宣言》通过的所在城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要确定《世界人权宣言》通过的年份。 quote: "in the same year" (but quote doesn't mention UDHR year; maybe "where ... was adopted, in the same year"?)
+C3: 需要找出在该城市于该年份被测试的首个核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested ... in the same year"
+But C2 quote not exact enough? Could quote "in the same year" but Chinese says UDHR year, adding interpretation? It's necessary. But "not increase/change" maybe okay as condition.
+Alternative:
+C1: 需要找出一个核反应堆的名称。 quote: "What was the name of the first nuclear reactor"
+C2: 该核反应堆是在《世界人权宣言》通过的所在城市被测试的。 quote: "tested in the city where the Universal Declaration of Human Rights was adopted"
+C3: 该核反应堆是在《世界人权宣言》通过的同年被测试的。 quote: "in the same year"
+C4: 该核反应堆是首个被测试的核反应堆。 quote: "the first nuclear reactor tested"
+This splits same event constraints, maybe not allowed.
+Maybe best: two needs:
+C1: 需要确定《世界人权宣言》通过的所在城市和年份。 quote: "the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C2: 需要找出在该城市于该年份被测试的首个核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested ... in the same year"
+But quote with ellipsis? Should be corresponding English original, maybe exact substring? Could use full original for C2. But then C1 overlaps. Need no omission.
+Maybe output 3:
+C1: 需要确定《世界人权宣言》通过的所在城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要确定《世界人权宣言》通过的年份。 quote: "in the same year"
+C3: 需要找出在该城市于该年份被测试的首个核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested"
+But C3 quote doesn't include city/year. The full condition is in C1/C2. It's okay? The quote should correspond to English original for that need. For C3, "What was the name of the first nuclear reactor tested" corresponds. But "tested" without location/time? It's okay because C1/C2 provide.
+Need ensure "same year" is tied to UDHR adoption. C2 Chinese says UDHR year, quote "in the same year" maybe insufficient but corresponds. Could quote "where the Universal Declaration of Human Rights was adopted, in the same year" for C2? But C1 also uses part. Maybe:
+C1: 需要确定《世界人权宣言》通过的所在城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要确定与《世界人权宣言》通过时间相同的年份。 quote: "in the same year"
+C3: 需要找出在该城市于该年份被测试的首个核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested"
+This preserves all? "first nuclear reactor tested" yes. But "in the city" and "in the same year" are not in C3 quote, but in C1/C2. The combined conditions answer.
+Could there be ambiguity: "in the same year" might refer to first nuclear reactor tested in same year as something else? The only prior event is UDHR adopted. So yes.
+Need output JSON only. Ensure valid JSON. Chinese quotes. No extra.
+Need maybe include C1 target name, C2 city, C3 year, C4 first tested. But requirement same event constraints together? If C4 separate from C2/C3 maybe not. Let's think of "independent information conditions" as subgoals:
+- What city adopted UDHR?
+- What year adopted UDHR?
+- What was first nuclear reactor tested in that city in that year?
+This is natural. The event "first nuclear reactor tested in that city in that year" has constraints city/year, but as subgoal it's okay? The instruction says same fact/event constraints keep together. If we list city and year separately, they are different facts (city, year) of UDHR adoption, not constraints of reactor event? They are independent facts needed. Then final condition includes them.
+Maybe:
+C1: 需要确定《世界人权宣言》通过的所在城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要确定《世界人权宣言》通过的年份。 quote: "in the same year"
+C3: 需要找出在该城市于该年份被测试的首个核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested"
+This seems acceptable. But C2 quote "in the same year" doesn't explicitly say UDHR; Chinese adds. Is that changing? It's interpreting. Could quote full: "where the Universal Declaration of Human Rights was adopted, in the same year". But C1 quote overlaps. Maybe C2: 需要确定《世界人权宣言》通过的年份，即核反应堆测试所在的同年。 quote: "where the Universal Declaration of Human Rights was adopted, in the same year". C1 quote maybe "the city where the Universal Declaration of Human Rights was adopted". Overlap okay? It says attach corresponding original, not necessarily disjoint.
+Need maybe include "first" in C3. yes.
+Could output:
+{"needs":[{"id":"C1","text":"需要确定《世界人权宣言》通过的所在城市。","quote":"the city where the Universal Declaration of Human Rights was adopted"},{"id":"C2","text":"需要确定《世界人权宣言》通过的年份，作为核反应堆测试的同年限定。","quote":"in the same year"},{"id":"C3","text":"需要找出在该城市于该年份被测试的首个核反应堆的名称。","quote":"What was the name of the first nuclear reactor tested"}]}
+But C2 text "作为核反应堆测试的同年限定" maybe adds relation not in quote but in original. Fine.
+Need maybe C3 quote should include "in the city ... in the same year"? If C3 text includes city/year, quote only name/first reactor tested may be incomplete. But the condition is to find name of first reactor tested in that city/year; the original phrase for that whole condition is full sentence. Could use full original for C3: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?" But then C1/C2 redundant. But requirement split into independent conditions; using full original for one condition may not split. Need each quote corresponding to its text. If C3 text includes all constraints, quote full original. Then C1/C2 are subconditions? Maybe not independent.
+Let's design minimal but complete:
+C1: 需要确定《世界人权宣言》通过的所在城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要确定《世界人权宣言》通过的年份。 quote: "where the Universal Declaration of Human Rights was adopted, in the same year"
+C3: 需要找出在该城市于该年份被测试的首个核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested"
+This is okay. But C2 quote includes "where..." not just year. Maybe better C2 quote: "in the same year". It's exact. Chinese can specify UDHR year due context.
+Need ensure no answer: city Paris, year 1948, reactor? Not include.
+Could there be "first nuclear reactor tested in the city where UDHR was adopted, in the same year" means first nuclear reactor tested in that city in the same year (as adoption). The first reactor tested in Paris in 1948? Maybe "Reactor X-10"? No, not answer.
+Need final JSON only. Ensure no markdown.
+Let's consider if "Universal Declaration of Human Rights was adopted" is an event; city and year are attributes. Different facts: adoption city, adoption year. The reactor testing event: first nuclear reactor tested in that city in that year. Need name. So three conditions. Good.
+Need maybe "first nuclear reactor tested" is event, constraints city/year kept together? If we separate city/year, maybe not. But they are different facts of UDHR, not constraints? The instruction: "不同的事实或事件分别列出，同一事实或事件的限定条件保留在一起。" The event "nuclear reactor tested" has constraints first, city, year. If we list city and year separately, we are splitting constraints of that event. But they are also independent facts needed. Hmm.
+Maybe better to have:
+C1: 需要确定《世界人权宣言》通过的所在城市和年份。 quote: "the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C2: 需要找出在该城市于该年份被测试的首个核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested"
+This keeps city/year as one condition? But city and year are different facts, instruction says different facts separate. So not ideal.
+Could have:
+C1: 需要确定《世界人权宣言》通过的所在城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2: 需要确定《世界人权宣言》通过的年份。 quote: "in the same year"
+C3: 需要找出在该城市、该年份被测试的首个核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"
+But C3 quote full original, includes C1/C2. It's okay? It repeats. But C3 text is the main question, C1/C2 are subfacts. The quote for C3 full original is corresponding. It may be acceptable. But if C3 already includes all, C1/C2 are not independent? They are needed to solve C3. The instruction wants split into independent info conditions; overlapping quotes maybe okay.
+Need maybe output 4:
+C1: 需要找出一个核反应堆的名称。 quote: "What was the name of"
+C2: 该核反应堆是首个被测试的核反应堆。 quote: "the first nuclear reactor tested"
+C3: 该核反应堆的测试地点是《世界人权宣言》通过的所在城市。 quote: "in the city where the Universal Declaration of Human Rights was adopted"
+C4: 该核反应堆的测试年份与《世界人权宣言》通过的年份相同。 quote: "in the same year"
+This is clear atomic. But violates same event constraints? It splits the reactor event into first, location, year. But each is a condition. The phrase "同一事实或事件的限定条件保留在一起" might mean don't split e.g. "first nuclear reactor tested in the city ... in same year" into separate? Hard to know. They likely want conditions like:
+- name of first nuclear reactor
+- tested in city where UDHR adopted
+- same year
+Maybe that's acceptable because each is a constraint. But "same fact/event constraints together" suggests if an event has multiple constraints, keep them in one item. For example, don't split "red car" into car and red? But here constraints are also independent facts (city, year). Hmm.
+Let's infer from typical tasks: They ask to decompose question into independent information conditions, each with Chinese and quote. They likely expect each condition as a sub-question: "What city was UDHR adopted?" "What year was UDHR adopted?" "What was the first nuclear reactor tested in that city in that year?" That seems natural.
+Need final JSON. Let's choose 3 conditions: city, year, reactor name. Ensure quotes exact substrings. For year quote "in the same year" is exact. But maybe quote should be "where the Universal Declaration of Human Rights was adopted, in the same year" to show same year as adoption. Could use that for C2. For C1 quote "the city where the Universal Declaration of Human Rights was adopted". Overlap. Fine.
+C1 text: 需要确定《世界人权宣言》通过的所在城市。 quote: "the city where the Universal Declaration of Human Rights was adopted"
+C2 text: 需要确定《世界人权宣言》通过的年份，即核反应堆测试所在的同年。 quote: "where the Universal Declaration of Human Rights was adopted, in the same year"
+C3 text: 需要找出在该城市于该年份被测试的首个核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested"
+But C3 quote doesn't include city/year, but text does. It's okay? Maybe quote should correspond to "first nuclear reactor tested" only. The condition to find name of first reactor tested in that city/year is represented by full original. If quote only part, maybe incomplete. Could set C3 quote full original: "What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year?" Then C1/C2 are redundant but okay. But if C3 quote full, C3 text is not independent? It is the overall question. But they ask split, not necessarily disjoint.
+Maybe better 2 conditions:
+C1: 需要确定《世界人权宣言》通过的所在城市和年份。 quote: "the city where the Universal Declaration of Human Rights was adopted, in the same year"
+C2: 需要找出在该城市于该年份被测试的首个核反应堆的名称。 quote: "What was the name of the first nuclear reactor tested"
+But city and year different facts, should separate. So 3.
+Need maybe include "first" in C3. yes.
+Let's ensure JSON valid: quotes with double quotes escaped? We'll output raw JSON with double quotes. No trailing commas.
+Final:
+{"needs":[{"id":"C1","text":"需要确定《世界人权宣言》通过的所在城市。","quote":"the city where the Universal Declaration of Human Rights was adopted"},{"id":"C2","text":"需要确定《世界人权宣言》通过的年份，作为核反应堆测试的同年限定。","quote":"in the same year"},{"id":"C3","text":"需要找出在该城市于该年份被测试的首个核反应堆的名称。","quote":"What was the name of the first nuclear reactor tested"}]}
+Does C2 quote "in the same year" correspond to year of UDHR? It's the only same year. Good.
+Could C3 quote should include "in the city ... in same year"? If a validator checks that quote is substring of original and text matches, it's okay. But maybe they expect each quote to cover the condition. C3 text includes city/year, quote doesn't. Could be considered mismatch. Use full original for C3? Then C3 text matches full. But then C1/C2 quotes substrings. Let's do:
+C1 city quote substring.
+C2 year quote substring.
+C3 name of first reactor tested in that city in that year quote full original? Text: 需要找出在《世界人权宣言》通过的所在城市、于通过同年被测试的首个核反应堆的名称。 quote: full original. This is robust. But C3 includes all, C1/C2 subconditions. The instruction "complete preserve" yes. It may be redundant but okay.
+However, if C3 quote full original, it includes city/year, so C1/C2 not necessary? But they are independent info conditions. Fine.
+Maybe output 3 with C3 full:
+{"needs":[{"id":"C1","text":"需要确定《世界人权宣言》通过的所在城市。","quote":"the city where the Universal Declaration of Human Rights was adopted"},{"id":"C2","text":"需要确定《世界人权宣言》通过的年份。","quote":"in the same year"},{"id":"C3","text":"需要找出在该城市于该年份被测试的首个核反应堆的名称。","quote":"What was the name of the first nuclear reactor tested in the city where the Universal Declaration of Human Rights was adopted, in the same year"}]}
+This is good. But C2 quote "in the same year" not explicitly UDHR; text says. Could be okay. Maybe C2 quote should be "where the Universal Declaration of Human Rights was adopted, in the same year" to preserve. Let's use that. Then C1 quote overlaps. C2 text: 需要确定《世界人权宣言》通过的年份。 quote: "where the Universal Declaration of Human Rights was adopted, in the same year". It includes city phrase but okay.
+Need final only JSON. Ensure no analysis. final.

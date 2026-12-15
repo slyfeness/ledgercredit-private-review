@@ -1,0 +1,35 @@
+We need answer user's request. Need produce JSON only. User asks: "阅读原始问题，将其拆分为回答该问题所需要解决的独立信息条件。 ... 仅输出 JSON: {"needs":[{"id":"C1","text":"一句中文","quote":"对应英文原文"}]} 编号从 C1 开始连续递增。"
+
+Original question in English: "What ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa', whose family was also known for their significant contributions to the Papal States' administration?"
+
+Need split into independent information conditions needed to answer. Must not answer. Need each requirement one Chinese sentence and corresponding English original quote. Need preserve info and constraints, no add/change/omit. Need likely conditions:
+- Identify the Venetian patron of Bernini's 'Ecstasy of Saint Teresa'.
+- That patron's family was known for significant contributions to Papal States' administration.
+- Determine what ecclesiastical office that patron held.
+- That office is distinct from the cardinalate.
+Maybe also "the office held by the patron" not just any. Need separate facts/events: patron of sculpture, family contributions, office distinct from cardinalate, question asks office. Need quotes from original. Could quote exact phrases.
+
+Need ensure JSON valid. Need maybe C1: "确定谁是詹·洛伦佐·贝尼尼《圣特蕾莎的狂喜》的威尼斯赞助人。" quote "the Venetian patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'". C2: "确认该赞助人的家族以在教皇国行政方面的重大贡献而著称。" quote "whose family was also known for their significant contributions to the Papal States' administration". C3: "查明该赞助人担任的教会职务。" quote "What ecclesiastical office ... was held by the Venetian patron". C4: "该教会职务必须区别于枢机主教身份。" quote "distinct from the cardinalate". But C3 and C4 maybe same event? The office distinct from cardinalate is a condition. Need independent info conditions. Could combine office distinct? Requirement says different facts/events separate; same fact/event's limiting conditions keep together. The office distinct from cardinalate is a limiting condition of the office, so should keep with office? "What ecclesiastical office, distinct from the cardinalate, was held by..." The fact: patron held an ecclesiastical office distinct from cardinalate. Limiting condition distinct from cardinalate belongs together. So C3: "查明该赞助人所担任的、区别于枢机主教身份的教会职务。" quote "What ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron". But if quote only part? Could quote entire relevant phrase. Need each item one Chinese description and corresponding English original. Need not answer. Need preserve all original info. Could have:
+C1: "确定詹·洛伦佐·贝尼尼《圣特蕾莎的狂喜》的威尼斯赞助人是谁。" quote "the Venetian patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"
+C2: "确认该赞助人的家族以在教皇国行政方面的重大贡献而著称。" quote "whose family was also known for their significant contributions to the Papal States' administration"
+C3: "查明该赞助人所担任的、区别于枢机主教身份的教会职务。" quote "What ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron"
+
+This covers all. But does C3 quote omit "of Gian Lorenzo..."? It's okay? Need corresponding English original. Maybe quote exact substring: "What ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron". It's in original. Good.
+
+Need ensure no extra text. JSON only. Could include id C1 C2 C3. Need Chinese sentences. Need quotes exact? Use apostrophe? Original has 'Ecstasy of Saint Teresa' with single quotes. In JSON string, need escape single? No need, but double quotes around string. If quote contains double? No. It contains single quotes, okay.
+
+Potential issue: "whose family" refers to patron? In original: "the Venetian patron ... whose family..." The family is of the patron. C2 says that. Good.
+
+Need maybe condition: "该赞助人来自威尼斯" included in C1. Good.
+
+Could there be need to distinguish from cardinalate as separate? The instruction says same fact/event limiting conditions keep together. So C3 includes distinct. Good.
+
+Need final JSON only. Ensure valid: {"needs":[{"id":"C1","text":"确定詹·洛伦佐·贝尼尼《圣特蕾莎的狂喜》的威尼斯赞助人是谁。","quote":"the Venetian patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'"},{"id":"C2","text":"确认该赞助人的家族以在教皇国行政方面的重大贡献而著称。","quote":"whose family was also known for their significant contributions to the Papal States' administration"},{"id":"C3","text":"查明该赞助人所担任的、区别于枢机主教身份的教会职务。","quote":"What ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron"}]}
+
+Double-check original: "What ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa', whose family was also known for their significant contributions to the Papal States' administration?"
+
+C1 quote exact: "the Venetian patron of Gian Lorenzo Bernini's 'Ecstasy of Saint Teresa'" yes. C2 exact: "whose family was also known for their significant contributions to the Papal States' administration" yes. C3 exact: "What ecclesiastical office, distinct from the cardinalate, was held by the Venetian patron" yes. It doesn't include full patron phrase but enough. Could quote entire question? But then duplicate? Need corresponding original. Fine.
+
+Need maybe "the Venetian patron" in C3 quote; C1 also. Good.
+
+Final only JSON.

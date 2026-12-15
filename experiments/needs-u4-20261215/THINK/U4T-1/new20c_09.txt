@@ -1,0 +1,25 @@
+We need answer user's request. Need parse original problem and split into independent information conditions. User asks in Chinese: Read original problem, split into independent info conditions needed to answer. Output only JSON with needs array, id C1..., text one Chinese sentence, quote corresponding English original. Need not answer. Original problem: "Identify a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality.?"
+
+We need extract conditions. Need identify video game franchise. Conditions:
+- It is a video game franchise.
+- Originally created by a studio other than the acquiring entity.
+- It became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality.
+Need maybe split:
+C1: Identify a video game franchise. quote: "Identify a video game franchise"
+C2: The franchise was originally created by a studio other than the acquiring entity. quote: "originally created by a studio other than the acquiring entity"
+C3: The franchise became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality. quote: "that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+Maybe need separate: "the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" and "publisher of that game". But requirement: different facts/events separate, same fact's limiting conditions together. We can make:
+C1 target is video game franchise.
+C2 originally created by studio other than acquiring entity.
+C3 became significant asset for publisher.
+C4 that publisher is publisher of the game at center of 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality.
+But C3 and C4 are connected: significant asset for the publisher of the game... Could keep together to not fragment? They ask independent info conditions. Need complete preserve. Maybe:
+C1: 需要识别一个电子游戏特许经营系列。 quote "Identify a video game franchise"
+C2: 该系列最初由收购方以外的工作室创作。 quote "originally created by a studio other than the acquiring entity"
+C3: 该系列成为2012年EMI Music Group起诉4mm Games和Terminal Reality案件中心游戏之发行商的显著资产。 quote "that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+This is enough. But maybe "the acquiring entity" refers to some entity acquiring? Need preserve. Could split "acquiring entity" condition? It's part of C2.
+Need output only JSON. Ensure valid JSON. No extra.
+Need think if quote exact from original. Original has trailing ? maybe ignore. Quotes should be exact substring. C1 quote: "Identify a video game franchise". C2 quote: "originally created by a studio other than the acquiring entity". C3 quote: "that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality". Good.
+Need ensure each text one Chinese sentence. C3 long but one sentence.
+Potential issue: "franchise" maybe "video game franchise". Good.
+Need no analysis in final. final JSON only.

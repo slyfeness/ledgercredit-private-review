@@ -1,0 +1,38 @@
+We need answer user's request. User asks in Chinese: Read original question, split into independent information conditions needed. Output JSON only with needs array, each id C1..., text one Chinese sentence, quote corresponding English original. Do not answer question. Need parse original English question: "What is the birthdate of the mathematician who became a professor at Chalmers University of Technology in 1949 and was honored with a book of essays on his sixty-fifth birthday in 1973?"
+
+Need split into independent info conditions. Need preserve all info and constraints. Different facts/events separate, same fact qualifiers together. Need likely:
+C1: The person is a mathematician. quote: "mathematician"
+C2: The mathematician became a professor at Chalmers University of Technology in 1949. quote: "who became a professor at Chalmers University of Technology in 1949"
+C3: The mathematician was honored with a book of essays on his sixty-fifth birthday in 1973. quote: "and was honored with a book of essays on his sixty-fifth birthday in 1973"
+C4: The question asks for the birthdate of that mathematician. quote: "What is the birthdate of the mathematician"
+Need maybe include "his" male? It says his sixty-fifth birthday, implies male? Could be condition: the mathematician is male? But original uses his, likely not separate? It is a pronoun referring to mathematician. Could include? The task: complete preserve info and constraints, not add/change/omit. If we omit "his" maybe omit gender? But "his" is part of quote. In text can say "该数学家的六十五岁生日" not explicitly male. But original has his. Could say "该数学家（原文用 his 指代）在1973年其六十五岁生日时..." But one Chinese sentence. Need quote exact. Maybe C3: "该数学家在1973年其六十五岁生日时受到一本论文集的祝贺。" quote: "and was honored with a book of essays on his sixty-fifth birthday in 1973". This preserves.
+
+Need output JSON only. Ensure valid JSON. No extra.
+
+Need think if "independent information conditions" maybe include target: birthdate. Could be C1: Need find birthdate. C2: mathematician. C3: professor at Chalmers in 1949. C4: honored with book of essays on 65th birthday in 1973. That's enough.
+
+Need maybe split "became a professor at Chalmers University of Technology in 1949" as one fact with qualifiers. "was honored with a book of essays on his sixty-fifth birthday in 1973" as one fact. "mathematician" as one. "birthdate" as target.
+
+Could there be condition: the book of essays was on his sixty-fifth birthday in 1973, which implies birthdate in 1908? But not answer. We only split.
+
+Need ensure quotes correspond exactly to English original. For C1 target: quote "What is the birthdate of the mathematician" maybe includes mathematician, but C2 also mathematician. Could quote "What is the birthdate" for target, and C2 quote "the mathematician". But requirement each need with corresponding English original. We can have overlapping quotes? Probably okay. Better:
+C1 text: "需要确定的是该数学家的出生日期。" quote: "What is the birthdate of the mathematician"
+C2 text: "该人物是一名数学家。" quote: "mathematician"
+But C1 quote includes mathematician, C2 duplicate. Could be okay. Or C1 quote "What is the birthdate". But original phrase is "What is the birthdate of the mathematician". If quote only "What is the birthdate" it's exact substring. Good. C2 quote "the mathematician". But then C1 doesn't include mathematician? It says birthdate. Need target condition: asks birthdate. C2: person is mathematician.
+
+C3: "该数学家于1949年成为查尔姆斯理工大学教授。" quote: "who became a professor at Chalmers University of Technology in 1949"
+C4: "该数学家在1973年其六十五岁生日时受到一本论文集的祝贺。" quote: "and was honored with a book of essays on his sixty-fifth birthday in 1973"
+
+Need maybe "on his sixty-fifth birthday" means the book of essays honored him on that birthday. Good.
+
+Could include "the mathematician who" relative clause? Not necessary.
+
+Need output JSON only. Ensure no markdown.
+
+Double-check user's instruction: "每项需求用一句中文描述，并附上对应的英文原文。" So each text one Chinese sentence. quote English original. JSON only.
+
+Need maybe id C1 continuous.
+
+Potential issue: "Chalmers University of Technology" translation: 查尔姆斯理工大学. Good.
+
+Need not answer. final JSON.

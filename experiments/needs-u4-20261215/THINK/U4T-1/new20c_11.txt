@@ -1,0 +1,46 @@
+我们需要回答用户要求：阅读原始问题，将其拆分为回答该问题所需要解决的独立信息条件。仅输出 JSON：{"needs":[{"id":"C1","text":"一句中文","quote":"对应英文原文"}]} 编号从 C1 连续递增。
+
+原始问题：What periodical regularly featured the "Misleading Cases" series by the author who received a knighthood in the 1945 Prime Minister's Resignation Honours?
+
+需要拆分为独立信息条件，不回答问题。需要保留原题信息与限定条件。不同事实或事件分别列出，同一事实或事件的限定条件保留在一起。
+
+可能的信息条件：
+C1: 需要识别某位作者，该作者在1945年英国首相辞职荣誉中获得骑士爵位。对应原文 "the author who received a knighthood in the 1945 Prime Minister's Resignation Honours"
+C2: 该作者创作了名为“Misleading Cases”的系列。对应原文 "the "Misleading Cases" series by the author"
+C3: 需要找出定期刊登该系列的期刊。对应原文 "What periodical regularly featured"
+
+也可以把“periodical”和“regularly featured”合并。需要英文原文尽量对应原句片段。不能增加不改变。
+
+注意“Prime Minister's Resignation Honours”可能指1945 Prime Minister's Resignation Honours，保留。中文：需要确定在1945年首相辞职荣誉中获得骑士爵位的作者。英文 quote: "the author who received a knighthood in the 1945 Prime Minister's Resignation Honours"
+
+第二：需要确定该作者是“Misleading Cases”系列的作者。 quote: "the \"Misleading Cases\" series by the author" 或 "the "Misleading Cases" series by the author who received..." 但同一事实限定条件保留在一起？ 其实“Misleading Cases series by the author”是一个事实，作者身份限定可以单独。为了独立条件：
+C1: 该作者在1945年首相辞职荣誉中获得骑士爵位。
+C2: 该作者创作了“Misleading Cases”系列。
+C3: 需要找出定期刊登该系列的期刊。
+
+英文 quote 必须对应原文。C1 quote: "the author who received a knighthood in the 1945 Prime Minister's Resignation Honours"
+C2 quote: "the \"Misleading Cases\" series by the author" 注意 JSON 中双引号转义。
+C3 quote: "What periodical regularly featured"
+
+是否要包含“series”？ C2中文：该作者是“Misleading Cases”系列的作者。 quote: "the \"Misleading Cases\" series by the author"
+
+是否要包含“regularly featured”的完整问题？ C3中文：需要找出定期刊登该系列的期刊。 quote: "What periodical regularly featured"
+
+用户要求每项需求用一句中文描述，并附上对应英文原文。仅输出 JSON。不要分析。
+
+检查是否遗漏“by the author who received...” 我们拆成两个条件，组合后足够。没有增加。不回答。
+
+JSON 必须有效。字符串内英文原文包含双引号要转义。比如 "quote":"the \"Misleading Cases\" series by the author" 在 JSON 中需要反斜杠转义。最终输出：
+{
+  "needs": [
+    {"id":"C1","text":"该作者在1945年首相辞职荣誉中获得骑士爵位。","quote":"the author who received a knighthood in the 1945 Prime Minister's Resignation Honours"},
+    {"id":"C2","text":"该作者是“Misleading Cases”系列的作者。","quote":"the \"Misleading Cases\" series by the author"},
+    {"id":"C3","text":"需要找出定期刊登该系列的期刊。","quote":"What periodical regularly featured"}
+  ]
+}
+
+中文引号没问题。英文原文 C2 有双引号，JSON 转义。C1 有撇号，无需转义。
+
+是否“Prime Minister's Resignation Honours”是专有名词，中文可写“1945年首相辞职荣誉”。可以。
+
+确保仅 JSON，无 markdown。
