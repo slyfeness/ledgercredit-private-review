@@ -1,6 +1,6 @@
 # CPU 复验环境
 
-实验根目录为 `/file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/upgrade-v1-20261215`。cw、gi 是两个独立 Python 3.11 虚拟环境。各有自己的 site-packages。使用 .pth 只读引用 successful_phase05_20261007 的公共 Python 库和既有 FLA 目录。新增依赖安装在实验根目录内的独立目录。二者共用 vendor，CW 另用 cwsite、cwplus、cwkern、cwtorch、cwtorchaux 和 cwnv。没有覆盖共享环境。
+实验根目录为 `/file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/upgrade-v1-20261215`。cw、gi 是两个独立 Python 3.11 虚拟环境。各有自己的 site-packages。使用 .pth 只读引用 successful_phase05_20261007 的公共 Python 库和既有 FLA 目录。新增依赖安装在实验根目录内的独立目录。二者共用 vendor，CW 另用 cwsite、cwplus、cwkern、cwtorch、cwtorchaux 和 cwnv。GiGPO 单独通过 gigym 加载原生 search 环境需要的 gym 0.26.2 和 gym-notices 0.1.0。没有覆盖共享环境。
 
 - [CW 完整 pip freeze](cw.txt) · [GiGPO 完整 pip freeze](gi.txt) · [CPU 作业清单](jobs.psv)
 - 两个环境均用 Transformers 5.5.1。GiGPO 使用 torch 2.10.0 和 vLLM 0.19.1。CW 系只用 SGLang 0.5.10.post1 和 torch 2.9.1。CW 清单里也能看见共享层的 vLLM，但它绑定 torch 2.10.0，不能在 CW 的 2.9.1 覆盖层里切换使用。
@@ -26,6 +26,11 @@ source "$d/ENV/activate.sh" "$side"
 "$X" "$d/CODE/imports.py" "$side"
 if [ "$side" = cw ]; then "$X" "$d/CODE/xmlcheck.py"; fi
 "$X" "$d/CODE/replay.py" "$side"
+if [ "$side" = cw ]; then
+    "$X" "$d/CODE/test_pre_speed.py" Guard Judge
+else
+    "$X" "$d/CODE/test_pre_speed.py" Protocol
+fi
 # 两边数值齐备后
 /usr/bin/python3 -S "$d/CODE/reapply.py"
 /usr/bin/python3 -S "$d/CODE/hashes.py"

@@ -1,6 +1,6 @@
 # 接口补丁
 
-按各仓库文件名前缀、序号顺序应用。01–10 从固定上游 Git blob 开始，11 从 [四方法接口版](https://github.com/slyfeness/ledgercredit-private-review/tree/2248b77062d6e081b7b5250ef12977775a33cc97/experiments/baselines-v1-20261215)生成的四个入口开始。使用 `git apply --unidiff-zero`。所有修改都落在独立副本。每个补丁都[实际重放并核对](../ENV/patch-check.json)。零上下文补丁仅适用于固定的来源版本。
+按各仓库文件名前缀、序号顺序应用。01–10、13–14 从固定上游 Git blob 开始，11 从 [四方法接口版](https://github.com/slyfeness/ledgercredit-private-review/tree/2248b77062d6e081b7b5250ef12977775a33cc97/experiments/baselines-v1-20261215)生成的四个入口开始。使用 `git apply --unidiff-zero`。所有修改都落在独立副本。每个补丁都[实际重放并核对](../ENV/patch-check.json)。零上下文补丁仅适用于固定的来源版本。
 
 |文件前缀和序号|原因及改动|
 |---|---|
@@ -15,5 +15,8 @@
 |Gi 06|vLLM 0.19.1 的 LoRAModel 已移到 lora_model.py。即使不开 LoRA，同步模块也会在导入时加载该符号。|
 |Gi 07|使用有填充的 SDPA 路径时，无需强制导入外置 FlashAttention 2 的去填充助手。|
 |CW 11 三份、Gi 11 一份|原脚本明确开启跨样本去填充。对这四份 Qwen3.5 接口分别关闭该选项，保留原有 CPU 防启动保护和禁用续训设置。|
+|CW 12|在 CW 11 调整后的 CW-GRPO 启动脚本首行检查 CW_JUDGE_URL，缺失或纯空白返回 78。保留 CPU 防启动检查。|
+|CW 13|实际 FastAPI 请求模型只允许 queries。服务端把单个 query 包装成单元素数组，同时出现两种字段则返回 422。|
+|CW 14|检索后端在不返回评分时只返回文档组。服务端直接返回该批文档，避免按两项解包。|
 
-以上共 19 份补丁。更新包不复制上游仓库，也不把历史业务代码改动作为升级补丁重复应用。GiGPO 的 search 目录逐文件对照 20bd331b，禁止在其上再应用旧的单查询改批量查询转换。
+以上共 22 份补丁。更新包不复制上游仓库，也不把历史业务代码改动作为升级补丁重复应用。GiGPO 的 search 目录逐文件对照 20bd331b，禁止在其上再应用旧的单查询改批量查询转换。

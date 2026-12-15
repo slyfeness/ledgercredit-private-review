@@ -10,7 +10,7 @@ case "$1" in
  cw) libs="$b/envs/successful_phase05_20261007/lib/python3.11/site-packages/nvidia"
      export LD_LIBRARY_PATH="$(echo "$w"/cwnv/nvidia/*/lib "$libs"/*/lib | tr " " ":"):$w/cwtorch/torch/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
      export PYTHONPATH="$w/cwtorch:$w/cwtorchaux:$w/cwnv:$w/cwkern:$w/cwplus:$w/vendor:$w/cwsite:$w/work/CW-GRPO" ;;
- gi) export PYTHONPATH="$w/vendor:$w/work/verl-agent" ;;
+ gi) export PYTHONPATH="$w/gigym:$w/vendor:$w/work/verl-agent" ;;
  *) exit 2 ;;
 esac
 export PATH="$w/$1/bin:$w/vendor/bin:$PATH"

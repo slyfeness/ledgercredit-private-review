@@ -1,0 +1,17 @@
+--- a/examples/sglang_multiturn/search_r1_like/local_dense_retriever/retrieval_server.py
++++ b/examples/sglang_multiturn/search_r1_like/local_dense_retriever/retrieval_server.py
+@@ -29 +29 @@
+-from pydantic import BaseModel
++from pydantic import BaseModel, model_validator
+@@ -324,0 +325,11 @@
++    @model_validator(mode="before")
++    @classmethod
++    def accept_single_query(cls, data):
++        if not isinstance(data, dict) or "query" not in data:
++            return data
++        if "queries" in data or not isinstance(data["query"], str):
++            raise ValueError("provide either query (string) or queries (list)")
++        values = data.copy()
++        values["queries"] = [values.pop("query")]
++        return values
++
