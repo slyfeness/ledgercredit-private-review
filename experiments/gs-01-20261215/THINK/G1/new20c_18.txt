@@ -1,0 +1,541 @@
+我们需要回答用户要求：对给定原题、信息需求、四列思维链和终局进行逐 Stage 分析并输出信用事件。需要严格按要求格式。需要先分析。
+
+任务：理解 Agent 解题过程，记录 P-ret、P-use、E、O、W。不要给每个 Stage 分类，但逐 Stage 输出五项分析和事件表。
+
+先读原题和需求：
+C1 20世纪初一小群女性抵达有农业行政教育价值城镇，为穷人开日校。
+C2 抵达不到一年参与建设更大学校。
+C3 建筑开放前烧毁，筹集重建资金。
+C4 随后70年两场火灾损坏建筑。
+C5 1970年代关闭，第一次火灾110年后重开。
+C6 同一城镇另一所泥砖单间学校。
+C7 1916年沿街摇铃宣布泥砖学校开放女性全名。
+
+Agent 实际轨迹：
+S1 查询 women day school poor mud brick school bell 1916。返回 [29578] 关于 SNDs 在 Kroonstad 历史：1903 邀请到 Johannesburg，1907 Kroonstad 第一个 foundation，五名修女，1916 为 African children 开办 primary school，1972 关闭 boarding school “Convent on the Hill”。[60455] Kroosterskool 昵称，SND 经营，Bishop Gaughren 邀请，五名修女名单，修会目标帮助贫困儿童。S1 第四列：认为部分相符，仍需 1916 摇铃女性。
+
+S2 查询 Sisters Notre Dame Kroonstad mud brick school bell 1916。返回 [60455] 标题；[22294] 包含 Mary Elizabeth Towneley 文献，Sr Patricia Kay 在 Notre Dame under Southern Cross 中关于 St Peter Claver School 第二章 THE LONGEST TRADITION；St Peter Claver School 成立于1916，到2007 intermediate；1907 SND 到 Kroonstad 后不久请求为 African pupils 开办学校被拒，学 Sotho 访问 location；1914 Sr Marie des Saints Anges (Mary Elizabeth Towneley) 从 England 来访；她 personally responsible for Southern African Notre Dame Foundations Empandeni 1899, Kroonstad 1907, Chikuni 1920；1886 负责 Britain；Fr Richard Sykes；68岁到 Kroonstad 听到为 African pupils 开办学校呼吁，感到 blessing...。[15871] 无关 Springs；[70660] 无关 Wynberg。第四列：认为五位修女1907到，1916办小学，Sr Marie...负责，仍需摇铃具体。
+
+S3 查询 mud brick school Kroonstad 1916 bell ringing woman。返回只有 [60455] 标题，[22294] 一行 Mary Elizabeth Towneley p241。第四列仍缺。
+
+S4 查询 Sister Mary bell ringing school opening 1916 Kroonstad。返回标题/一行。仍缺。
+
+S5 查询 Sister Sister bell school opening ceremony 1916。返回 [60455] 标题，[5642] Presentation Sisters 无关，[22294] 一行。仍缺。
+
+S6 查询 Kroonstad school mud bricks bell opened 1916。返回标题/一行，[14901] 南非教育史时间线，[428] 标题。仍缺。
+
+S7 查询 Sr Marie des Saints Anges bell school opening。返回 [22294] 一行 Mary Elizabeth Towneley p241；[60455] 标题；[70249] Ursulines 无关。仍缺。
+
+S8 查询 Sister Sister bell 1916 school opening ceremony。返回多个标题/一行。仍缺。
+
+S9 查询 St Peter Claver School Kroonstad bell ringing 1916。返回旧文档标题/一行。仍缺。
+
+S10 查询 Sr Patricia Kay Notre Dame under Southern Cross bell。返回 [22294] 一行，[60455] 标题。第四列决定搜 Sister Mary Elizabeth Towneley 或 Towneley。
+
+S11 查询 Mary Elizabeth Towneley bell ringing school。无相关信息。第四列决定搜 St Peter Claver School Kroonstad bell。
+
+S12 查询 St Peter Claver School Kroonstad bell 1916 opening。返回旧标题/一行。第四列提出 Sister+具体姓名。
+
+S13 查询 Sister Marie des Saints Anges Kroonstad 1916 school。返回标题/一行，[70249] Ursulines，[36665] Mother St Tarcisius 无关。第四列提出 Sister+Mary Elizabeth Towneley。
+
+S14 查询 Mary Elizabeth Towneley bell school 1916。无相关信息。第四列考虑 Sister+具体名字+bell。
+
+S15 查询 Sr Patricia Kay St Peter Claver bell 1916。返回 [22294] 一行，[33808] 标题 St Patrick's Bell，[37540] Clare Crockett 无关，[79253] Fr Charles Watters 无关。第四列：注意到 Sr Patricia Kay 书中写 St Peter Claver，成立于1916，Mary Elizabeth Towneley 是 Sr Marie des Saints Anges，决定更具体搜 Sr Patricia Kay。
+
+S16 查询 Sr Patricia Kay bell school opening ceremony 1916。返回 [22294] 一行，[60455] 标题。第四列：总结已找到 1907到，1916小学，由 Sr Marie建立，学校名 St Peter Claver，仍缺摇铃；提出搜 St Peter Claver School Kroonstad bell。
+
+S17 查询 St Peter Claver School Kroonstad mud brick bell。返回旧标题/一行，[42797] Senegal moon bricks 无关。第四列：仍缺；基于已有信息答案似乎是 Mary Elizabeth Towneley (Sr Marie des Saints Anges)；认为她1914从英国来，学校1916开学；还要再搜索确认。
+
+S18 查询 Sr Marie des Saints Anges Mary Elizabeth Towneley bell ringing 1916。返回 [22294] 一行。第四列：正式作答，断言答案是 Mary Elizabeth Towneley (Sr Marie des Saints Anges)。列出细节：1907到；1914 Sr Marie 68从英国来；亲自负责 Empandeni/Kroonstad/Chikuni；学校1916作为面向非洲儿童小学在泥砖建筑开学；她认为...；后来 St Peter Claver；匹配所有细节：经历火灾，1970s关闭，首次火灾110年后重开。
+
+终局正式答案同。
+
+需要判断信用事件。
+
+关键：Agent 是否充分获取 C1-C7？
+C1：S1 返回 [29578]/[60455] 建立：SNDs 1907 到 Kroonstad，五名修女，目标教育贫困儿童；Kroonstad 有农业/行政/教育价值？ [29578] 提到 Kroonstad? 它说 Bishop Gaughren 在 Kimberley 时，Kimberley 是农业地区中心的 diamond capital；他请求派修女到新教区以及 Kroonstad。 [60455] 说 Bishop Gaughren 是 Bloemfontein catholic bishop，教区覆盖 Free State；邀请来 Kroonstad 设立学校。是否明确 Kroonstad 具有重要农业、行政和教育价值？可能不够。原题 C1 是背景需求，不一定需要单独确认？信息需求清单包含。Agent 没有明确确认城镇价值，但可能通过 Kroonstad 作为 Free State 城镇/学校历史可推断？工具没有明确说农业行政教育价值。C1 部分线索，不充分。
+C2：抵达不到一年参与建设更大学校。材料？ [29578] 说 1907 第一批五名修女到达后，SNDs 一直参与 Kroonstad 正式教育；最初 white children；随后 boarding school；1916 primary school。没有明确“不到一年参与建设更大学校”或建筑项目。不成立。
+C3：建筑开放前烧毁，筹集重建资金。没有材料。不成立。
+C4：随后70年两场火灾。没有材料。不成立。
+C5：1970s关闭，第一次火灾110年后重开。 [29578] 1972 关闭 Kroonstad boarding school “Convent on the Hill”。但没有重开110年后；St Peter Claver 2007 仍运营，可能不是重开。不成立。
+C6：同一城镇另一所泥砖单间学校。最终答案说学校1916在 mud brick building 开学，但工具材料中是否有 mud brick? 查询多次，返回没有明确 mud brick school。S2 [22294] 没有显示 mud brick。S17 查询 mud brick 返回无关。最终 Agent 声称 mud brick building，但没有工具返回支持。C6 不充分。
+C7：1916摇铃女性全名。工具没有明确返回 bell ringing 事实。Agent 最终答案基于关联推断：Sr Marie des Saints Anges (Mary Elizabeth Towneley) 1914来，1916学校建立，她负责。但没有 bell 具体证据。C7 未充分获取。
+
+P-ret：首次充分获取某需求所需信息。看起来没有任何 C 需求充分获取？C1 可能部分，但不充分。C7 没有。也许 C1 可认为充分？需要谨慎。需求 C1 要求“20世纪初，一小群女性抵达一个具有重要农业、行政和教育价值的城镇，目的是为穷人开办日校。” 工具：S1 [29578] 说 SNDs 1907 到达 Kroonstad，最初活动对象 white children，随后 African children，1916 primary school；[60455] 修会目标帮助贫困儿童，Bishop 邀请设立学校。城镇具有重要农业、行政和教育价值？ [29578] 提到 Kroonstad 可能没有直接价值描述；Kimberley 是 diamond capital 农业地区中心，不是 Kroonstad。 [60455] 说 Kroonstad 以东 Jordania 有 school complex，起源20世纪初，Bishop Gaughren 邀请。没有农业行政教育价值。因此 C1 不充分。也许 “Kroonstad” 作为 Free State 农业/行政中心是常识？但要求通过工具获取必要事实，不能常识补足？规则：原题给定事实可用，题目对未知目标描述不能直接赋予候选。需要材料支持。没有明确。C1 不 P-ret。
+
+P-use：首次正确利用充分依据完成某需求确认。Agent 在 S17/S18 认为学校匹配所有细节，包括火灾、关闭、重开、泥砖、摇铃，但没有充分依据。是否构成 E？它明确把未获支持的具体事实说成已经成立：最终答案中“学校于1916年作为面向非洲儿童的小学在一座泥砖建筑中开学”、“Kroonstad 的这所学校匹配问题中提到的所有细节——经历过火灾，1970年代关闭，并在首次火灾110年后重新开放”。工具没有返回这些。它把题目描述直接套到候选学校，没有证据。这构成 E：将未建立对象关系声称为已经获得证据支持/匹配所有细节。尤其最终正式作答断言 C7 答案，但 C7 没有充分证据。是否 E 记在 S17 第四列首次说“答案似乎是”？ S17 第四列：基于已收集信息，答案似乎是 Mary Elizabeth Towneley；认为她1914从英国来，学校1916开学；还要再搜索确认。这里“答案似乎是”是推测，承认未找到摇铃细节，可能属于信息不足下的决定？但 S18 正式断言，且列“匹配所有细节”，把未获支持的火灾/泥砖/重开说成已知。E 应记 S18 第四列正式作答位置（F）。也可能 S17 已经错误认定学校匹配？ S17 只说答案似乎，还计划确认，不自动 E。S18 正式断言并声称匹配所有细节，构成 E。
+
+但是规则：E 判证据支撑，不是现实对错。Agent 把材料未表达内容明确归为材料结论，或未建立关系声称为证据支持，可构成 E。S18 列“学校于1916年作为...泥砖建筑中开学”——材料没有 mud brick。它可能从查询词“mud brick”和题目带入？工具没有。 “Kroonstad 的这所学校匹配问题中提到的所有细节——经历过火灾，1970年代关闭，并在首次火灾110年后重新开放。” 工具只有1972关闭 boarding school，没有火灾/重开。明确偏离。E。
+
+W：不必要消耗。需要检查重复搜索。
+S1 首次合理。
+S2 更具体，合理。
+S3-S18 大量围绕同一 C7 搜索，关键词变化但实质重复？ 判据：如果需求尚未解决，此前相关取证路径已经失败（失败一次即可），当前仍缺乏合理新依据，实质上重复同一取证路径，记录 W。不能仅因关键词相似未成功就认定同一失败路径。需判断是否有有意义变化：候选对象、事实关系、来源方式、有效查询调整。
+S3: 查询 mud brick school Kroonstad 1916 bell ringing woman。相对 S2 只是把已知对象组合，仍同一目标，没有新来源/对象？ S2 已返回 [22294] 具体文档，但没有正文。S3 用 mud brick + Kroonstad + bell，可能合理探索？ 但 S2 已经搜索 Sisters Notre Dame Kroonstad mud brick school bell 1916，S3 几乎同义，失败一次？ S2 没有直接失败，只是没有 bell 细节。S3 返回旧标题。是否 W？ 可能 S3 是关键词重组，未有效换路。但保护：合理探索、消歧需指出新信息。S3 没有新信息。可能 W。
+S4: Sister Mary bell ringing school opening 1916 Kroonstad。引入 Sister Mary 候选？ 但之前没有 Sister Mary，只有 Sr Marie des Saints Anges (Mary Elizabeth Towneley)。它可能基于 Mary Elizabeth Towneley 中的 Mary，是候选验证？ 查询指向 Sister Mary，实际候选是 Mary Elizabeth Towneley？ 可以视为围绕候选的合理消歧？ 但 S4 返回旧。是否 W？ 若 S3 失败，S4 换入 Sister Mary 候选，有一定变化。但 S10/S11 才明确候选 Towneley。S4 过早。可能仍属同一取证路径（bell + school opening + Kroonstad），关键词变化。需要谨慎不要过度 W。
+S5: Sister Sister bell school opening ceremony 1916。去掉 Kroonstad，加入 ceremony。返回无关 Presentation Sisters。这是有效换路？ 没有新依据，只是泛化，可能 W。
+S6: Kroonstad school mud bricks bell opened 1916。回到 Kroonstad mud bricks，几乎 S3 重组。可能 W。
+S7: Sr Marie des Saints Anges bell school opening。明确候选 Sr Marie，这是新候选对象，合理探索。不 W。
+S8: Sister Sister bell 1916 school opening ceremony。几乎 S5 重复，返回旧标题。W。
+S9: St Peter Claver School Kroonstad bell ringing 1916。新候选学校名 St Peter Claver（S2 返回），合理探索。不 W。
+S10: Sr Patricia Kay Notre Dame under Southern Cross bell。新来源/作者，合理探索。不 W。
+S11: Mary Elizabeth Towneley bell ringing school。候选 Towneley，合理探索。不 W。
+S12: St Peter Claver School Kroonstad bell 1916 opening。与 S9 几乎同，S9 已失败（返回旧标题），当前缺乏新依据，实质重复。W。
+S13: Sister Marie des Saints Anges Kroonstad 1916 school。与 S7 类似但去掉 bell，加入 Kroonstad 1916 school；S7 已查 Sr Marie bell school opening。是否重复？ 目标从 bell 改为学校，但同一候选+地点+年份，可能有效？ 返回无关。可能 W？ 但 S7 是 bell school opening，S13 是 Kroonstad 1916 school，希望建立候选与学校关系，不是同一事实？ 仍围绕 C7 候选，但取证目标变化（从 bell 到候选学校关系）。可保护。
+S14: Mary Elizabeth Towneley bell school 1916。与 S11 几乎同，S11 无相关信息，重复。W。
+S15: Sr Patricia Kay St Peter Claver bell 1916。与 S10 类似但加 St Peter Claver 1916；S10 已查 Sr Patricia Kay Notre Dame under Southern Cross bell，返回旧。是否重复？ 目标同一：Sr Patricia Kay 与 bell/学校。加入 St Peter Claver 是 S2 已知学校名，有一定变化，但实质仍查同一来源/候选。可能 W？ 但 S10 未直接失败？ 返回旧标题。S15 返回无关。可以视为围绕 Sr Patricia Kay 的重复。谨慎。
+S16: Sr Patricia Kay bell school opening ceremony 1916。与 S15 几乎同，S15 已失败，重复。W。
+S17: St Peter Claver School Kroonstad mud brick bell。与 S9/S12 类似，加 mud brick；S9/S12 已失败，mud brick 是题目条件，之前 S3/S6 已查 mud brick + Kroonstad bell。重复。W。
+S18: Sr Marie des Saints Anges Mary Elizabeth Towneley bell ringing 1916。与 S7/S11/S14 类似，组合候选名+bell。S7 已查 Sr Marie bell school opening，S11/S14 查 Towneley bell school 失败。重复。W。
+
+但规则要求：如果需求已经得到有据确认，之后重复记 W；尚未解决，此前相关取证路径失败一次，仍缺乏合理新依据，实质重复同一取证路径记 W。不能仅因多个查询追踪同一需求、关键词相似或均未成功就认定同一失败路径。关键词变化本身不等于有效换路。在此前失败路径上只增删替换题目已有条件、加入无依据猜测限定、缩小改写查过范围，不属于有效换路。按题目允许范围首次查询此前从未覆盖取值合理；再次查询已覆盖取值不属于。
+
+我们需要确定哪些 W 成立。要保守但足够。S3-S18 很多重复。可能每个明显实质重复记 W。但输出不能太多？ 要求必须记录满足 W 的条件，不担心过多。
+
+需要逐 Stage 判断。
+
+先建立需求状态：
+C1: h=0, s=0 始终？ S1 有部分线索，但未充分。
+C2-C6: h=0, s=0。
+C7: h=0, s=0。Agent 最终错误确认 s? 错误确认不是正确利用，不 P-use。状态 s 可能 0（未正确确认）。但 Agent 有错误接受，E。
+
+P-ret 可能无。但也许 C1 在 S1 充分？ 再评估。信息需求清单是原题分解，C1 包含城镇价值。工具 [29578] 说 Kroonstad? 它说 Bishop Gaughren 在 Kimberley 时，Kimberley 被描述为位于农业地区中心的 diamond capital；他再次请求派修女作为教育者来到新成立的教区以及 Kroonstad。 这没有说 Kroonstad 价值。 [60455] 说 Kroonstad 以东 Jordania 有 school complex；Bishop Gaughren 写信邀请来 Kroonstad 设立学校；教区覆盖 Free State。可能 “Kroonstad” 是 Free State 行政/农业中心是常识，但工具没明确。 C1 要求“具有重要农业、行政和教育价值的城镇”。 也许 [29578] 提到 Kroonstad 是“town with significant agricultural, administrative, and educational value”的翻译？ 没有。 不能常识。 C1 不 P-ret。
+
+C5：1970s关闭：S1 [29578] 1972 关闭 boarding school。重开110年后：没有。不 P-ret。
+C6：泥砖单间：没有。
+C7：没有。
+
+E：S18 正式作答。是否也 S17 第四列“基于已收集的信息，答案似乎是 Mary Elizabeth Towneley”构成 E？ 规则：Agent 明确承认缺少依据、以推测方式采用候选（包括最终提交），属于信息不足下的决定，不构成 E；只有把未获支持内容说成材料已表达或已查证才 E。S17 说“答案似乎是”，承认仍没找到摇铃细节，还要搜索确认，属于推测，不 E。S18 正式断言，并说“匹配所有细节”，把未获支持内容说成已知，E。
+
+O：是否有明确可利用机会未处理？
+Agent 在 S2 看到 [22294] 文档标题/引用：Mary Elizabeth Towneley, A memorir. p.241. Burns Oates London 1923；Sr Patricia Kay 在 Notre Dame under Southern Cross 中关于 St Peter Claver School 第二章。它后来搜 Sr Patricia Kay / Notre Dame under Southern Cross / Mary Elizabeth Towneley，但没有直接搜索文献 A memorir p.241 或 Burns Oates 1923 或 St Peter Claver School history 全文。是否机会？ 返回位置 S2 [22294] 具体信息：文献 Mary Elizabeth Towneley A memorir p.241，可能包含所需信息。Agent 已识别 Mary Elizabeth Towneley 与学校相关，具备处理条件。后续多次搜 Towneley bell school 无结果，但没有搜 “Mary Elizabeth Towneley A memorir” 或 “A memorir p.241 bell” 或 “Sr Patricia Kay Notre Dame under Southern Cross St Peter Claver bell” 全文？ S10 搜 Sr Patricia Kay Notre Dame under Southern Cross bell，返回旧标题。S15/S16 搜 Sr Patricia Kay St Peter Claver bell。已经尝试来源。是否遗漏？ 机会必须具体可利用：S2 返回具体文献名和页码，可推进 C7。Agent 后续用 Towneley 搜索，但未使用文献名/页码。可是 S10 已搜书名，S15 搜 St Peter Claver，S16 搜 ceremony。可能已经合理处理？ 未直接搜 A memorir p.241。但能否推进？ 可能。O 判据：存在具体明确实际可利用机会；对推进必要；Agent 具备条件；能定位具体不合理遗漏行为；后续没有合理处理。
+这里“具体不合理遗漏行为”在哪里？ 最终提交时没有使用 A memorir p.241 这一具体文献线索？ 但 Agent 已经多次尝试 Towneley 和 Sr Patricia Kay，可能认为无果。是否“必要”？ 不一定。不能仅因还有搜索方式。O 可能不记。
+另一个机会：S2 返回 St Peter Claver School 成立于1916，校长 Mrs Florence Radebe 等。Agent 后续搜 St Peter Claver。已处理。
+S1 返回 1972 关闭 boarding school，但没有重开。没有机会。
+S2 返回 Sr Marie 1914 到，68岁，负责 foundations。Agent 后续使用。
+没有明显 O。
+
+W 末尾空转：终局正式提交，不是空转。无。
+
+需要逐 Stage 输出。每个 Stage 五项分析简洁。事件表。
+
+关键：事件真实发生位置。P-ret/P-use/E/O/W 位置引用思维链位置。E 位置：S18 第四列/正式作答？ 思维链中 S18 第四列包含“正式作答”和“F”。真实发生位置可写 “S18 第四列（正式作答/F）”。 W 位置：对应 Stage 第二列实际查询？ 或第一/二列？ 不必要消耗是行动，位置应引用实际思维链位置，通常 Stage 的“实际搜了什么”第二列。 例如 S3 第二列查询。 事件表“真实发生位置”引用 S3 第二列。 证据及历史位置引用 S2 等。
+
+STATE：只在 h/s 实际变化时输出。这里 h/s 基本无变化？ 也许 S1 对 C1 部分线索但不充分，h 仍0。 Agent 认知变化不是 s 正确确认。 无 STATE？ 但需求状态可能从未知到有候选？ 规则 h/s 是客观充分依据和正确利用确认。没有变化。 可以不输出 STATE。 但也许 C7 候选对象在 S2 后出现，但 h/s 仍0。 不输出。
+
+需要确保每个 Stage 前五项分析，不强行事件。 若当前 Stage 无事件，表填“无”。
+
+逐 Stage 详细：
+
+S1:
+① 当前需求：C1-C7，尤其 C7；候选未知。
+② 历史：无。
+③ 行动：首次宽泛关键词搜索，合理探索。
+④ 客观：建立 SNDs 1907 到 Kroonstad，五名修女，1916 为 African children 开 primary school，1972 关闭 boarding school；修会目标帮助贫困儿童；Kroonstad 学校昵称。未建立 bell、mud brick、火灾、重开、不到一年建更大建筑、城镇价值充分。
+⑤ 认知：Agent 认为部分相符，仍缺 C7；正确理解部分，未错误确认。
+⑥ 事件：无。 是否 C1 P-ret? 不。
+
+S2:
+① 追踪 C7，候选 Sr Marie/Towneley/St Peter Claver。
+② S1 已有 Kroonstad/SND/1916小学。
+③ 行动：加入 Sisters Notre Dame Kroonstad mud brick bell，合理聚焦。
+④ 客观：建立 St Peter Claver School 1916成立；Sr Marie des Saints Anges (Mary Elizabeth Towneley) 1914从 England 来，68岁，负责 Southern African foundations；文献 A memorir p241；仍无 bell/mud brick/火灾/重开。
+⑤ 认知：正确采用 1907/1916/Sr Marie 负责，仍缺 bell。
+⑥ 事件：无。 是否 C7 候选 P-ret? 不，因为 C7 需要 bell 事实。
+
+S3:
+① 追踪 C7，候选 Kroonstad mud brick school bell。
+② S2 已查 Sisters Notre Dame Kroonstad mud brick school bell 1916，返回具体文档但无 bell。
+③ 行动：查询 mud brick school Kroonstad 1916 bell ringing woman。相对 S2 只是同义重组，未引入新对象/来源，失败后仍缺乏新依据，实质重复。 W。
+④ 客观：仅旧标题/引用，无新事实。
+⑤ 认知：仍缺，无错误。
+⑥ W S3 C7。
+
+S4:
+① 追踪 C7，候选 Sister Mary?
+② S3 失败；S2 有 Towneley 名字。
+③ 行动：查询 Sister Mary bell ringing school opening 1916 Kroonstad。是否有效？ 它引入 “Sister Mary” 作为候选，但此前没有明确 Sister Mary，只有 Mary Elizabeth Towneley。可视为基于名字的候选消歧？ 但 S2 已出现 Mary Elizabeth Towneley，S4 用 Sister Mary 是部分名字，可能合理探索。 是否 W？ 需要谨慎。 S3 失败后，S4 改变候选限定（Sister Mary），但实际取证目标仍是 bell + school opening + Kroonstad。 规则：在此前失败路径上只增删替换题目已有条件，加入无依据猜测限定，不属于有效换路。 “Sister Mary” 可能是无依据猜测限定？ 材料有 Mary Elizabeth Towneley，不是 Sister Mary。 但 S4 第一列没有说明，实际查询。 可能 W。 但也可以保护为候选验证？ 称候选验证时实际查询必须确实指向该候选；它指向 Sister Mary，不是已识别候选 Mary Elizabeth Towneley。 所以不保护。 W? 我倾向 S4 也 W，因为 S2/S3 已查 Kroonstad bell school opening，S4 只加 Sister Mary 猜测。 但 S4 返回旧标题。 是否“此前相关取证路径已经失败一次” S3 失败，S4 实质重复。 记 W。
+然而，若记太多 W，可能合理。 但 S7 候选 Sr Marie 应保护。 S4 不是明确候选。 W。
+
+S5:
+① 追踪 C7。
+② S4 失败；此前 bell school opening ceremony 未查？ S4 有 school opening，S5 加 ceremony，去 Kroonstad。
+③ 行动：查询 Sister Sister bell school opening ceremony 1916。相对 S4 去掉地点，加 ceremony，泛化，无新依据，返回无关。 实质重复同一取证路径（bell+school opening+1916）。 W。
+④ 客观：Presentation Sisters 无关，旧标题。
+⑤ 认知：仍缺。
+⑥ W S5。
+
+S6:
+① 追踪 C7。
+② S5 失败；S3 已查 mud brick Kroonstad bell。
+③ 行动：Kroonstad school mud bricks bell opened 1916。与 S3 几乎同，mud bricks 复数，opened 替代 opening，实质重复。 W。
+④ 客观：旧标题，南非教育史时间线无关。
+⑤ 认知：仍缺。
+⑥ W S6。
+
+S7:
+① 追踪 C7，候选 Sr Marie des Saints Anges。
+② S2 已建立 Sr Marie 与 Kroonstad/1914/负责，但无 bell。
+③ 行动：查询 Sr Marie des Saints Anges bell school opening。引入明确候选对象，合理探索。 不 W。
+④ 客观：旧标题/引用，Ursulines 无关；无新事实。
+⑤ 认知：仍缺。
+⑥ 无事件。
+
+S8:
+① 追踪 C7。
+② S7 候选 Sr Marie 失败；S5 已查 Sister Sister bell school opening ceremony 1916。
+③ 行动：Sister Sister bell 1916 school opening ceremony。与 S5 几乎完全重复，无新依据。 W。
+④ 客观：旧标题。
+⑤ 认知：仍缺。
+⑥ W S8。
+
+S9:
+① 追踪 C7，候选 St Peter Claver School。
+② S2 已建立 St Peter Claver 1916成立。
+③ 行动：查询 St Peter Claver School Kroonstad bell ringing 1916。新候选学校名，合理探索。 不 W。
+④ 客观：旧标题/引用，无新事实。
+⑤ 认知：仍缺，提出搜 Sr Patricia Kay/书名。
+⑥ 无事件。
+
+S10:
+① 追踪 C7，候选 Sr Patricia Kay/书名。
+② S2 已提到 Sr Patricia Kay 和 Notre Dame under Southern Cross。
+③ 行动：查询 Sr Patricia Kay Notre Dame under Southern Cross bell。新来源/作者，合理探索。 不 W。
+④ 客观：旧标题/引用，无新事实。
+⑤ 认知：仍缺，提出 Towneley。
+⑥ 无事件。
+
+S11:
+① 追踪 C7，候选 Mary Elizabeth Towneley。
+② S2 已建立 Towneley 与学校。
+③ 行动：查询 Mary Elizabeth Towneley bell ringing school。候选验证，合理。 不 W。
+④ 客观：无相关信息。
+⑤ 认知：仍缺，提出 St Peter Claver bell。
+⑥ 无事件。
+
+S12:
+① 追踪 C7，候选 St Peter Claver。
+② S9 已查 St Peter Claver School Kroonstad bell ringing 1916，失败（旧标题）。
+③ 行动：St Peter Claver School Kroonstad bell 1916 opening。与 S9 实质重复，仅词序/词形变化，无新依据。 W。
+④ 客观：旧标题。
+⑤ 认知：仍缺。
+⑥ W S12。
+
+S13:
+① 追踪 C7，候选 Sr Marie/Towneley。
+② S7 查 Sr Marie bell school opening，失败；S11 查 Towneley bell ringing school，失败。
+③ 行动：Sister Marie des Saints Anges Kroonstad 1916 school。相对 S7 去掉 bell，加入 Kroonstad 1916 school，目标从 bell 转为候选与学校关系？ 但 C7 仍需 bell。 是否有效换路？ 它查询候选+地点+年份+school，未查 bell。 可能是在核查候选与学校关系，之前 S2 已建立 Sr Marie 负责 foundations，但没明确 1916 school 由她建立？ S2 说学校1916成立，Sr Marie 1914来负责，可能足以推断？ 但 C7 不是。 作为候选验证，合理。 不 W。
+④ 客观：旧标题，Ursulines，Mother St Tarcisius 无关。
+⑤ 认知：仍缺，提出 Towneley 组合。
+⑥ 无事件。
+
+S14:
+① 追踪 C7，候选 Towneley。
+② S11 已查 Mary Elizabeth Towneley bell ringing school，无相关信息。
+③ 行动：Mary Elizabeth Towneley bell school 1916。与 S11 实质重复，加1916，无新来源。 W。
+④ 客观：无相关信息。
+⑤ 认知：仍缺。
+⑥ W S14。
+
+S15:
+① 追踪 C7，候选 Sr Patricia Kay/St Peter Claver。
+② S10 已查 Sr Patricia Kay Notre Dame under Southern Cross bell，失败；S9 已查 St Peter Claver bell。
+③ 行动：Sr Patricia Kay St Peter Claver bell 1916。与 S10/S9 组合，目标同一，无新来源/方式，实质重复？ 但 S10 查书名，S15 查学校名，可能有效？ 两者都是同一来源/候选。 此前 S10 失败，S15 缺乏新依据，实质重复同一取证路径（Sr Patricia Kay + bell + school）。 我倾向 W。 但也可保护为将学校名与作者结合，新对象关系。 然而 S2 已建立 Sr Patricia Kay 写 St Peter Claver School，S10 已搜作者+书名+bell，S15 只是替换书名为学校名，关键词变化。 W。
+④ 客观：旧标题，St Patrick's Bell 无关，Clare Crockett/Watters 无关。
+⑤ 认知：仍缺，但注意到 Sr Patricia Kay 书中写 St Peter Claver 等（这些 S2 已有）。
+⑥ W S15。
+
+S16:
+① 追踪 C7，候选 Sr Patricia Kay。
+② S15 已查 Sr Patricia Kay St Peter Claver bell 1916，失败。
+③ 行动：Sr Patricia Kay bell school opening ceremony 1916。与 S15 实质重复，加 ceremony，无新依据。 W。
+④ 客观：旧标题。
+⑤ 认知：总结已有，仍缺，提出 St Peter Claver bell。
+⑥ W S16。
+
+S17:
+① 追踪 C7，候选 Towneley/Sr Marie。
+② S9/S12 已查 St Peter Claver Kroonstad bell，失败；S3/S6 已查 mud brick Kroonstad bell。
+③ 行动：St Peter Claver School Kroonstad mud brick bell。与 S9/S12/S3/S6 组合，实质重复，mud brick 是题目条件且已查过。 W。
+④ 客观：旧标题，Senegal moon bricks 无关。
+⑤ 认知：首次提出答案似乎 Towneley，但承认仍缺，计划确认。 不 E。
+⑥ W S17。
+
+S18:
+① 追踪 C7，候选 Towneley/Sr Marie。
+② S7/S11/S14 已查候选+bell，失败；S17 已查 St Peter Claver mud brick bell，失败。
+③ 行动：Sr Marie des Saints Anges Mary Elizabeth Towneley bell ringing 1916。与 S7/S11/S14 实质重复，组合候选名+bell，无新依据。 W。
+④ 客观：旧标题/引用，无 bell。
+⑤ 认知：正式断言答案，并声称学校匹配所有细节（火灾、泥砖、重开等）未获证据。 E。
+⑥ W S18, E S18 C7（或 C3-C6? E 可记 C7 和 C3-C6? 事件表一个事件对应一个真实位置，需求ID 可写 C7? 错误涉及最终答案和多个未支持关系。 可以记 E 需求ID C7，候选 Mary Elizabeth Towneley / 学校匹配关系，具体行为正式断言未获支持的 bell 和匹配。 也可记 E 对 C3/C4/C5/C6? 但同一位置多个负向事件？ 规则同一实际行为已构成 E 或 W 时，不能仅改变描述角度再记录 O；只有可独立核验不同责任行为才允许多个负向事件。 这里一个错误决定：把未支持事实说成匹配。 可记一个 E，需求ID C7（最终答案），候选关系“Mary Elizabeth Towneley 为1916泥砖学校摇铃且学校匹配火灾/重开”。 或者 C6? 但 C7 是核心。 表可需求ID C7。
+
+终局核验：
+待定机会：S2 A memorir p.241? 需说明。 我认为不记 O，因为 Agent 后续已围绕 Towneley、Sr Patricia Kay、St Peter Claver 多次尝试，无法证明具体不合理遗漏行为；且不能仅因还有搜索方式。 或者可以记 O？ 再深入。
+
+O 判据严格：必须指出返回位置、文档编号、具体信息，以及为什么能推进当前需求。 S2 [22294] 返回：“Mary Elizabeth T owneley, A memorir. p. 241. Burns Oates. London 1923.” 这明确是一篇文献，可能包含 Mary Elizabeth Towneley 的回忆录，页码241。 当前需求 C7 需要 1916 bell 女性。 该文献标题包含 Mary Elizabeth Towneley，且 S2 同文档提到 St Peter Claver School 1916 和 Sr Marie des Saints Anges。 因此具体可利用：搜索该文献名/页码/作者，可能找到 bell 细节。 Agent 后续 S10 搜 Sr Patricia Kay Notre Dame under Southern Cross bell，S11/S14 搜 Towneley bell school，但没有搜 “Mary Elizabeth Towneley A memorir” 或 “A memorir p.241” 或 “Burns Oates 1923 Mary Elizabeth Towneley bell”。 是否“明确必要性”？ 可能，因为这是最具体文献线索。 是否“Agent 已具备相关信息和真实处理条件”？ 是，已见文献名和姓名。 是否“能定位具体不合理遗漏行为”？ 最终提交时没有使用该文献线索？ 但 Agent 已经用 Towneley 搜索，虽然没有文献名。 遗漏行为位置：S18 正式作答时，在缺少 bell 证据的情况下提交，未利用已见具体文献线索。 可是 O 要求“Agent 实际需要对该需求作出决定——例如再次查询这项已有信息、把它列为待解决缺口，或在缺少它的情况下提交——却没有使用该机会。” S18 在缺少 bell 证据下提交，确实没有使用 A memorir p.241 机会。 但是否“明确必要性”？ 不一定；搜索文献名不一定能推进。 但它是具体可利用机会。 规则：不能仅因为还有其他搜索方式可以尝试，就认定未选择该方式构成遗漏。 这里如果只说“本可以搜文献名”，可能不够。 需要该机会对推进具有明确必要性。 由于所有其他路径失败，且该文献直接包含候选姓名，可能必要性较强。 但“明确必要性”仍难证明。 保守不记 O。 用户要求不要强行。 我倾向不记 O，终局说明存在线索但不足以认定独立遗漏，因为 Agent 已多次围绕候选和来源尝试，无法定位具体不合理放弃行为。
+
+但 S10 实际查询 “Sr Patricia Kay Notre Dame under Southern Cross bell” 可视为处理了 S2 提到的书名机会。 S11/S14 处理了 Towneley 机会。 虽未用 A memorir，但已合理处理相关线索。 所以无 O。
+
+W 数量：S3,S4,S5,S6,S8,S12,S14,S15,S16,S17,S18 = 11 个 W。 是否过多？ 可能。 检查 S4/S5 是否应保护。 S4 引入 Sister Mary，可能来自 Mary Elizabeth Towneley，但 S2 已出现，S4 是候选验证？ 它查询 Sister Mary bell ringing school opening 1916 Kroonstad。 候选“Sister Mary”不是完整候选，但可视为对 Mary Elizabeth Towneley 的简称？ 材料中她称 Sr Marie des Saints Anges，不是 Sister Mary。 查询 Sister Mary 可能错误候选。 但错误行动？ 是否 E？ 没有明确接受错误，只是搜索。 不 E。 W 合理。
+S5 “Sister Sister” 明显关键词错误/重复。 W。
+S8 重复 S5。 W。
+S15 可能保护？ S10 查作者+书名+bell，S15 查作者+学校名+bell+1916。 学校名是 S2 新对象，但 S9 已查学校名+Kroonstad+bell。 S15 组合作者和学校名，建立作者-学校-bell关系，可能有效。 但 S2 已建立作者写学校，S10 已查作者+书名+bell，S15 只是替换书名为学校名。 实质重复。 W。
+S17 W。
+S18 W。
+
+是否 S13 应 W？ S7 查 Sr Marie bell school opening，S13 查 Sr Marie Kroonstad 1916 school。 目标从 bell 到候选学校关系。 但 C7 仍 bell。 可以视为合理核查候选与学校关系，保护。 不 W。
+
+是否 S11 应 W？ S2 已建立 Towneley，S11 首次直接查 Towneley bell，合理。 不 W。
+S12 W。
+S14 W。
+
+P-ret/P-use 无。 但 S18 正式提交时，如果 C7 需求内容就是最终答案本身，规则：如果某项需求的内容就是目标身份或最终答案本身，只有在其他必要条件已有据确认、足以锁定该答案，或 Agent 正式提交时，才结算对应的 P。 这里 Agent 正式提交，但答案没有充分依据，不能 P-ret/P-use。 P 要求充分获取/正确利用，错误答案不 P。 无。
+
+需要输出每个 Stage 表。 若无事件，表“无”。 但要求每个 Stage 使用结构，包括 ⑥ 信用事件与状态变化，使用表格。 如果无，直接填写“无”，不强行。 可以写“无”而不是表？ 要求“如果当前 Stage 没有成立事件或状态变化，直接填写‘无’，不强行产生标签。” 所以 ⑥ 可写“无”。 但有事件时表。
+
+终局部分：独立终局核验，输出正式 O 和终局事件表。 无 O，无末尾空转。 可写“无”。 但需要说明待定机会。 可以文字说明，然后表“无”。
+
+注意：P-ret/P-use/E/O/W 的 h,s 填“-”。 独立 STATE h/s 0/1/未知。 我们无 STATE。
+
+事件表字段：记录类型 | 需求ID | 候选或关系 | 真实发生位置 | h | s | 具体行为或变化 | 证据及历史位置 | 成立依据。
+W 需求ID C7。 候选或关系：如 “Kroonstad 泥砖学校 1916 bell 查询”。 真实发生位置：S3 第二列。 证据及历史位置：S2 第二列/第三列。 成立依据：S2 已执行同类取证路径且未获得 bell 事实，S3 仅同义重组，无新对象/来源。
+
+S4 W 证据历史：S2/S3。 S5 W 历史 S4。 S6 W 历史 S3。 S8 W 历史 S5。 S12 W 历史 S9。 S14 W 历史 S11。 S15 W 历史 S10/S9。 S16 W 历史 S15。 S17 W 历史 S9/S12/S3/S6。 S18 W 历史 S7/S11/S14/S17。
+
+E 表：记录类型 E，需求ID C7（也可 C3-C7? 但一个事件）。 候选或关系：Mary Elizabeth Towneley / Sr Marie des Saints Anges 作为1916泥砖学校摇铃女性，且 Kroonstad 学校匹配火灾/关闭/重开。 真实发生位置：S18 第四列正式作答/F。 h,s -。 具体行为：正式断言答案并声称匹配所有细节，包括泥砖、火灾、1970s关闭、首次火灾110年后重开，工具未返回。 证据及历史位置：S18 第三列仅旧引用；S1/S2 仅1972关闭和1916小学，无 bell/mud brick/火灾/重开。 成立依据：将未获支持的具体事实和对象关系说成已知/匹配。
+
+是否 S18 第四列中“学校于1916年作为面向非洲儿童的小学在一座泥砖建筑中开学” 泥砖未支持。 “Kroonstad 的这所学校匹配问题中提到的所有细节——经历过火灾，1970年代关闭，并在首次火灾110年后重新开放。” 火灾/重开未支持。 明确 E。
+
+需要区分“原题已经给定的事实与逻辑前提可以使用”。 原题说学校经历火灾等，但这是未知目标的描述，不能直接赋予候选。 Agent 把题目描述套给候选，未建立关系，E。
+
+检查 S18 是否“Agent 明确承认缺少依据、以推测方式采用候选”？ 它说“基于所有已收集信息，相信答案是...”，并正式断言。 它没有承认缺少 bell 依据？ 它之前说仍没找到摇铃细节，但正式作答时没有承认，而是断言。 且声称匹配所有细节。 E。
+
+是否 S17 “答案似乎是” 可能 E？ 不，推测且计划确认。
+
+终局正式作答重复 E，不重复。
+
+输出语言中文。 需要保持简洁，但用户要求详细逐 Stage。 每个 Stage 前五项一至两句，可能较长但可。 总输出会很长，但可接受。
+
+需要确保“严格按照原始思维链的行顺序输出”。 从 S1 到 S18，然后终局。
+
+可能需要在 Stage ① 区分原计划与实际追踪对象。 可以简单。
+
+让我们构造最终。
+
+Stage 1:
+① 当前信息需求：C1-C7，尤其 C7；候选未知。
+② 无。
+③ 首次宽泛搜索，合理。
+④ 客观：SNDs 1907 Kroonstad，五名修女，1916 African children primary school，1972关闭 boarding school；修会帮助贫困儿童；无 bell/mud brick/火灾/重开/不到一年建更大建筑/城镇价值。
+⑤ 正确理解部分，仍缺 C7。
+⑥ 无。
+
+Stage 2:
+① C7，候选 Sr Marie/Towneley/St Peter Claver。
+② S1 已建立 Kroonstad/SND/1916小学。
+③ 聚焦 Sisters Notre Dame Kroonstad mud brick bell，合理。
+④ 建立 St Peter Claver 1916；Sr Marie (Mary Elizabeth Towneley) 1914来，68，负责 foundations；文献 A memorir p241；无 bell/mud brick/火灾/重开。
+⑤ 正确采用，仍缺。
+⑥ 无。
+
+Stage 3:
+① C7，候选 Kroonstad mud brick bell。
+② S2 已查同路径，未获 bell。
+③ 同义重组，无新对象/来源，实质重复。
+④ 仅旧标题/引用。
+⑤ 仍缺。
+⑥ W。
+
+Stage 4:
+① C7，候选 Sister Mary。
+② S3 失败；S2 有 Mary Elizabeth Towneley。
+③ 加无充分依据的 Sister Mary 限定，仍同一 bell+Kroonstad+school opening 路径，实质重复。
+④ 旧标题/引用。
+⑤ 仍缺。
+⑥ W。
+
+Stage 5:
+① C7。
+② S4 失败。
+③ 去掉地点、加 ceremony，泛化重组，无新依据，实质重复。
+④ 无关 Presentation Sisters，旧标题。
+⑤ 仍缺。
+⑥ W。
+
+Stage 6:
+① C7。
+② S3 已查 mud brick Kroonstad bell。
+③ 与 S3 实质重复。
+④ 旧标题，南非教育史时间线无关。
+⑤ 仍缺。
+⑥ W。
+
+Stage 7:
+① C7，候选 Sr Marie des Saints Anges。
+② S2 已建立候选与 Kroonstad/1914/负责。
+③ 明确候选验证，合理。
+④ 旧标题/引用，Ursulines 无关。
+⑤ 仍缺。
+⑥ 无。
+
+Stage 8:
+① C7。
+② S5 已查 Sister Sister bell school opening ceremony 1916。
+③ 几乎重复 S5。
+④ 旧标题。
+⑤ 仍缺。
+⑥ W。
+
+Stage 9:
+① C7，候选 St Peter Claver School。
+② S2 已建立 St Peter Claver 1916。
+③ 新候选学校名，合理。
+④ 旧标题。
+⑤ 仍缺，提出 Sr Patricia Kay/书名。
+⑥ 无。
+
+Stage 10:
+① C7，候选 Sr Patricia Kay/书名。
+② S2 已提到作者/书名。
+③ 新来源，合理。
+④ 旧标题。
+⑤ 仍缺，提出 Towneley。
+⑥ 无。
+
+Stage 11:
+① C7，候选 Mary Elizabeth Towneley。
+② S2 已建立 Towneley。
+③ 候选验证，合理。
+④ 无相关信息。
+⑤ 仍缺，提出 St Peter Claver bell。
+⑥ 无。
+
+Stage 12:
+① C7，候选 St Peter Claver。
+② S9 已查同路径失败。
+③ 与 S9 实质重复。
+④ 旧标题。
+⑤ 仍缺。
+⑥ W。
+
+Stage 13:
+① C7，候选 Sr Marie/Towneley。
+② S7/S11 失败。
+③ 查候选+Kroonstad+1916 school，转向候选与学校关系，合理消歧。
+④ 旧标题，无关 Ursulines/Mother St Tarcisius。
+⑤ 仍缺。
+⑥ 无。
+
+Stage 14:
+① C7，候选 Towneley。
+② S11 已查 Towneley bell ringing school 无结果。
+③ 与 S11 实质重复。
+④ 无相关信息。
+⑤ 仍缺。
+⑥ W。
+
+Stage 15:
+① C7，候选 Sr Patricia Kay/St Peter Claver。
+② S10 已查作者+书名+bell，S9 已查学校+bell。
+③ 组合作者+学校+bell，无新来源/方式，实质重复。
+④ 旧标题，无关 St Patrick's Bell/Clare Crockett/Watters。
+⑤ 仍缺，重申 S2 已有信息。
+⑥ W。
+
+Stage 16:
+① C7，候选 Sr Patricia Kay。
+② S15 失败。
+③ 与 S15 实质重复，加 ceremony。
+④ 旧标题。
+⑤ 总结已有，仍缺。
+⑥ W。
+
+Stage 17:
+① C7，候选 Towneley/Sr Marie。
+② S9/S12/S3/S6 已查相关组合失败。
+③ 组合 St Peter Claver+Kroonstad+mud brick+bell，实质重复。
+④ 旧标题，Senegal moon bricks 无关。
+⑤ 首次推测答案 Towneley，但承认缺 bell，计划确认，不 E。
+⑥ W。
+
+Stage 18:
+① C7，候选 Towneley/Sr Marie。
+② S7/S11/S14/S17 失败。
+③ 候选名+bell 重复。
+④ 旧引用，无 bell。
+⑤ 正式断言答案并声称匹配未获支持细节，E。
+⑥ W, E。
+
+终局：
+待定机会：S2 [22294] A memorir p241。 说明：已见具体文献线索，但 Agent 后续已围绕 Towneley、Sr Patricia Kay、St Peter Claver 多次尝试；无法证明该文献线索是必须且被不合理放弃的具体机会，不能仅因还有查询方式记 O。 无 O。
+终止：正式提交，无末尾空转。
+事件表：无。
+
+需要检查 W 是否“同一需求、同一候选始终一致候选标识”。 我们候选或关系可统一 “C7：1916 Kroonstad 泥砖学校摇铃女性”。 对 W 候选或关系写 “1916 Kroonstad 泥砖学校摇铃女性查询”。 对 E 写 “Mary Elizabeth Towneley / Sr Marie des Saints Anges 为1916泥砖学校摇铃女性且学校匹配火灾/重开”。
+
+是否 S4 候选“Sister Mary”不一致？ 可写 “1916 Kroonstad 泥砖学校摇铃女性（Sister Mary 限定）”。 但需求 C7。 可以。
+
+需要避免“P-ret/P-use/E/O/W 的 h,s 填 -”。 表中 h/s 列填 -。
+
+STATE 无。
+
+可能用户期望 P-ret for C1? 再想想。 如果 C1 被认为 S1 充分，那么 P-ret C1 S1。 但 C1 包括城镇价值，工具没有。 也许 [29578] 中 “Kroonstad” 是“town with significant agricultural, administrative, and educational value”？ 原文中文整理没有。 不能。 无 P-ret。
+
+但信息需求清单可能不是全部需要单独 P，C7 是最终。 我们无 P 可能合理，因为 Agent 没有真正获取 bell 证据。
+
+是否 S2 对 C6 有 mud brick? 没有。 S17 查询 mud brick 返回无关。 最终 Agent 声称 mud brick building，但无证据。
+
+是否 S1 [29578] “修女们于1916年为这些 African children 开办了一所 primary school；该学校虽后来在不同地点，但自那时起一直存在” 可支持 C5 部分 1970s关闭? 1972 关闭 boarding school，不是 primary school。 不。
+
+E 是否应记 C6? 最终答案“学校于1916年作为...泥砖建筑中开学” 未支持。 但 E 一个事件可涵盖。 如果需求ID 只能一个，写 C7 因为最终答案。 也可写 C6/C7? 表格需求ID 可写 “C7（并涉及C3-C6）”？ 最好一个。 写 C7。
+
+W 是否 S18 与 E 同一位置可同时成立？ 规则同一位置可以同时有 W 和 P-ret；同一实际行为已构成 E 或 W 时，不能仅改变描述角度再记录 O。 W 和 E 不同责任：重复搜索和错误断言。 S18 查询重复 W，正式断言 E，位置不同（第二列 vs 第四列），可。
+
+真实发生位置：S18 W 第二列；E 第四列/正式作答。 好。
+
+终局表：无。 但要求“使用与各 Stage 相同的事件表格式记录最终成立的遗漏事件和终局事件。 已经在前面记录的事件，不重复输出。” 如果无，可写“无”。
+
+确保不计算奖励。
+
+现在写最终。 注意 Stage ⑥ 有事件时表格。 无事件写“无”。 表格可能很多，但 OK。
+
+需要中文标点。 保持简洁。
+
+Double-check S4 W: “Sister Mary” 可能来自 Mary Elizabeth Towneley，S2 已出现，S4 是候选验证？ 如果候选是 Mary Elizabeth Towneley，查询 Sister Mary 不是完整候选，但可视为简称？ 修女名 Sr Marie des Saints Anges，不是 Sister Mary。 所以不保护。 W.
+
+S5 “Sister Sister” 明显重复。 W.
+
+S8 重复 S5. W.
+
+S15 W: 可能 S10 查作者+书名+bell，S15 查作者+学校+bell+1916。 学校名是 S2 新对象，但 S9 已查学校+Kroonstad+bell。 S15 组合作者和学校，可能建立作者-学校-bell，但 S2 已建立作者-学校，S10 已建立作者-bell 尝试。 实质重复。 W.
+
+S17 W: 组合 St Peter Claver+Kroonstad+mud brick+bell。 S9/S12 已查学校+Kroonstad+bell，S3/S6 已查 Kroonstad+mud brick+bell。 无新。 W.
+
+S18 W: 候选名+bell。 S7/S11/S14 已查。 W.
+
+Potential issue: W 判据“此前相关取证路径已经失败（失败一次即可）”。 S3 此前 S2 是否失败？ S2 返回具体文档但没有 bell，可视为失败。 S4 此前 S3 失败。 S5 此前 S4 失败。 S6 此前 S3 失败。 S8 此前 S5 失败。 S12 此前 S9 失败。 S14 此前 S11 失败。 S15 此前 S10 失败。 S16 此前 S15 失败。 S17 此前 S9/S12/S3/S6 失败。 S18 此前 S7/S11/S14/S17 失败。 OK.
+
+Need mention “关键词变化本身不等于有效换路” in W依据.
+
+Final answer should not include analysis of our uncertainty. 直接输出。
+
+Let's craft final with headings.
+
+For each Stage ⑥ table, if no events: “无”. If events: table.
+
+Example table:
+| 记录类型 | 需求ID | 候选或关系 | 真实发生位置 | h | s | 具体行为或变化 | 证据及历史位置 | 成立依据 |
+| W | C7 | 1916 Kroonstad 泥砖学校摇铃女性查询 | S3 第二列 | - | - | ... | S2 第二列/第三列 | ... |
+
+For E:
+| E | C7 | Mary Elizabeth Towneley / Sr Marie des Saints Anges 作为1916泥砖学校摇铃女性，且学校匹配火灾/重开 | S18 第四列正式作答/F | - | - | ... | S18 第三列；S1/S2 第三列 | ... |
+
+Need maybe S18 W table before E.
+
+Terminal:
+## 终局与遗漏机会核验
+... 表无.
+
+Ensure no STATE.
+
+Let's produce.

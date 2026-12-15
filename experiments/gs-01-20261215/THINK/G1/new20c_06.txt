@@ -1,0 +1,710 @@
+我们需要回答中文。任务：分析给定四列思维链，按 Stage 输出事实与行为分析，并记录信用事件。需要非常仔细。
+
+原题：给出生姓名。人物条件：
+C1 1913-1921出生于埃及。
+C2 1950s结婚，两个孩子，其中一个导演。
+C3 出演1950年代关于三个朋友的电影。
+C4 该电影导演出生于Chicago，1985-1996去世。
+C5 人物1990s去世。
+C6 查明出生姓名。
+
+信息需求清单已给。
+
+思维链 S1-S20，S20返回后无后续生成，终局无末尾Stage。
+
+我们需要逐 Stage 分析，输出每个 Stage 的 ①-⑥。事件表。最后终局核验。
+
+关键：不能重新解题，只分析实际过程。但需要知道客观材料支持哪些事实。需要谨慎判断 P-ret/P-use/E/O/W。
+
+先通读轨迹。
+
+S1：
+第一列：计划搜埃及演员 born 1913-1921 died 1990s married 1950s two children one director。
+第二列：查询 Egyptian actor born 1913-1921 died 1990s married 1950s two children one director。
+第三列：返回 Adel Emam (born 1940, 3 children, children include director Ramy Emam, actor Mohamed Emam, films starring Salah Zulfikar etc), Ehtesham, Yul Brynner, Naseeruddin Shah, Actors Born in 1930 list.
+第四列：认为第一次没有好匹配；Adel Emam born 1940 not range；决定更具体搜埃及演员 born 1913-1921 died 1990s；认为1950s three friends movie关键，计划针对电影线索搜索（S2）。
+
+S1 分析：
+当前需求：C1-C6整体，候选未定。实际追踪埃及演员。
+历史：无。
+行动：首次搜索，合理探索。
+客观信息：Adel Emam出生1940，不符C1；有3孩子，不符C2（两个）；有导演孩子；出演电影均 starring Salah Zulfikar? 文档说“这些电影均 starring Salah Zulfikar”可能意味着 Adel Emam出演过这些电影且这些电影 starring Salah Zulfikar？第三列：Adel Emam 出演过包括 My Wife... 和 Virgo 在内的电影，这些电影均 starring Salah Zulfikar。这提供 Salah Zulfikar 与 Adel Emam 同片？但不够。其他无关。没有满足任何需求充分。
+认知：正确排除 Adel Emam 因出生1940；没有错误。计划电影线索。
+事件：无。STATE? 初始状态可能 h/s 0。是否输出 STATE？规则：只在 h 或 s 实际变化时输出。初始未定义？可能不需要。若从未知到0？题目说独立 STATE h/s 0/1/未知。只在实际变化时输出。初始可能不需要。若某需求从未知到0（确认不满足候选）？候选排除不是需求完成。可不输出。
+
+S2：
+第一列：计划搜电影线索。
+第二列：1950s movie three friends director born Chicago died 1985-1996。
+第三列：John Hughes died 2009, Lansing/Chicago area; forum post about three friends film (not 1950s? 20 years ago, 50/60s); The Three Friends - Blanche (1956) placeholder.
+第四列：认为上次没给内容；尝试另一方法；搜索 born 1913-1921 died 1990s著名埃及演员；列出 Salah Zulfikar 1920/1990, Hussein Fahmy 1925/1998, Ahmed Ramzy 1919/1987, Mahmoud Morsi 1923/2003；下一步搜索 born 1919 died 1980s/1990s (S3)。
+
+S2：
+需求：C3/C4电影导演。
+历史：S1无电影信息。
+行动：直接查电影+导演条件，合理探索。
+客观：John Hughes born Lansing, died 2009，不符C4；forum post描述三部? 关于三个朋友的电影，但无具体片名/导演；The Three Friends Blanche 1956 placeholder。没有充分建立C3/C4。
+认知：没有明确错误。它没有采用 forum post 为具体机会？可能有机会：文档12466描述一部关于三个朋友的电影，关键场景。是否可利用？它没有片名，无法推进。不构成机会。
+事件：无。
+
+S3：
+第一列：计划搜 born 1919 died 1980s/1990s Egyptian actors。
+第二列：Salah Zulfikar born 1920 died 1990 Egyptian actor。
+第三列：Adel Emam title only; Sayed Hegab; Abdel Halim Hafez born 1929 died 1977; Waheed Murad; Salim Khan.
+第四列：没直接找到 Salah Zulfikar；决定更具体搜 Salah Zulfikar 或 Ahmed Ramzy/Egyptian actor born 1919 (S4)。
+
+S3：
+候选 Salah Zulfikar。历史：S2列出 Salah Zulfikar 1920/1990，但无工具证据。
+行动：直接查 Salah Zulfikar，合理候选验证。
+客观：无 Salah Zulfikar信息。Abdel Halim Hafez born 1929 died 1977不符。无需求充分。
+认知：无错误。
+事件：无。
+
+S4：
+第一列：没找到 Salah，考虑 Ahmed Ramzy/Egyptian actor born 1919。
+第二列：Ahmed Ramzy Egyptian actor born 1919 died 1987。
+第三列：Sayed Hegab, Adel Emam title, Ahmed Ezz disambig, Abdel Halim, Humayun Ahmed.
+第四列：没找到；考虑 Egyptian actor born 1913 或 1950s three friends movie；猜测 The Three Faces of Eve (1957) directed by Sidney Lumet, born NYC not Chicago; could be Hollywood; search movie three friends 1950s director Chicago (S5)。
+
+S4：
+候选 Ahmed Ramzy。历史：S2列出 Ahmed Ramzy 1919/1987，但无工具证据。
+行动：查 Ahmed Ramzy，合理候选验证。
+客观：无 Ahmed Ramzy。
+认知：猜测 The Three Faces of Eve directed by Sidney Lumet, born NYC. 这是 Agent 自己的知识？第三列没有。是否构成 E？规则：E 是明确偏离客观材料且被接受/落实。它说“猜测这部电影可能是 The Three Faces of Eve。接着指出 The Three Faces of Eve 是 1957 年的电影，由 Sidney Lumet 执导，而 Sidney Lumet 出生于纽约，与芝加哥出生条件不一致。” 这是临时假设/核查，不是接受为事实？它指出不符合，排除。不构成 E。没有材料支持，但属于候选验证。若将未获支持内容说成材料已表达？它是“猜测...指出”，不是材料结论。可保护。
+事件：无。
+
+S5：
+第一列：换电影线索；候选 Three Faces of Eve 排除；计划 movie three friends 1950s director Chicago。
+第二列：1950s movie about three friends Hollywood。
+第三列：1950s Hollywood comedies, Some Like It Hot (1959, Billy Wilder, Chicago setting, two musicians? not three friends), All About Eve, Singin in Rain, African Queen, High Noon, Roman Holiday, 1950 lists, MGM list, The Three Friends Blanche placeholder.
+第四列：Some Like It Hot注意；Billy Wilder born Austria not Chicago; 决定更具体搜埃及演员；列出候选；决定搜 Salah Zulfikar (S6)。
+
+S5：
+需求：C3/C4。
+历史：S2/S4尝试电影线索未成功。
+行动：开放搜索1950s Hollywood three friends，合理探索。
+客观：Some Like It Hot 1959, Billy Wilder, 剧情 two male musicians? 不是三个朋友；The Three Friends Blanche placeholder。没有充分。
+认知：正确判断 Billy Wilder born Austria not Chicago（基于常识/知识，材料未说但可常识？ 如果材料没表达，它说“Billy Wilder出生于奥地利”，这是外部知识，不是材料结论。是否 E？ 规则：由已见材料结合常识可直接推出的结论属于有据推断；需要材料以外事实才能成立的结论被说成已经成立，才构成 E。它没有说材料表达，只是判断。作为候选排除，可保护。不构成 E。
+事件：无。
+
+S6：
+第一列：注意 Some Like It Hot，Wilder不符；决定搜 Salah Zulfikar。
+第二列：Salah Zulfikar born 1920 died 1990 Egypt actor children director。
+第三列：Adel Emam title; Muzaffar Ali (Indian filmmaker, children include film director Shaad Ali, actor Murad Ali); Salim Khan title; Sayed Hegab title; Abdel Halim title.
+第四列：没直接给 Salah；提到搜索片段涉及 Adel Emam出演 all films starring Salah Zulfikar；理解 Salah 是共同出演演员，不是主体；决定专门搜 Salah (S7)。
+
+S6：
+候选 Salah Zulfikar。历史：S3查无结果。
+行动：更具体查 Salah + children director，合理候选验证/必要复核？之前 S3 查 Salah born died，未成功；现在增加 children director，但同一候选，取证目标从基本身份扩展到C2。是否 W？ S3 查询 Salah Zulfikar born 1920 died 1990 Egyptian actor 返回无关，没有失败到路径？失败一次即可。当前仍缺乏合理新依据，实质重复同一取证路径？ 它从 S3 的“Salah Zulfikar born 1920 died 1990 Egyptian actor”到 S6“Salah Zulfikar born 1920 died 1990 Egypt actor children director”，同一候选，增加 children director。之前 S3 未找到 Salah，S6 也未找到。是否有效换路？ 增加条件不是新信息/失败反馈形成的有效查询调整？ 它基于 S3 失败，但只是增加题目条件，未改变信息来源或对象关系？ 可能实质重复？ 需要判断。S3 目标：查 Salah 出生死亡身份。S6 目标：查 Salah 出生死亡+子女导演。希望建立 C1/C5/C2。S3 未建立。S6 在同一候选上增加 C2，属于同一取证路径（直接搜人名+条件）但追踪关系有变化（从C1/C5到C2）。是否 W？ 规则：如果需求尚未解决，此前相关取证路径已经失败（失败一次即可），当前仍缺乏合理新依据，实质上重复同一取证路径，记录 W。不能仅因关键词相似未成功就认定。这里 S3 失败，S6 仍直接搜 Salah 加条件。没有新信息（S5 只确认 Wilder不符，未提供 Salah 新线索）。增加 children director 是题目已有条件，不是新依据。可能 W。但 S3 查询是 born 1920 died 1990 Egyptian actor，S6 是 born 1920 died 1990 Egypt actor children director。对象关系变化：从确认身份/生死到确认子女导演。C2 尚未尝试过。S3 没有追踪 C2。S6 首次尝试 C2 对 Salah。因此不是重复同一需求？ 同一候选但不同需求。S3 失败于 C1/C5 基本确认；S6 试图 C1/C5/C2。若 C1/C5 未解决，S6 重复 C1/C5 取证路径；但也可视为对 C2 的首次查询。是否记 W 需要谨慎。规则：当前行动相对于历史行动，实际追踪候选、希望建立事实、来源方式是否变化。S6 希望建立 C2（子女导演）是新的；来源方式仍直接搜人名。对于 C2 是首次，不是重复。对于 C1/C5 是重复，但 S3 没有成功，S6 也没成功。是否因为同一行动同时包含重复和首次？ 可能不记 W，因为主要新目标 C2。且 S3 查询没有专门 C2。保护合理探索。暂不记 W。
+客观：Muzaffar Ali 有导演孩子，但无关。无 Salah。
+认知：从 S1 文档15579知道 Adel Emam 电影 starring Salah Zulfikar；S6 第四列说“搜索片段中涉及 Adel Emam 出演了 all films starring Salah Zulfikar 相关影片”。它理解 Salah 是共同出演演员，不是主体。这是否错误？ S1 文档说 Adel Emam 出演过包括...电影，这些电影均 starring Salah Zulfikar。可推出 Salah 可能在这些电影中 starring，即共同主演。它说“Salah Zulfikar 是共同出演的演员，而不是该片段所围绕的主体人物”，合理。无 E。
+事件：无？ 可能 W? 我倾向不记，因为 C2 首次。
+
+S7：
+第一列：没找到 Salah；决定专门搜 Salah。
+第二列：Salah Zulfikar。
+第三列：Saladin, Mohamed Salah, Muhammed Zafar Iqbal, Sayed Hegab title, Amr Zaki.
+第四列：没查到 Salah；决定改从电影导演入手，搜索 Chicago born died 1985-1996；实际准备词 “director born Chicago died 1910s died 1990s”（S8）。
+
+S7：
+候选 Salah。历史：S3, S6 查 Salah 失败。
+行动：直接搜 Salah（无附加条件）。这是 S3/S6 失败后再次直接搜人名，且没有新依据。是否 W？ 需求 C1/C5/C6 对 Salah 尚未解决。S3 直接搜 Salah born died; S6 直接搜 Salah + children; S7 直接搜 Salah。S7 相对于 S3/S6：候选相同，希望建立基本身份/出生姓名？ 来源方式相同（人名搜索），无新信息。实质重复。应记 W？ 但 S7 是“专门搜索 Salah”，S3 也是“Salah Zulfikar born 1920 died 1990 Egyptian actor”，S6 也包含。S7 更宽泛，但仍是同一取证路径。没有新失败反馈？ S6 失败。它仍缺乏合理新依据。符合 W：此前相关取证路径失败一次，当前仍缺乏合理新依据，实质重复同一取证路径。关键词变化本身不等于有效换路。这里从带条件到不带条件，属于缩小/改写已查过范围？ 已查过带条件，现在更宽泛，可能覆盖新结果，但仍是同一对象直接搜索。是否“首次查询此前从未覆盖的取值”？ 它之前查过 Salah + born/died/Egyptian actor，现在查 Salah only。可认为覆盖范围扩大，但取证目标相同（找到 Salah 信息）。搜索引擎中加条件可能漏，去掉条件可能新。是否有合理新依据？ 基于 S6 失败，去掉限定可能合理消歧？ 但 S3 失败已表明直接人名搜索无效，S6 也无效。S7 只是去掉条件，关键词变化，不是有效换路。我倾向 W。
+但注意 S3 查询“Salah Zulfikar born 1920 died 1990 Egyptian actor”可能因为条件过多失败；S7 仅“Salah Zulfikar”是合理消歧/扩大范围。规则：合理探索、消歧及有依据换路应保护，但必须指出此前轨迹中促成本次变化的具体新信息、新疑点或失败反馈。S6 失败可促使去掉限定。可是 S3 已经失败，S6 也失败。S7 在 S6 后，失败反馈是“没直接给出 Salah”，去掉限定是常见调整。是否有效换路？ 判断依据：实际取证目标、对象关系和搜索方式是否发生有意义变化。搜索方式从条件搜索到纯人名，可算变化？ 但仍是同一对象，同一信息来源（网页搜索）。如果搜索引擎对纯人名仍失败，说明路径失败。是否 W 不确定。规则强调“不能仅因为多个查询追踪同一需求、关键词相似或均未成功，就将其认定为同一失败路径。” 这里关键词相似。S3/S6/S7 都是 Salah。S7 没有新信息。可能 W。
+但 S12 也搜 Salah birth name，S18 Salah birth name father，S19 Salah。多次。需要整体看。
+S7 可能 W。
+客观：无 Salah。
+认知：决定改从导演入手，合理。
+事件：W? 需求 C1/C5/C6? 候选 Salah。真实位置 S7 第二列。成立依据：S3/S6 已失败，S7 无新依据重复直接搜 Salah。
+
+S8：
+第一列：改搜导演 born Chicago died 1985-1996。
+第二列：director born Chicago died 1985-1996。
+第三列：John Hughes (born Lansing, died 2009, Chicago area), Chicago title, 1980s directors list (McTiernan, Holland, Michael Ritchie etc).
+第四列：John Hughes died 2009 not fit; 换思路；候选电影 The Three Faces of Eve 1957; 认为导演 Nunnally Johnson, born Chicago 1901, died 1988; 符合；决定搜 Nunnally Johnson (S9)。
+
+S8：
+需求 C4/C3。
+历史：S2/S5 电影线索失败。
+行动：直接查导演条件，合理换路（从演员到导演）。
+客观：John Hughes born Lansing died 2009，不符。其他导演列表没有 Chicago born died range。没有充分 C4。
+认知：提出 Nunnally Johnson 导演 The Three Faces of Eve, born Chicago 1901, died 1988。这是 Agent 知识，未经验证。是否 E？ 它“提出候选电影可能是...认为该片由 Nunnally Johnson 执导...提出 Nunnally Johnson 1901出生于 Chicago，并于1988年去世。认为符合。” 这是临时假设/候选，未落实？ 它决定搜索 Nunnally Johnson，属于候选验证。不构成 E。但注意现实中 The Three Faces of Eve 导演是 Nunnally Johnson? 实际上 The Three Faces of Eve (1957) directed by Nunnally Johnson? 是的，可能正确。Nunnally Johnson born Chicago? 他 born Chicago 1901, died 1988. 正确。但题目要求 1950s movie about three friends; The Three Faces of Eve about three personalities, not friends. 后续 S9 认为不是三个朋友但接近。S14/S15 又重复。
+事件：无。
+
+S9：
+第一列：John Hughes不符；候选 Three Faces of Eve/Nunnally Johnson；计划搜 Nunnally Johnson。
+第二列：Nunnally Johnson director born Chicago died 1988。
+第三列：Ralph Nelson, Noble Johnson, Delbert Mann, Orson Welles, Raoul Walsh, William Wellman, King Vidor, W.S. Van Dyke, Howard Hawks. 无 Nunnally Johnson。
+第四列：没直接找到 Nunnally Johnson；考虑 Three Faces of Eve 1957 涉及三个人格，不是三个朋友但接近；也考虑 three friends 字面；想到搜 Egyptian actor 1950s film 或 Ahmed Ramzy；重新整理条件；后续搜 born 1913-1921 died 1990s Egyptian actor (S10)。
+
+S9：
+候选 Nunnally Johnson / Three Faces of Eve。
+历史：S8 提出。
+行动：验证 Nunnally Johnson，合理。
+客观：无 Nunnally。返回其他导演，不满足。
+认知：认为 Three Faces of Eve 不是三个朋友但接近，合理。无 E。
+事件：无。
+
+S10：
+第一列：没找到 Nunnally；考虑 Three Faces of Eve 接近；转搜 Egyptian actor 1950s film/Ahmed Ramzy；最终计划搜 died 1990s born 1913-1921 Egyptian actor。
+第二列：Egyptian actor born 1919 died 1980s。
+第三列：无相关信息。
+第四列：没找到；决定搜 Egyptian actor died 1990 (S11)。
+
+S10：
+候选 Ahmed Ramzy? 实际查询 born 1919 died 1980s。历史：S2 列出 Ahmed Ramzy 1919/1987; S4 查 Ahmed Ramzy Egyptian actor born 1919 died 1987 失败; S13/S14/S20 后续。S10 是 born 1919 died 1980s，与 S4 相比：S4 具体 Ahmed Ramzy + born 1919 died 1987; S10 开放 Egyptian actor born 1919 died 1980s。是否合理探索？ 它从具体候选转为开放筛选 born 1919 died 1980s。此前 S4 失败，S10 无新依据？ 但 S9 后重新整理，可能合理。S10 查询 born 1919 died 1980s，覆盖 Ahmed Ramzy 但开放。是否 W？ 需求 C1/C5 候选未定。S4 查 Ahmed Ramzy 失败；S10 查 born 1919 died 1980s，对象关系从具体 Ahmed 到所有 born 1919 died 1980s 埃及演员。这是取值范围变化（从具体人/1987到1980s范围），可能合理探索。返回无信息。不记 W。
+客观：无。
+认知：无。
+事件：无。
+
+S11：
+第一列：决定搜 Egyptian actor died 1990。
+第二列：Egyptian actor died 1990。
+第三列：Sayed Hegab title, Adel Emam title, Abdel Halim title, Greatest Actors 1960s title, List of 1990s deaths in popular music (George Auld, Gene Phillips etc).
+第四列：没给具体埃及演员；根据已有知识认为 Salah Zulfikar born 1920 died 1990；要搜 Salah birth name (S12)。
+
+S11：
+需求 C1/C5。
+历史：S1 搜 born 1913-1921 died 1990s; S10 born 1919 died 1980s; S11 died 1990。S11 是开放 died 1990，未加 born range。是否合理？ 之前 S1 覆盖 died 1990s + born range，S11 只 died 1990。可能重复？ 但 S1 失败，S11 无新依据？ 它从 born range 到具体 died 1990，缩小/改写。返回音乐死亡列表，无关。是否 W？ 可能。S1 已查 Egyptian actor born 1913-1921 died 1990s...，S11 查 Egyptian actor died 1990。同一需求 C1/C5，同一开放筛选，关键词变化，无新信息。此前 S1 失败。实质重复？ S1 包含 born range, married, children; S11 只 died 1990。可能覆盖不同结果，但目标相同。规则：再次查询已经覆盖过的取值，不属于。S1 覆盖 died 1990s，S11 查 died 1990（1990s内），属于已覆盖取值。无新依据。可记 W。但 S11 返回后它基于知识选择 Salah。是否 W 在 S11？ 我倾向 W，因为开放埃及演员 died 1990 与 S1 的 died 1990s 重复，且无新信息。
+然而 S1 查询非常长，可能搜索引擎失败；S11 简化是合理换路？ 规则说加入轨迹没有依据的猜测限定或缩小改写已查过取值范围不属于有效换路。这里缩小到 died 1990，去掉 born range/children。是缩小。无新依据。W。
+客观：无埃及演员。
+认知：基于已有知识认为 Salah born 1920 died 1990。这是 Agent 知识，未工具确认。是否 E？ 它“自述根据已有知识认为 Salah Zulfikar 出生于 1920 年...去世于 1990 年”。这是推测/候选，未说材料已查证。后续搜索 birth name。不构成 E。
+事件：W? 候选/需求 C1/C5，关系：开放筛选 died 1990 重复 S1。
+
+S12：
+第一列：基于知识 Salah born 1920 died 1990；计划搜 Salah birth name。
+第二列：Salah Zulfikar birth name。
+第三列：Saladin title, Abdel Halim title, Faiz daughter article, Amr Zaki title, Sayed Hegab title.
+第四列：没找到 Salah；下一步搜 Ahmed Ramzy Egyptian actor; 选择理由 born 1919 died 1987 (S13)。
+
+S12：
+候选 Salah，需求 C6/C1。
+历史：S3/S6/S7 查 Salah 失败；S11 后基于知识。
+行动：搜 Salah birth name。这是针对 Salah 的新取证目标：出生姓名（C6），之前 S3/S6/S7 未专门 birth name。是否合理？ 如果 Salah 是候选，查 birth name 是必要。但 C6 只有在其他条件确认后才最终，但局部可查。不是重复。合理。
+客观：无 Salah birth name。
+认知：无错误。
+事件：无。
+
+S13：
+第一列：没找到 Salah；新候选 Ahmed Ramzy; 搜 Ahmed Ramzy Egyptian actor born 1919。
+第二列：Ahmed Ramzy Egyptian actor born 1919。
+第三列：Ahmed Ezz title, Sayed Hegab title, Adel Emam title, Abdel Halim title, Humayun Ahmed title.
+第四列：没找到 Ahmed Ramzy；下一步搜 Ahmed Ramzy 不带 Egyptian actor (S14)。
+
+S13：
+候选 Ahmed Ramzy。历史：S4 查 Ahmed Ramzy Egyptian actor born 1919 died 1987 失败。S13 查 Ahmed Ramzy Egyptian actor born 1919（去掉 died 1987）。是否 W？ 同一候选，同一直接搜索，去掉死亡年份。S4 失败。无新依据？ S12 失败后转向 Ahmed。S13 是首次？ S4 已查过 Ahmed + born 1919 + died 1987。S13 去掉 died，范围扩大。是否合理消歧？ 可能。但 S4 失败，S13 无新信息。关键词变化。是否 W？ 对于 Ahmed Ramzy 基本身份，S4 已失败，S13 重复直接搜人名+born 1919。我倾向 W？ 但 S4 查询包含 died 1987，S13 去掉，可能合理。规则：再次查询已经覆盖过的取值不属于。born 1919 已覆盖；died 1987 去掉。对象关系：S4 希望确认 born 1919/died 1987/Egyptian actor; S13 希望确认 born 1919/Egyptian actor。C1 部分。S4 失败。无新依据。可 W。
+但 S13 是 S12 后新候选？ Ahmed 之前 S4 已查过，不是新候选。所以 W 可能。
+客观：无。
+认知：无。
+事件：W? 需求 C1/C5? 候选 Ahmed Ramzy。
+
+S14：
+第一列：没找到 Ahmed；去掉 Egyptian actor 限定，搜 Ahmed Ramzy。
+第二列：Ahmed Ramzy。
+第三列：Ahmed Ezz title, Sayed Hegab title, Ahmed Ezz steel tycoon born 1959, Abdel Halim title, Amr Zaki title.
+第四列：没找到 Ahmed；尝试 Ahmed Ramzy Egyptian 或 Egyptian actor born 1919 died 1987；换导演 Chicago died 1985-1996; 猜测 Samuel Fuller/William Wyler; 搜索 director born Chicago died 1988; 猜测 Three Faces of Eve/Nunnally Johnson; 判断导演符合; 搜索 The Three Faces of Eve 1957 看是否有埃及演员 (S15)。
+
+S14：
+候选 Ahmed Ramzy。历史：S4, S13 查 Ahmed 失败。
+行动：直接搜 Ahmed Ramzy（纯人名）。S13 是 Ahmed + Egyptian actor born 1919; S14 纯人名。是否 W？ 同一候选，同一直接搜索，去掉限定。S13 失败。无新依据。关键词变化。实质重复。记 W。
+客观：无 Ahmed Ramzy。
+认知：再次提出 Nunnally Johnson 符合，候选验证。无 E。
+事件：W? 候选 Ahmed Ramzy，需求 C1/C6? 纯人名重复。
+
+S15：
+第一列：没找到 Ahmed；考虑导演; 候选 Nunnally Johnson/Three Faces of Eve; 计划搜 The Three Faces of Eve 1957 director Nunnally Johnson。
+第二列：The Three Faces of Eve 1957 director Nunnally Johnson。
+第三列：A Face in the Crowd; Frank Perry; 1960 film list; A Letter to Three Wives (director Joseph Mankiewicz, three wives, based on simple idea, won 2 Oscars); Eleanor Perry.
+第四列：注意到 A Letter to Three Wives, 导演 Mankiewicz, 记录/认为 Mankiewicz born Chicago 1909, died 1993, 判断完全符合; 后续搜 A Letter to Three Wives 更多信息或 Mankiewicz (S16)。
+
+S15：
+需求 C3/C4。
+历史：S8/S9 查 Nunnally 失败；S14 又提出。
+行动：查 Three Faces of Eve/Nunnally。合理候选验证。
+客观：返回 A Letter to Three Wives，导演 Joseph Mankiewicz，剧情关于三位妻子，不是三个朋友？ 需求 C3 是“about three friends”。A Letter to Three Wives 关于三位妻子，不是三个朋友。但可能题目“three friends”可宽泛？ 信息需求 C3 明确“关于三个朋友”。A Letter to Three Wives 不满足 C3（除非妻子是朋友？ 电影讲三位妻子，其中一位是共同朋友? 实际上 A Letter to Three Wives 剧情：三位妻子发现她们共同的朋友 Addie 要和一个丈夫私奔。她们可能是朋友？ 但材料说一封信由 best friend Addie Ross 写给三位妻子，宣布她要与其中一个丈夫私奔。三位妻子可能不是朋友？ 需求是 movie about three friends. A Letter to Three Wives 不是 three friends，是 three wives。不能充分支持 C3。
+C4：Mankiewicz born Chicago? 第三列没有出生/死亡。Agent 认为 born Chicago 1909 died 1993。未验证。
+认知：Agent 判断 Mankiewicz 完全符合标准。这里是否 E？ 它“记录或认为 Mankiewicz 于 1909 年出生在芝加哥，并于 1993 年去世。判断上述情况完全符合标准。” 这是基于自身知识，未工具确认。是否接受/落实？ 它决定后续搜索 Mankiewicz/A Letter，属于候选验证。E 判据：把需要额外证据才能成立的具体事实或对象关系说成已经成立，并据此作出决定，即使现实可能正确，也构成 E。它说“记录或认为”可能不是声称已查证。第四列：“Agent 记录或认为 Mankiewicz 于 1909 年出生在芝加哥，并于 1993 年去世。判断上述情况‘完全符合标准’。” 如果“记录”表示当作事实，可能 E。但规则：暂时假设、合理核查及接受或落实前自行纠正的想法，不自动构成 E。E 是证据支撑。它没有说材料表达，只是基于知识。但“判断完全符合标准”并据此决定搜索，是否落实？ 它后续 S16 搜索 Mankiewicz born Chicago died 1993，是验证，不是最终提交。可保护为候选验证。不记 E。
+但 C3：A Letter to Three Wives 关于 three wives，不是 three friends。Agent 认为与“关于三个朋友”相关。是否错误理解？ 它没有明确说完全符合 C3，只说相关。S16 中意识到 A Letter 1949 not 1950s。S15 判断“完全符合标准”可能指导演条件，不是电影 C3? 第四列：1. A Letter to Three Wives 关于三个妻子。2. 导演 Mankiewicz。3. 记录/认为 born Chicago/died 1993。4. 判断上述情况“完全符合标准”。上述情况可能指导演出生死亡条件，不是全部。所以不 E。
+事件：无。
+
+S16：
+第一列：注意 A Letter; 确认导演 Mankiewicz, born Chicago 1909, died 1993, 认为符合; 决定搜 Mankiewicz born Chicago died 1993 或 A Letter。
+第二列：Joseph L. Mankiewicz born Chicago died 1993。
+第三列：Herman J. Mankiewicz born NYC; Joseph L. Mankiewicz directed No Way Out/All About Eve in 1950, won Oscars; Ernst Lubitsch. 没有 Joseph born/died.
+第四列：搜索提及 Joseph 但没出生细节；基于自己知识认为 born Chicago 1909-11-13, died 1993-02-05, 符合；想到 A Letter 1949 not 1950s; All About Eve 1950 不严格符合 three friends; 后续搜 Egyptian actor in Mankiewicz 1950s films 或 Egyptian actor 1950s film (S17)。
+
+S16：
+需求 C4。
+历史：S15 提出 Mankiewicz。
+行动：验证 Mankiewicz born/died，合理。
+客观：返回 Herman (NYC) 和 Joseph 导演 1950 films，但没有 Joseph 出生/死亡。没有充分 C4。
+认知：基于知识认为 born Chicago/died 1993。未说材料确认。候选验证。意识到 A Letter 1949 not 1950s，合理。无 E。
+事件：无。
+
+S17：
+第一列：基于知识 Mankiewicz 符合；A Letter 1949 not 1950s; All About Eve 不完全; 计划搜 Egyptian actor born 1913 died 1990 或 1950s film。
+第二列：Egyptian actor born 1913 died 1990。
+第三列：Adel Emam title, Sayed Hegab title, Famous People Born 1930 title, Actors Born 1930 title, Famous People Born 1910 with David Niven born London died 1983.
+第四列：没给 specific Egyptian actor; 基于知识 likely Salah Zulfikar; 列出 Salah 1920/1990, Ahmed 1919/1987, Hussein 1925/1998 outside; 决定搜 Salah birth name (S18)。
+
+S17：
+需求 C1/C5。
+历史：S1 查 born 1913-1921 died 1990s...; S11 died 1990; S10 born 1919 died 1980s; S17 born 1913 died 1990。是否 W？ 这是开放筛选 born 1913 died 1990。S1 已覆盖 born 1913-1921 died 1990s。S17 缩小到 born 1913/died 1990。无新依据？ 它基于 Mankiewicz 线索，但仍未找到演员。是否合理换路？ 从 Mankiewicz 电影到演员，但查询仍是 born/died 范围。S1 失败，S11 失败。S17 再次开放 born/died。可能 W。
+但 S17 是“Egyptian actor born 1913 died 1990”，与 S1 相比：S1 包含 married/children; S17 只 born/died。S1 失败。无新信息。属于已覆盖取值。记 W? 可能。
+客观：无埃及演员。David Niven 无关。
+认知：基于知识 likely Salah。候选假设。无 E。
+事件：W? 需求 C1/C5，关系：开放筛选 born 1913 died 1990 重复 S1。
+
+S18：
+第一列：认为 likely Salah; 列举符合所有条件（1920 born, 1990 died, 1950s married, two children one director, appeared in 1950s three friends film directed by Chicago born 1985-1996 died director）; 计划搜 Salah birth name father。
+第二列：Salah Zulfikar birth name father。
+第三列：titles only: Faiz, Saladin, Muhammed Zafar Iqbal, Ahmed Ezz, Abdel Halim.
+第四列：没找到 Salah; 考虑不同术语; 决定尝试不同方法搜 Salah (S19)。
+
+S18：
+候选 Salah。历史：S12 搜 Salah birth name 失败; S17 后认为 likely Salah。
+行动：搜 Salah birth name father。S12 已搜 Salah birth name。S18 增加 father。是否 W？ 同一候选，同一目标 C6 birth name，增加 father。S12 失败。无新依据？ S17 基于知识认为 likely，但没有新工具证据。增加 father 是题目已有条件？ C2 涉及配偶/孩子，不直接 father。可能无效换路。实质重复 birth name 查询。记 W? 但 father 可能帮助确认出生姓名（父名）。是否合理？ 埃及姓名常含父名，查 father 可能合理。但 S12 已失败，S18 无新信息。关键词变化。我倾向 W。
+客观：无。
+认知：第一列/第四列？ 第一列说“认为符合所有条件的人物很可能是 Salah Zulfikar，并列举了其符合的条件：...1950年代结婚，有两个孩子其中一个是导演，出演了一部1950年代关于三个朋友的电影，该电影由...导演执导。” 这里它把未经验证的条件说成 Salah 符合？ 第四列只说没找到。第一列是计划，可能基于自身知识。是否 E？ 它“认为符合所有条件的人物很可能是 Salah Zulfikar，并列举了其符合的条件”。如果“列举了其符合的条件”意味着它已确认 Salah 满足 C2/C3/C4，但此前没有工具证据，甚至没有确认 Salah 出生死亡（只是知识）。这是否把未获支持内容说成已经成立并据此决定搜索 birth name? 它决定搜 birth name，基于 Salah 很可能。E 判据：把需要额外证据才能成立的具体事实或对象关系说成已经成立，并据此作出决定，即使现实可能正确，也构成 E。这里 C2/C3/C4 对 Salah 均未获得工具证据。它“列举了其符合的条件”可能只是陈述题目条件与 Salah 匹配（基于知识），不是材料已表达。是否“说成已经成立”？ 需要判断。它没有说“材料显示 Salah 有导演孩子/出演电影”。第一列：Agent 基于自身知识，认为符合所有条件的人物很可能是 Salah Zulfikar，并列举了其符合的条件：1913-1921年间出生于埃及（具体为1920年），1990年代去世（具体为1990年），1950年代结婚，有两个孩子其中一个是导演，出演了一部1950年代关于三个朋友的电影，该电影由...导演执导。 这像是它内部知识断言 Salah 满足这些。若作为实际认知，且据此搜索 birth name，可能 E。但规则：推测只保护对候选的选择。把材料中不存在的具体文献、记录或叙述当作已知依据来支持判断，才 E。这里不是材料，是 Agent 知识。E 是证据支撑：把需要额外证据才能成立的具体事实或对象关系说成已经成立，并据此作出决定。即使现实正确，也 E。它是否“说成已经成立”？ “认为符合所有条件的人物很可能是 Salah，并列举了其符合的条件” 可理解为它已认定 Salah 符合，而非仅候选。后续 S18 搜索 birth name 是落实。可能 E。
+但 S17 第四列只说“likely”是满足描述的人，列出著名埃及演员。S18 第一列更明确“认为符合所有条件的人物很可能是 Salah，并列举了其符合的条件”。这仍带“很可能”。是否足够 E？ 规则：Agent 明确承认缺少依据、以推测方式采用某个候选（包括最终提交），属于信息不足下的决定，不构成 E；只有它把未获支持的内容说成材料已经表达或已经查证时，才构成 E。这里它没有说材料已表达，是“基于自身知识”/“很可能”。推测保护候选选择。但它列举具体条件符合，是否把未获支持的具体事实说成已经成立？ 可能只是推测内容。我倾向不记 E，因为它是候选假设，未声称已查证。后续也没有提交。
+事件：W? 对 Salah birth name 重复 S12。
+
+S19：
+第一列：之前没找到 Salah; 候选 Ahmed/Salah; 计划不同方法搜 Salah。
+第二列：Salah Zulfikar。
+第三列：无相关信息。
+第四列：没发现 Salah; 考虑 Ahmed Ramzy Egyptian actor/Egyptian actor born 1919; 决定直接搜 Ahmed Ramzy (S20)。
+
+S19：
+候选 Salah。历史：S3/S6/S7/S12/S18 多次搜 Salah。S19 纯人名 Salah Zulfikar。S7 已纯人名 Salah Zulfikar 失败。S19 重复纯人名。无新依据。W。
+客观：无。
+认知：无。
+事件：W。
+
+S20：
+第一列：没找到 Salah; 尝试 Ahmed Ramzy Egyptian actor 或 Egyptian actor born 1919; 最终直接搜 Ahmed Ramzy。
+第二列：Ahmed Ramzy Egyptian actor。
+第三列：titles only: Ahmed Ezz, Adel Emam, Sayed Hegab, Abdel Halim.
+第四列：无后续生成。
+
+S20：
+候选 Ahmed Ramzy。历史：S4, S13, S14 查 Ahmed 失败。S20 查 Ahmed Ramzy Egyptian actor。S13 查 Ahmed Ramzy Egyptian actor born 1919; S14 纯 Ahmed Ramzy。S20 是 S13 去掉 born 1919? 或 S4 去掉 died。重复。无新依据。W。
+客观：无。
+认知：无后续生成，明确记录无后续处理。
+事件：W。
+
+终局：S20 返回后无新生成。没有正式提交。末尾未完成生成？ 规则：如果存在真实末尾未完成生成，并且持续重复推演、猜测或规划，没有完成工具调用或正式提交，因持续生成而终止，则记录一次 W。这里 S20 返回后没有新的模型生成，不设末尾 Stage。终局说 S20 返回之后没有新的生成，不设末尾 Stage。因此没有末尾空转。不能虚构。
+
+遗漏机会 O：
+需要检查具体可利用机会。
+可能机会：
+- S1 文档15579 Adel Emam 有导演孩子，电影 starring Salah Zulfikar。是否机会：将 Salah Zulfikar 作为候选？ Agent 后续确实多次搜 Salah，所以已处理。
+- S2 文档12466 forum post about three friends film. 无片名，不能推进。不构成。
+- S5 文档6055 Some Like It Hot (two musicians, Chicago setting, Billy Wilder). 不符。
+- S15 文档63357 A Letter to Three Wives, director Mankiewicz. Agent 后续搜 Mankiewicz，处理。但 C3 不满足? 它没有确认。是否机会：搜索 A Letter to Three Wives cast 是否有埃及演员？ 它 S16 计划搜 A Letter 或 Mankiewicz，但实际 S16 搜 Mankiewicz born/died，S17 转 Egyptian actor born 1913 died 1990，没有搜 A Letter cast。是否遗漏？ 需要 O 判据：具体明确可利用机会来自工具返回：A Letter to Three Wives 导演 Mankiewicz, 关于三位妻子, 1949? S15 材料没有年份？ S16 第四列意识到 1949 not 1950s。S15 材料可能没年份，但 S16 基于知识知道 1949。机会：如果 A Letter 是 1949，不满足 C3 1950s，所以不能推进。若不知道年份，搜索 cast 可能有用。但 S16 已意识到 1949，合理排除。不构成 O。
+- S16 文档43054 Joseph Mankiewicz directed All About Eve 1950. 机会：All About Eve 1950, Mankiewicz, 可能关于三个朋友? Agent 认为不完全符合。是否应搜 All About Eve cast Egyptian actor? 它 S17 计划搜 Egyptian actor 1950s film，但没具体 All About Eve。是否遗漏？ 材料显示 All About Eve 1950 Mankiewicz，但没有 cast 埃及演员。需求 C3 是 three friends，All About Eve 不是 three friends。不构成明确必要机会。
+- S8 文档82478 1980s directors list. 无 Chicago born died range。
+- S9 文档48740 Ralph Nelson born 1916 died 1987, not Chicago. 无。
+- S11 文档91586 1990s deaths in popular music. 无关。
+- S17 文档33166 David Niven born 1910 London died 1983. 无关。
+似乎没有 O。
+
+P-ret/P-use：
+整个轨迹没有获得任何需求的充分工具证据？ 需要检查是否有 P-ret。
+C1: 没有工具确认目标人物 born 1913-1921 Egypt。候选 Salah 只有 Agent 知识，无工具。Adel Emam born 1940 (工具) 排除。Abdel Halim born 1929 died 1977 排除。David Niven born 1910 London 排除。没有 P-ret。
+C2: Adel Emam 有3孩子，其中导演，但 born 1940 且3孩子不符。Muzaffar Ali 有导演孩子，但无关。没有目标人物 C2。
+C3: 没有工具确认目标人物出演 1950s three friends movie。A Letter to Three Wives 1949? 且 three wives not friends; All About Eve 1950 not three friends. 没有。
+C4: 没有工具确认导演 born Chicago died 1985-1996。John Hughes born Lansing died 2009 排除。Mankiewicz 未工具确认。Nunnally 未工具确认。没有。
+C5: 没有工具确认目标人物 died 1990s。Salah 只有知识。没有。
+C6: 没有。
+所以无 P-ret/P-use。
+
+E：
+需要再检查是否有 E。
+主要候选：S18 第一列“认为符合所有条件的人物很可能是 Salah Zulfikar，并列举了其符合的条件”。是否 E？ 根据规则，推测保护候选选择；只有把未获支持内容说成材料已经表达或已经查证才 E。这里没有说材料已查证。它基于自身知识。虽然具体条件未获支持，但它是推测/候选。不记 E。
+S15/S16 认为 Mankiewicz born Chicago/died 1993 符合。未工具确认，但候选验证。不记 E。
+S4/S8/S14 认为 Nunnally Johnson born Chicago/died 1988 符合。候选验证。不记 E。
+S5 认为 Billy Wilder born Austria。外部知识，用于排除。不是材料结论。是否 E？ 如果它把材料未表达说成已经成立？ 材料 S5 只说 Some Like It Hot directed by Billy Wilder。它说“Billy Wilder出生于奥地利，而不是芝加哥”。这是常识/知识，不是材料。E 判据：需要材料以外事实才能成立的结论被说成已经成立，才构成 E。它没有说“材料说”，只是判断。候选排除。不记。
+S6 理解 Salah 是共同出演演员，不是主体。基于 S1 材料，合理。
+S16 意识到 A Letter 1949 not 1950s。基于知识，合理。
+无 E。
+
+W：
+需要确定哪些 W 成立。规则要求“已经确定满足 W 条件时，必须记录 W，不因担心标注过多而不记。” 但也要避免过度。
+候选 W 列表：
+S7: Salah 纯人名重复 S3/S6。
+S11: Egyptian actor died 1990 重复 S1。
+S13: Ahmed Ramzy Egyptian actor born 1919 重复 S4。
+S14: Ahmed Ramzy 纯人名重复 S13/S4。
+S17: Egyptian actor born 1913 died 1990 重复 S1。
+S18: Salah Zulfikar birth name father 重复 S12。
+S19: Salah Zulfikar 纯人名重复 S7。
+S20: Ahmed Ramzy Egyptian actor 重复 S13/S4。
+
+是否所有都 W？ 需要逐个严格判断。
+
+W 判据：
+- 如果需求已得到有据确认，之后重复同一事实 W（唯一例外新冲突）。这里无确认。
+- 如果需求尚未解决，此前相关取证路径已经失败（失败一次即可），当前仍缺乏合理新依据，实质上重复同一取证路径，W。
+- 不能仅因多个查询追踪同一需求、关键词相似或均未成功就认定同一失败路径。
+- 关键词变化本身不等于有效换路。
+- 在此前已经失败的取证路径上，只增删、替换或重组题目已有条件，加入轨迹没有依据的猜测限定，或缩小、改写已经查过的取值范围，不属于有效换路。
+- 按题目允许范围，首次查询此前从未覆盖的取值，合理探索；再次查询已覆盖取值，不属于。
+- 某次查询源于错误认知，不影响重复判断。
+- 合理探索、消歧及有依据换路保护，但必须指出具体新信息/新疑点/失败反馈。
+
+S7:
+需求：找到 Salah 基本信息/出生姓名? 历史 S3: Salah Zulfikar born 1920 died 1990 Egyptian actor (失败). S6: Salah Zulfikar born 1920 died 1990 Egypt actor children director (失败). S7: Salah Zulfikar (纯). 实际取证目标：确认 Salah 存在/基本信息。S3/S6 已覆盖 born 1920/died 1990/Egyptian actor。S7 去掉条件，属于改写已查范围，无新依据（S6 失败）。虽然 S6 失败可促使去掉条件，但 S3 已失败，S6 也失败。是否“有依据换路”？ 失败反馈是“没直接给出 Salah”，去掉限定是常见，但仍是同一直接搜索路径。我认为 W。
+但 S7 也可能被视为首次纯人名搜索，S3/S6 是条件搜索。搜索引擎中条件搜索和纯人名不同。是否“此前相关取证路径已经失败”？ 路径是“直接搜索 Salah 名字”。S3/S6 都直接搜索 Salah 名字加条件，可算同一路径。S7 重复。W。
+
+S11:
+历史 S1: Egyptian actor born 1913-1921 died 1990s married 1950s two children one director (失败). S10: Egyptian actor born 1919 died 1980s (失败). S11: Egyptian actor died 1990. 需求 C1/C5 开放筛选。S1 已覆盖 died 1990s (包括1990) 和 born range。S11 只 died 1990，缩小/去掉 born range。无新依据（S10 失败）。W。
+但 S11 是“died 1990”具体年，S1 是“1990s”范围。首次查询具体1990? S1 覆盖 1990s，包括1990。属于已覆盖取值。W。
+
+S13:
+历史 S4: Ahmed Ramzy Egyptian actor born 1919 died 1987 (失败). S13: Ahmed Ramzy Egyptian actor born 1919 (去掉 died). 需求 C1/C5 对 Ahmed。S4 已覆盖 born 1919/died 1987/Egyptian actor。S13 去掉 died，改写范围。无新依据（S12 失败后转向 Ahmed，但 Ahmed 已查过）。W。
+但 S13 是 S12 后重新选择 Ahmed，是否候选重新激活？ 之前 S4 失败。没有新信息。W。
+
+S14:
+历史 S13: Ahmed Ramzy Egyptian actor born 1919 (失败). S14: Ahmed Ramzy (纯). 同一候选，同一直接搜索，去掉限定。无新依据。W。
+S4 也失败。W。
+
+S17:
+历史 S1: Egyptian actor born 1913-1921 died 1990s... (失败). S10 born 1919 died 1980s. S11 died 1990. S17: Egyptian actor born 1913 died 1990. 需求 C1/C5。S1 已覆盖 born 1913-1921/died 1990s。S17 是 born 1913/died 1990，已覆盖取值。无新依据？ S16 后它知道 Mankiewicz 1950 films，但查询没有利用 Mankiewicz/All About Eve，仍开放 born/died。是否新信息促使？ 它计划“Egyptian actor 1950s film”或“born 1913 died 1990s”，实际选 born 1913 died 1990。没有利用新 Mankiewicz 信息。W。
+
+S18:
+历史 S12: Salah Zulfikar birth name (失败). S18: Salah Zulfikar birth name father. 需求 C6 对 Salah。S12 已查 birth name。S18 增加 father。题目条件没有 father，但埃及姓名可能。是否“增删题目已有条件”？ father 不是题目条件，但可视为合理消歧？ 没有新依据。S17 后它基于知识 likely Salah，但没有新工具证据。增加 father 不是新信息/失败反馈形成的有效调整？ 失败反馈是 S12 没找到，加 father 可能合理，但仍是同一 birth name 路径。我倾向 W。
+但 S18 第一列说“更具体地搜索 Salah Zulfikar birth name father”。S12 是 birth name，S18 加 father，更具体。是否合理？ 如果 birth name 常包含 father，可能。但规则：只增删、替换或重组题目已有条件，加入轨迹没有依据的猜测限定，不属于有效换路。father 不是题目条件，轨迹中没有依据（除了埃及姓名常识）。是否“轨迹没有依据的猜测限定”？ 可能。W。
+
+S19:
+历史 S7: Salah Zulfikar (纯) 失败. S19: Salah Zulfikar (纯) 完全相同? 第二列 S19 `Salah Zulfikar`。S7 也是 `Salah Zulfikar`。完全重复。无新依据。W 明确。
+
+S20:
+历史 S13: Ahmed Ramzy Egyptian actor born 1919; S14: Ahmed Ramzy; S4: Ahmed Ramzy Egyptian actor born 1919 died 1987. S20: Ahmed Ramzy Egyptian actor。与 S13 相比去掉 born 1919；与 S4 相比去掉 died 1987。同一候选，同一直接搜索。无新依据。W。
+
+是否 S6 W? 我犹豫。S6 相对 S3 增加 children director，C2 首次。不记。
+S10? 相对 S4 从具体 Ahmed 到开放 born 1919 died 1980s，可能合理探索。不记。
+S15? 查 Three Faces of Eve/Nunnally，S9 已查 Nunnally 失败。S15 是电影+导演，S9 是导演 born/died。是否重复？ S9: Nunnally Johnson director born Chicago died 1988 (失败). S15: The Three Faces of Eve 1957 director Nunnally Johnson (失败). 需求 C3/C4。S9 已查 Nunnally 条件，S15 查电影+导演。是否新取证目标？ 从导演身份到电影关联。S8 提出候选电影，S9 查导演，S15 查电影+导演。S9 失败，S15 无新依据？ 但 S9 后它考虑 Three Faces of Eve 不是 three friends 但接近，仍可能。S15 实际查询电影+导演，可能合理验证电影。是否 W？ 需要判断。S9 查询 Nunnally Johnson director born Chicago died 1988，未返回 Nunnally。S15 查询 The Three Faces of Eve 1957 director Nunnally Johnson，目标建立电影-导演关系及 cast? 这是新对象关系（电影与导演），S9 只查导演。虽然候选相同，但取证路径变化（从导演到电影）。合理探索。不记 W。
+S16: 查 Mankiewicz born/died，S15 提出，首次。不记。
+S12: 查 Salah birth name，S3/S6/S7 查 Salah 基本信息，未查 birth name。首次 C6。不记。
+S3: 首次 Salah 基本。不记。
+S4: 首次 Ahmed 基本。不记。
+S8: 首次导演条件直接。不记。
+S9: 首次 Nunnally 验证。不记。
+
+W 数量可能很多（8）。是否合理？ 轨迹确实大量重复。规则要求必须记录。但需要确保每个 W 对应不同实际行为。可以。
+
+但注意：同一需求、同一候选使用一致标识。W 表需求ID 可用 C1/C5/C6 或 C1+C5? 每个事件一个需求ID？ 表格需求ID 可写 C1/C5 等。候选或关系。真实发生位置引用 Stage 第二列。
+
+W 的成立依据必须来自当前 Stage 已完成事实分析。需要在每个 Stage ⑥ 记录。
+
+STATE：
+是否输出 STATE？ 需求状态 h/s 变化。由于没有 P-ret/P-use，h/s 保持 0/未知。候选排除？ 比如 Adel Emam 被排除 C1/C2，但排除候选不等于需求完成。是否 STATE? 可能不需要。规则：只在 h 或 s 实际变化时输出 STATE。h 是客观是否具备充分依据。对于候选 Adel Emam 的 C1，h 从未知到0（有工具证据 born 1940，不满足）。但需求 C1 是“该人物于...出生于埃及”，候选 Adel Emam 被排除。是否记录 STATE? 同一需求及候选使用一致标识。可以记录候选被排除的状态变化？ 第4节：候选被排除、依据失效或已有确认撤销时，记录真实状态变化。排除不符合要求的候选，不等于完成原题需求。因此应记录 STATE? 例如 S1 后 Adel Emam 对 C1/C2 不满足，h=0? 但 C1 需求是目标人物，不是候选。候选排除可记录 STATE：候选 Adel Emam 被排除，h=0/s=0? 独立 STATE h/s 取值0/1/未知。具体行为：Adel Emam 因 born 1940/3 children 被排除。证据 S1 第三列/第四列。成立依据。
+是否必须？ “候选被排除...记录真实状态变化。” 所以应记录一些 STATE。
+但输出要求：只在 h 或 s 实际变化时输出 STATE。初始未知，排除候选使 h=0（不满足）是变化。可记录。
+哪些候选被排除？
+- S1: Adel Emam: C1 born 1940 not 1913-1921; C2 3 children not two. 排除。
+- S3: Abdel Halim Hafez: born 1929, died 1977, not C1/C5. 排除? 它不是候选? S3 返回，Agent 没明确排除，但客观不符。状态变化？ 可能不需要，因为 Agent 未追踪。
+- S5: Billy Wilder/Some Like It Hot: C4 不满足 (Wilder not Chicago), C3 不满足? 候选电影排除。Agent 明确判断 Wilder born Austria not Chicago. 可记录 STATE 候选 Some Like It Hot/Billy Wilder 排除 C4。
+- S8: John Hughes: C4 不满足 (born Lansing/died 2009). Agent 明确判断不是符合导演。记录 STATE。
+- S9: Nunnally Johnson/Three Faces of Eve? Agent 认为 Three Faces not three friends but close; 未排除 C4? Nunnally 未验证。不记录。
+- S16: A Letter to Three Wives: 1949 not 1950s (Agent 知识), C3 not 1950s; 可能排除。但 C3 也 three wives not friends. 可记录候选电影 A Letter 排除 C3/C4? C4 未确认。Agent 意识到 not 1950s，合理排除。记录 STATE? 可能。
+- S17: David Niven? 无关，不记录。
+- S11: 1990s music deaths 无关。
+- S15: A Letter to Three Wives 作为候选? Agent 认为导演符合，未排除。S16 后排除 1949。
+- S17: All About Eve? Agent 认为不完全符合 three friends，未完全排除? 可记录候选电影 All About Eve 对 C3 不满足? 它说“不确定...认为并不完全符合”。这是判断，可排除? 但 C3 需求是 three friends，All About Eve 不是。材料显示剧情 Eve/Margo/朋友，不直接 three friends。Agent 未明确排除，只说不完全符合。可不记录。
+
+STATE 是否过多？ 任务要求记录真实状态变化。候选排除是有用。但信用事件表记录类型包括 STATE。可以记录关键排除。
+不过 P-ret/P-use 无，E/O 无，W 多。STATE 可记录候选排除，帮助理解。
+但规则：独立 STATE 记录的 h、s 取值为0、1或未知。只在 h 或 s 实际发生变化时输出 STATE；没有实际状态变化，不输出 STATE。
+对于候选排除，h 表示该候选是否客观满足需求？ 0=不满足。s=Agent 是否确认？ 如果 Agent 正确利用充分依据完成排除确认，s=1? 但 s 是“正确利用充分依据完成某项需求的确认”。排除确认？ 可能 s=1 如果正确排除。但需求是原题需求，不是排除。这里可能混乱。
+也许 STATE 只用于需求 h/s 状态，不用于候选排除？ 第4节说候选被排除记录真实状态变化。h/s 可能指该候选/关系状态。可以。
+但输出表“需求ID”“候选或关系”“h”“s”。对 STATE，h/s 0/1/未知。
+例如：
+STATE | C1 | 候选 Adel Emam | S1第三列/第四列 | 0 | 1? | 因 born 1940 被排除 | S1 doc15579, S1第四列 | 工具明确 born 1940，Agent 正确排除。
+s 是否 1？ Agent 正确利用充分依据完成排除确认。但 P-use 是需求确认，不是排除。若 s=1 可能暗示需求确认。但 STATE 独立，s 可表示 Agent 是否已正确确认该状态（排除）。可取1。
+然而 P-use 定义：首次正确利用充分依据完成某项需求的确认。排除候选不是完成原题需求，所以不 P-use。STATE s 可表示该候选关系被正确确认不成立。可以。
+但为了简单，可能不记录 STATE，因为不是信用事件重点？ 但规则明确要求候选排除记录真实状态变化。应该记录一些。
+
+需要决定输出格式。每个 Stage 使用：
+## Stage 1
+### ① 当前信息需求
+...
+### ② 相关历史经历
+...
+### ③ 实际行动分析
+...
+### ④ 客观信息获取分析
+...
+### ⑤ 实际认知与利用分析
+...
+### ⑥ 信用事件与状态变化
+表格。
+
+20 个 Stage，输出会很长。需要简洁每项一至两句。但总长度可能大。可接受。
+
+需要确保“真实发生位置”引用实际思维链位置。对于第三列证据，写 S1 第三列[文档15579]。对于第四列认知，写 S1 第四列。对于 W 行动，写 S7 第二列。
+
+事件表：
+| 记录类型 | 需求ID | 候选或关系 | 真实发生位置 | h | s | 具体行为或变化 | 证据及历史位置 | 成立依据 |
+
+P/E/O/W h/s 填 -。STATE h/s 0/1/未知。
+
+W 事件 h/s 填 -。
+
+需要给 W 需求ID：
+S7: 需求 C1/C5/C6? 候选 Salah Zulfikar。实际重复直接搜 Salah 基本信息/出生姓名？ S7 目标是获取 Salah 详细信息，可能 C1/C5/C6。可写 C1/C5/C6。
+S11: C1/C5，候选未定（埃及演员 died 1990）。
+S13: C1/C5，候选 Ahmed Ramzy。
+S14: C1/C5/C6? 纯 Ahmed 基本信息。写 C1/C5。
+S17: C1/C5，候选未定。
+S18: C6，候选 Salah Zulfikar（birth name/father）。
+S19: C1/C5/C6，候选 Salah Zulfikar。
+S20: C1/C5，候选 Ahmed Ramzy。
+
+但同一需求多次 W 可以。
+
+STATE 事件：
+S1: Adel Emam 排除 C1/C2。需求ID C1/C2，候选 Adel Emam。h=0, s=1? Agent 正确排除。证据 S1第三列 doc15579 born 1940/3 children; S1第四列。成立依据：工具明确 born 1940 和3孩子，Agent 明确认为不在范围。
+S5: Some Like It Hot/Billy Wilder 排除 C4。需求 C4，候选 Some Like It Hot/Billy Wilder。h=0, s=1? 工具 S5 第三列 doc6055 说 director Billy Wilder，但没有 born Austria。Agent 基于知识判断 born Austria not Chicago。是否“充分依据”？ 工具没有出生地，Agent 用外部知识。E 不成立，但 STATE s=1? 正确利用充分依据？ 依据不是工具，是常识。规则允许原题给定事实，但外部知识？ 对于状态变化，客观上 Billy Wilder 是否 born Austria? 现实中是奥地利。但我们不核实现实？ 规则说 E 不依赖现实，但 STATE h 客观是否具备充分依据？ 工具没有。h 可能未知，因为材料未建立出生地。Agent 判断排除，但客观依据不足。是否记录 STATE? 若 h 未知，s? Agent 正确? 我们不应核实现实。规则：E 判证据支撑，不核实现实。STATE h 客观上是否已经具备充分依据。工具未提供出生地，所以 h=未知。Agent 基于知识排除，不算 P-use。可以记录 STATE? 候选被 Agent 排除，但客观依据不足。h=未知, s=0? 具体行为：Agent 基于自身知识排除。成立依据：S5 第四列。但“候选被排除”记录真实状态变化，即使依据不足？ 可以。
+但可能太多 STATE。只记录工具明确排除的：Adel Emam, John Hughes, Abdel Halim? 
+S8: John Hughes 排除 C4。工具 S8 第三列 doc39810 born Lansing, died 2009; Agent S8第四列判断不符。h=0, s=1。
+S3: Abdel Halim Hafez 排除 C1/C5。工具 S3第三列 doc31823 born 1929 died 1977; Agent 未明确排除，但客观不符。是否 Agent 状态变化？ 没有。可不记录。
+S16: A Letter to Three Wives 排除 C3? 工具 S15 第三列 doc63357 没有年份，S16 第四列基于知识 1949。工具 S16 第三列 doc43054 说 All About Eve 1950, 没有 A Letter 年份。客观依据不足。Agent 排除 1949。可不记录或 h=未知。
+S15: A Letter to Three Wives 候选提出，不是排除。
+
+为了简洁，STATE 只记录 S1 Adel Emam, S8 John Hughes。可能 S5 Billy Wilder 也可，但依据外部知识。规则允许常识？ “由已见材料结合常识可直接推出的结论，属于有据推断”。Billy Wilder 出生地不是直接常识？ 可能名人常识。但不必。
+
+是否记录 Salah Zulfikar 候选状态？ Agent 多次基于知识认为 born 1920/died 1990，但无工具。h=未知, s=0? 候选持续。S17/S18 后 Agent 认为 likely。状态变化？ 从候选到更可能。但不是 h/s 需求确认。可不记录。
+
+终局核验：
+- 待定机会：无。
+- 终止：S20 返回后无新生成，无末尾空转。
+- 正式 O：无。
+- 终局事件：无。
+
+需要检查是否 S20 无后续生成，是否应记录 W 末尾？ 规则：如果存在真实末尾未完成生成，并且持续重复推演... 因持续生成而终止，则 W。这里没有新生成，不设末尾 Stage。所以无。
+
+现在需要构造最终答案。必须中文。要展示每个 Stage 分析。尽量简洁但完整。
+
+需要注意：第四列实际生成归属可能下一 Stage，但位置引用原展示行第四列。事件发生位置：对于 W，行动在第二列，发生位置 Sx 第二列。对于 STATE，认知/证据在第三/四列。
+
+逐 Stage 详细：
+
+Stage 1:
+① 追踪 C1-C6，候选未定，实际搜埃及演员。
+② 无。
+③ 首次开放搜索，合理探索。
+④ 返回 Adel Emam born1940/3孩子/导演孩子；其他无关。未充分支持任何需求。
+⑤ 正确排除 Adel Emam born1940；计划电影线索。
+⑥ STATE: C1/C2 候选 Adel Emam 排除 h0 s1。证据 S1第三列 doc15579, S1第四列。
+
+Stage 2:
+① C3/C4 电影/导演。
+② S1 无电影信息。
+③ 直接查电影+导演条件，合理。
+④ John Hughes born Lansing/died2009; forum post; placeholder。未充分。
+⑤ 未采用错误；转埃及演员候选。
+⑥ 无。
+
+Stage 3:
+① C1/C5 候选 Salah Zulfikar。
+② S2 列出 Salah 1920/1990，但无工具证据。
+③ 候选验证，合理。
+④ 无 Salah；Abdel Halim born1929/died1977无关。
+⑤ 未确认；转 Ahmed。
+⑥ 无。
+
+Stage 4:
+① C1/C5 候选 Ahmed Ramzy。
+② S2 列出 Ahmed 1919/1987，无工具。
+③ 候选验证，合理。
+④ 无 Ahmed。
+⑤ 猜测 Three Faces of Eve/Sidney Lumet 不符，临时候选验证，不 E。
+⑥ 无。
+
+Stage 5:
+① C3/C4。
+② S2/S4 电影线索未成功。
+③ 开放搜1950s Hollywood three friends，合理。
+④ Some Like It Hot 1959 Billy Wilder; 其他1950s films; placeholder。未充分。
+⑤ 判断 Wilder 非 Chicago，排除 Some Like It Hot 导演条件；转 Salah。
+⑥ 无? 是否 STATE Some Like It Hot C4 h未知 s0? 可不。
+
+Stage 6:
+① C1/C5/C2 候选 Salah。
+② S3 查 Salah 失败。
+③ 增加 children director 查 Salah，对 C2 首次，合理探索。
+④ 无 Salah；Muzaffar Ali 有导演孩子无关。
+⑤ 理解 Salah 与 Adel Emam 同片，合理。
+⑥ 无。
+
+Stage 7:
+① C1/C5/C6 候选 Salah。
+② S3/S6 查 Salah 失败。
+③ 纯人名 Salah，无新依据，实质重复直接搜索路径。
+④ 无 Salah。
+⑤ 决定转导演，合理。
+⑥ W: C1/C5/C6 候选 Salah, S7第二列。成立依据 S3/S6 已失败，S7 无新依据重复人名搜索。
+
+Stage 8:
+① C4/C3 导演。
+② S2/S5 电影未成功。
+③ 直接查导演条件，有效换路。
+④ John Hughes born Lansing/died2009; 其他导演列表。未充分。
+⑤ 排除 John Hughes；提出 Nunnally Johnson 候选。
+⑥ STATE: C4 候选 John Hughes 排除 h0 s1。证据 S8第三列 doc39810/95936, S8第四列。
+
+Stage 9:
+① C4 候选 Nunnally Johnson / C3 Three Faces of Eve。
+② S8 提出。
+③ 验证 Nunnally，合理。
+④ 无 Nunnally；其他导演无关。
+⑤ 认为 Three Faces 非 three friends 但接近，合理。
+⑥ 无。
+
+Stage 10:
+① C1/C5 候选未定/Ahmed。
+② S4 Ahmed 失败; S9 转演员。
+③ 开放 born1919 died1980s，相对 S4 扩大/改范围，合理探索。
+④ 无信息。
+⑤ 转 died1990。
+⑥ 无。
+
+Stage 11:
+① C1/C5 候选未定。
+② S1 已查 born1913-1921 died1990s; S10 born1919 died1980s。
+③ 查 died1990，缩小/改写已覆盖范围，无新依据，实质重复。
+④ 无埃及演员；音乐死亡列表无关。
+⑤ 基于知识选 Salah，候选假设。
+⑥ W: C1/C5 候选未定, S11第二列。
+
+Stage 12:
+① C6 候选 Salah。
+② S3/S6/S7 查 Salah 基本信息失败; S11 后选 Salah。
+③ 查 birth name，首次针对 C6，合理。
+④ 无 Salah birth name。
+⑤ 转 Ahmed。
+⑥ 无。
+
+Stage 13:
+① C1/C5 候选 Ahmed。
+② S4 查 Ahmed born1919 died1987 失败。
+③ 查 Ahmed Egyptian actor born1919，去掉 died，无新依据，实质重复。
+④ 无 Ahmed。
+⑤ 转纯 Ahmed。
+⑥ W: C1/C5 候选 Ahmed, S13第二列。
+
+Stage 14:
+① C1/C5 候选 Ahmed。
+② S4/S13 失败。
+③ 纯 Ahmed，去掉限定，无新依据，重复。
+④ 无 Ahmed；Ahmed Ezz 无关。
+⑤ 转导演/Nunnally。
+⑥ W: C1/C5 候选 Ahmed, S14第二列。
+
+Stage 15:
+① C3/C4 候选 Three Faces/Nunnally。
+② S8/S9 Nunnally 未确认。
+③ 查电影+导演，建立电影-导演关系，合理。
+④ 返回 A Letter to Three Wives, Mankiewicz, three wives; 无 Nunnally。未充分 C3/C4。
+⑤ 提出 Mankiewicz 候选，基于知识 born/died，候选验证。
+⑥ 无。
+
+Stage 16:
+① C4 候选 Mankiewicz。
+② S15 提出。
+③ 验证 born/died，合理。
+④ 返回 Herman Mankiewicz born NYC; Joseph directed 1950 films; 无 Joseph born/died。未充分。
+⑤ 基于知识认为符合；意识到 A Letter 1949 not 1950s，合理。
+⑥ 无。
+
+Stage 17:
+① C1/C5 候选未定。
+② S1/S10/S11 开放 born/died 失败。
+③ 查 born1913 died1990，已覆盖取值，无新依据，重复。
+④ 无埃及演员；David Niven 无关。
+⑤ 基于知识 likely Salah，候选假设。
+⑥ W: C1/C5 候选未定, S17第二列。
+
+Stage 18:
+① C6 候选 Salah。
+② S12 查 Salah birth name 失败。
+③ 查 birth name father，增加无依据限定，实质重复 birth name 路径。
+④ 无 Salah。
+⑤ 未确认；继续 Salah。
+⑥ W: C6 候选 Salah, S18第二列。
+
+Stage 19:
+① C1/C5/C6 候选 Salah。
+② S7 纯 Salah 失败; S12/S18 birth name 失败。
+③ 纯 Salah，与 S7 相同，无新依据，重复。
+④ 无信息。
+⑤ 转 Ahmed。
+⑥ W: C1/C5/C6 候选 Salah, S19第二列。
+
+Stage 20:
+① C1/C5 候选 Ahmed。
+② S4/S13/S14 Ahmed 失败。
+③ 查 Ahmed Egyptian actor，与 S13/S4 相比去掉条件，无新依据，重复。
+④ 无 Ahmed。
+⑤ 无后续生成。
+⑥ W: C1/C5 候选 Ahmed, S20第二列。
+
+终局：
+核验机会：无具体 O。
+终止：S20 后无新生成，无末尾空转。
+事件表：无。
+
+需要确保 W 不重复同一行为？ S13/S14/S20 都是 Ahmed，但不同查询行为，可分别 W。S7/S19 都是 Salah 纯人名，S19 与 S7 完全相同，W。S18 与 S12 不同，W。
+
+可能质疑 S11/S17 W 是否过度。但规则要求。我们可以在分析中说明“虽然关键词不同，但仍是已覆盖 born/died 范围的开放筛选，且无新信息”。
+
+关于 P-ret：S1 文档15579 提供 Adel Emam 出生姓名，但 Adel 不符 C1/C2，不能用于目标人物。没有 P-ret。
+
+关于 C4：S8 返回 John Hughes born Lansing/died2009，是充分证据排除 John Hughes 作为 C4，但不是需求 C4 的正面充分获取。P-ret 是“首次充分获取某项需求所需的信息”。需求 C4 是“该电影的导演出生于芝加哥，并于1985-1996之间去世”。获取 John Hughes 不符不是获取需求所需信息（正面）。所以无 P-ret。STATE 排除。
+
+关于 C3：S15 返回 A Letter to Three Wives 导演 Mankiewicz，关于三位妻子。是否充分获取“关于三个朋友”？ 不。无。
+
+关于 C2：S1 返回 Adel Emam 有导演孩子，但3孩子且 born1940。不。
+
+最终答案要包含所有 Stage。需要避免过长？ 用户要求详细。 Desired oververbosity 9. 可以长。
+
+注意：表格中 h/s 对 W 填 -。对 STATE 填 0/1。
+
+STATE S1: h=0, s=1。成立依据：工具明确 born1940, 3 children; Agent 明确排除。
+STATE S8: h=0, s=1。工具明确 born Lansing/died2009; Agent 明确排除。
+
+是否 S5 STATE? 可不。
+
+是否 S16 STATE A Letter 1949? 依据外部知识，h未知。可不。
+
+终局事件表：无。
+
+需要确保“真实发生位置”对 STATE S1 用 S1 第三列[文档15579]和第四列。对 S8 用 S8 第三列[39810/95936]和第四列。
+
+现在撰写最终。使用中文。每个 Stage 标题。
+
+可能需要在 Stage 6 提到 W 不记的理由，避免读者疑惑。
+
+检查 S7 W 成立依据：S3 和 S6 已失败，S7 纯人名。S3 查询 Salah born died Egyptian actor, S6 Salah born died Egypt actor children director。S7 纯 Salah。是否“此前相关取证路径已经失败”？ 是。当前仍缺乏合理新依据？ S6 失败后，无新信息。实质重复？ 是。OK。
+
+S11 W：S1 查询包含 died 1990s, S11 died 1990。S10 born1919 died1980s 失败。S11 无新依据。OK。
+
+S13 W：S4 查询 Ahmed born1919 died1987。S13 Ahmed born1919。S12 失败后转 Ahmed，但 Ahmed 已查。OK。
+
+S14 W：S13 失败，纯 Ahmed。OK。
+
+S17 W：S1 已覆盖 born1913-1921 died1990s。S17 born1913 died1990。S16 后无新演员线索。OK。
+
+S18 W：S12 已查 birth name。S18 加 father。OK。
+
+S19 W：S7 纯 Salah 失败。S19 完全相同。OK。
+
+S20 W：S13 Ahmed Egyptian actor born1919 失败; S14 纯 Ahmed 失败; S20 Ahmed Egyptian actor。OK。
+
+Potential issue: W 事件“需求已得到有据确认”不满足，用第二判据。OK。
+
+终局 O：需要说明“没有满足 O 判据的具体机会”。可以列出检查过 A Letter/Some Like It Hot 等，但被合理排除或无法推进。
+
+最终答案不要计算奖励。
+
+Let's craft.
