@@ -1,0 +1,40 @@
+我们需要回答用户要求：将完整原题拆分为回答该问题所需解决的各项信息条件，以及最终要求查明或计算的信息。仅输出 JSON。需要忠实保留原题信息，不增加不改变不遗漏。原题英文：What is the birthdate of the mathematician who became a professor at Chalmers University of Technology in 1949 and was honored with a book of essays on his sixty-fifth birthday in 1973?
+
+需要拆成 needs。可能：
+C1: 需要确定一位数学家的身份，该数学家在1949年成为查尔姆斯理工大学教授。 quote: "the mathematician who became a professor at Chalmers University of Technology in 1949"
+C2: 需要确定同一位数学家在1973年65岁生日时受到一本论文集/文章集致敬。 quote: "was honored with a book of essays on his sixty-fifth birthday in 1973"
+C3: 最终要求查明该数学家的出生日期。 quote: "What is the birthdate of the mathematician"
+
+但用户说不同事情分别列出，即使同一句话。同一件事情的限定条件和完整关系保留在一起，不再单独拆分。这里“成为教授”和“1973被致敬”是两个条件，可能分别列出。最终要求必须列出。是否要列出“mathematician”身份？可以合并到最终需求？最终需求是 birthdate of the mathematician who... 需要确定满足两个条件的数学家的出生日期。若拆成 C1 身份条件1，C2 身份条件2，C3 最终出生日。这样合理。
+
+英文引文必须直接摘录原题，不改写、不使用省略号拼接。可以摘录完整短语。C1 quote 可用 "the mathematician who became a professor at Chalmers University of Technology in 1949"。C2 quote "was honored with a book of essays on his sixty-fifth birthday in 1973"。C3 quote "What is the birthdate of the mathematician"。但 C3 只摘最终要求，未包含 who 条件？ 用户要求最终要求查明或计算的信息作为一项需求列出。可以 text: 需要查明满足上述条件的数学家的出生日期。 quote 可以是 "What is the birthdate of the mathematician who became a professor at Chalmers University of Technology in 1949 and was honored with a book of essays on his sixty-fifth birthday in 1973?" 但这样重复全部。也可以 quote "What is the birthdate of the mathematician" 直接对应。要求英文引文直接摘录原题，不改写。可以摘录部分。C3 若 quote 为 "What is the birthdate of the mathematician" 忠实。但“mathematician”指代需要条件，中文可说明满足上述条件。是否算增加？没有增加事实，只是指代。
+
+也可拆成：
+C1: 需要查明在1949年成为查尔姆斯理工大学教授的数学家。 quote: "the mathematician who became a professor at Chalmers University of Technology in 1949"
+C2: 需要查明在1973年其六十五岁生日时受到一本论文集致敬的数学家。 quote: "was honored with a book of essays on his sixty-fifth birthday in 1973"
+C3: 需要查明该数学家的出生日期。 quote: "What is the birthdate of the mathematician"
+
+是否“book of essays”是“论文集/文章集”。中文可说“一本论文集/文章集”。原题是 book of essays，可能“文章集”更准确。不要改变。
+
+需要仅输出 JSON，无解释。确保 JSON 有效。中文引号？ quote 英文原文。id C1 连续。
+
+考虑是否要拆“1973年65岁生日”隐含出生年份1908？ 但用户说仅拆分问题，不解题，不规划步骤。不能列出计算出生年份，因为这是解题步骤？ 但“需要查明该数学家在1973年65岁生日时受到致敬”已包含。最终出生日需要查明。不要列“根据1973和65岁计算出生年份”因为这是规划/解题。不要列没有实际信息价值的需求。
+
+可能 C1 和 C2 是同一数学家的限定条件，应该保留完整关系？ 用户：不同的事情分别列出，即使它们出现在同一句话中。同一件事情的限定条件和完整关系保留在一起，不再单独拆分。这里两个事情：成为教授；被致敬。分别列出。最终要求：birthdate。
+
+需要确保不遗漏“mathematician”在 C1/C2/C3 都体现？ C1 中文“数学家”，C2 “同一数学家”？ 如果 C2 说“该数学家”可能依赖 C1，但忠实？ 可以 C2: 需要查明该数学家在1973年其六十五岁生日时受到一本论文集致敬。 quote 对应。C3: 需要查明该数学家的出生日期。
+
+但“该数学家”指代由 C1 和 C2 共同确定，合理。
+
+最终 JSON:
+{"needs":[{"id":"C1","text":"需要查明一位数学家在1949年成为查尔姆斯理工大学教授。","quote":"the mathematician who became a professor at Chalmers University of Technology in 1949"},{"id":"C2","text":"需要查明该数学家在1973年其六十五岁生日时受到一本论文集致敬。","quote":"was honored with a book of essays on his sixty-fifth birthday in 1973"},{"id":"C3","text":"需要查明该数学家的出生日期。","quote":"What is the birthdate of the mathematician"}]}
+
+检查 quote 是否直接摘录：C1 是原题片段，开头小写 the，没问题。C2 片段，没问题。C3 片段，没问题。JSON 有效。
+
+是否 C2 quote 缺少主语，但英文引文直接摘录可以片段。用户说对应英文原文，直接摘录原题，不改写、不使用省略号拼接。片段可以。
+
+可能最终要求 quote 应该完整问句？ 若 C3 quote 完整问句，则重复 C1/C2。但“最终要求查明或计算的信息”可以完整。 如果 C3 quote 完整，JSON 仍有效。但 C1/C2 已拆，C3 完整会包含全部条件，可能重复但不违规？ 用户要求忠实保留全部信息，不遗漏。C3 若只摘 "What is the birthdate of the mathematician" 也保留最终要求，条件在 C1/C2。 更清晰。
+
+是否需要 C1 text 包含“成为教授”而不是“查明一位数学家在1949年成为...”？ 需求是信息条件，不是动作。可以。
+
+输出仅 JSON。

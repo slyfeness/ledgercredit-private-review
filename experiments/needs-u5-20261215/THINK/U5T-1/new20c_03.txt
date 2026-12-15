@@ -1,0 +1,85 @@
+We need answer user's request. Need parse original question into needs, output JSON only. User Chinese instructions: read full original problem, split into information conditions needed to answer and final required info. Different things separate, even same sentence. Same thing's limiting conditions and full relations kept together. Faithfully preserve all info, conditions, relations; no add/change/omit. Must list final required info as a need. Only split problem, not solve, not plan steps, no needs without actual info value. Each need one Chinese sentence + corresponding English original quote. Quote directly from original, no rewrite, no ellipsis concatenation. Output JSON only with needs id C1... 
+
+Original English:
+"What is the result of multiplying the first two digits of the Sun's surface temperature in Kelvin by the number of variable stars discovered by Annie Jump Cannon, then multiplying that result by the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant, then subtracting the maximum number of stars Annie Jump Cannon could classify per hour by 1913, and finally dividing the entire result by the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union, rounded to the nearest whole number?"
+
+Need identify all needed facts:
+1. first two digits of Sun's surface temperature in Kelvin.
+2. number of variable stars discovered by Annie Jump Cannon.
+3. total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant.
+4. maximum number of stars Annie Jump Cannon could classify per hour by 1913.
+5. last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union.
+6. final result: multiply first two digits by number variable stars, multiply that result by count physicists, subtract max stars per hour, divide entire result by last two digits, rounded nearest whole number.
+
+Need ensure quotes are exact substrings? "英文引文直接摘录原题，不改写、不使用省略号拼接。" So each quote must be direct excerpt. Could quote phrase for each. Need not be entire sentence? It says corresponding English original. Direct excerpt. We can use phrases:
+- "the first two digits of the Sun's surface temperature in Kelvin"
+- "the number of variable stars discovered by Annie Jump Cannon"
+- "the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant"
+- "the maximum number of stars Annie Jump Cannon could classify per hour by 1913"
+- "the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union"
+- final: Need quote entire operation? Could use "What is the result of multiplying the first two digits of the Sun's surface temperature in Kelvin by the number of variable stars discovered by Annie Jump Cannon, then multiplying that result by the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant, then subtracting the maximum number of stars Annie Jump Cannon could classify per hour by 1913, and finally dividing the entire result by the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union, rounded to the nearest whole number?" That's entire original. But maybe final need should be one Chinese sentence: "计算并给出最终结果：将...". Quote can be entire original. Is that allowed? Yes direct excerpt. But maybe too redundant. Need only output JSON.
+
+Need consider if "first two digits of the Sun's surface temperature in Kelvin" requires knowing Sun's surface temperature in Kelvin. But the need is to find first two digits. Could also need Sun's surface temperature value? The phrase is enough. The instruction: split into information conditions needed to answer. Could list "需要查明太阳表面温度（开尔文）的前两位数字". quote exact. Good.
+
+Need be careful: "the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant" This is ambiguous: associated with both introduction and naming? Need preserve. 
+
+Could there be a need: "her" refers to Annie Jump Cannon? In final quote, "her stellar classification system" refers to Annie Jump Cannon. The need can say "需要查明安妮·贾姆普·坎农的恒星分类系统被国际天文学联合会正式采用的年份的最后两位数字". Quote exact. Good.
+
+Need final requirement: "需要计算最终结果：将太阳表面温度开尔文值的前两位数字乘以安妮·贾姆普·坎农发现的变星数量，再将所得结果乘以与玻尔兹曼常数的引入和命名均相关的不同物理学家总数，然后减去1913年前安妮·贾姆普·坎农每小时最多能分类的恒星数量，最后将整体结果除以她的恒星分类系统被国际天文学联合会正式采用的年份的最后两位数字，并四舍五入到最接近的整数。" Quote entire original? It asks final required info. Could quote entire question. But maybe quote should be corresponding English original for final need: "What is the result ... rounded to the nearest whole number?" Yes.
+
+Need ensure JSON valid. Use double quotes, escape? Chinese okay. No trailing commas.
+
+Potential issue: "rounded to the nearest whole number" applies to entire result. Include in final need.
+
+Need not solve. No extra text.
+
+Let's think if any hidden info: "first two digits" if temperature e.g. 5778 K, first two digits 57. Need only first two digits. "number of variable stars discovered by Annie Jump Cannon" maybe historical fact. "total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant" maybe Boltzmann and? Actually constant introduced by Boltzmann? named after Boltzmann? Distinct physicists associated with both introduction and naming? Could be one? But not solve.
+
+Need maybe separate "the Sun's surface temperature in Kelvin" and "first two digits"? The instruction: same thing's limiting conditions and complete relations keep together, not split. So "first two digits of the Sun's surface temperature in Kelvin" is one thing. Good.
+
+Need maybe separate "Annie Jump Cannon" identity? No, name is in phrase.
+
+Need maybe "by 1913" condition included. Yes.
+
+Need maybe "International Astronomical Union" condition included. Yes.
+
+Need maybe "formally adopted" condition included. Yes.
+
+Need maybe "last two digits of the year" included. Yes.
+
+Need maybe "distinct physicists" included. Yes.
+
+Need maybe "both the introduction and naming" included. Yes.
+
+Need maybe "maximum number" included. Yes.
+
+Need maybe "per hour" included. Yes.
+
+Need maybe "variable stars" included. Yes.
+
+Need maybe "discovered by" included. Yes.
+
+Need maybe final operation order: multiplication, multiplication, subtraction, division, rounding. Need final need preserve all. Could Chinese be long but one sentence. Need ensure it's one sentence? It can be one sentence with commas. 
+
+Need quote for final: entire original. It includes question mark. JSON string can include question mark. Need no newline? Can include. But output JSON only. Could be:
+{
+  "needs": [
+    {"id":"C1","text":"需要查明太阳表面温度（开尔文）的前两位数字。","quote":"the first two digits of the Sun's surface temperature in Kelvin"},
+...
+    {"id":"C6","text":"需要计算最终结果：将太阳表面温度开尔文值的前两位数字乘以安妮·贾姆普·坎农发现的变星数量，再将所得结果乘以与玻尔兹曼常数的引入和命名均相关的不同物理学家总数，然后减去1913年前安妮·贾姆普·坎农每小时最多能分类的恒星数量，最后将整体结果除以她的恒星分类系统被国际天文学联合会正式采用的年份的最后两位数字，并四舍五入到最接近的整数。","quote":"What is the result of multiplying the first two digits of the Sun's surface temperature in Kelvin by the number of variable stars discovered by Annie Jump Cannon, then multiplying that result by the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant, then subtracting the maximum number of stars Annie Jump Cannon could classify per hour by 1913, and finally dividing the entire result by the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union, rounded to the nearest whole number?"}
+  ]
+}
+
+Check quotes direct: C1 quote exactly substring: "the first two digits of the Sun's surface temperature in Kelvin" yes.
+C2: "the number of variable stars discovered by Annie Jump Cannon" yes.
+C3: "the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant" yes.
+C4: "the maximum number of stars Annie Jump Cannon could classify per hour by 1913" yes.
+C5: "the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union" yes.
+C6 entire original exactly? Need ensure no missing. Original: What is the result of multiplying the first two digits of the Sun's surface temperature in Kelvin by the number of variable stars discovered by Annie Jump Cannon, then multiplying that result by the total count of distinct physicists associated with both the introduction and naming of the Boltzmann constant, then subtracting the maximum number of stars Annie Jump Cannon could classify per hour by 1913, and finally dividing the entire result by the last two digits of the year her stellar classification system was formally adopted by the International Astronomical Union, rounded to the nearest whole number?
+Yes.
+
+Potential issue: C6 text says "1913年前" could be interpreted "before 1913" whereas original "by 1913" means by that year (no later than 1913). Chinese "到1913年为止" better. Use "到1913年为止". "每小时最多能分类" okay. "她的恒星分类系统" refers Annie Jump Cannon. Good.
+
+Need maybe "rounded to nearest whole number" in Chinese "四舍五入到最接近的整数". Good.
+
+Need only JSON. Ensure no markdown. final.

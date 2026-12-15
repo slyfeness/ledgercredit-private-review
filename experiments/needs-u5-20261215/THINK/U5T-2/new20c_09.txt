@@ -1,0 +1,66 @@
+We need answer user's request. Need parse problem into needs JSON only. User Chinese: "阅读完整原题，将其拆分为回答该问题所需要解决的各项信息条件，以及最终要求查明或计算的信息。
+
+不同的事情分别列出，即使它们出现在同一句话中。同一件事情的限定条件和完整关系保留在一起，不再单独拆分。
+
+忠实保留原题的全部信息、限定条件及其相互关系，不增加、不改变、不遗漏。必须将原题最终要求查明或计算的信息作为一项需求列出。
+
+仅拆分问题，不解题，不规划解题步骤，不列出没有实际信息价值的需求。
+
+每项需求用一句中文描述，并附上对应的英文原文。英文引文直接摘录原题，不改写、不使用省略号拼接。
+
+仅输出 JSON：
+
+{"needs":[{"id":"C1","text":"一句中文","quote":"对应英文原文"}]}
+
+编号从 C1 开始连续递增。"
+
+Original English question: "Identify a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality.?"
+
+Need decompose into information conditions and final required info. Need output JSON only. Need not solve. Need identify needs:
+- There is a 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality. Need find the game at the center of that lawsuit.
+- Need identify publisher of that game.
+- Need identify a video game franchise that became a significant asset for that publisher.
+- The franchise must have been originally created by a studio other than the acquiring entity. Hmm "acquiring entity" likely refers to publisher? The phrase: "originally created by a studio other than the acquiring entity" maybe the publisher acquired studio? Need preserve. It says identify a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game... So conditions: franchise originally created by a studio other than the acquiring entity; became significant asset for publisher. Need maybe identify acquiring entity? But the question doesn't explicitly ask; it's a condition. Need list as condition: "该电子游戏系列最初由一个不同于收购方的工作室创建". But to answer, need know acquiring entity? The original phrase includes acquiring entity, but not named. It might refer to publisher acquiring entity? We need decompose all info. Maybe need: identify the acquiring entity associated with the publisher? The condition "originally created by a studio other than the acquiring entity" requires knowing acquiring entity. But if not explicitly asked, still needed? The instruction: split into information conditions needed to answer. So include need to determine the acquiring entity? But the question says "originally created by a studio other than the acquiring entity" - acquiring entity likely the publisher? Let's parse: "a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality." Could mean: Identify a franchise, originally created by a studio other than the acquiring entity [of that studio?], that became significant asset for the publisher [which is the acquiring entity?]. The publisher of the game at center of lawsuit. The publisher may have acquired a studio that created franchise? Need not solve but need conditions.
+
+Need output only JSON. Need ensure quotes are exact substrings from original. We can choose quotes:
+C1: "查明2012年EMI Music Group起诉4mm Games和Terminal Reality的案件中处于中心位置的游戏。" quote: "the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C2: "查明该游戏的发行商。" quote: "the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C3: "查明成为该发行商重要资产的电子游戏系列。" quote: "a video game franchise ... that became a significant asset for the publisher"? Can't use ellipsis. Need direct quote no ellipsis. Could quote full original? For each need, quote corresponding original text. It says English quote direct excerpt, no rewrite, no ellipsis concatenation. We can quote full sentence for multiple? Better quote exact contiguous substring. For C3: "became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" is contiguous? Original: "Identify a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality.?" The substring from "became" to end is contiguous yes. But includes "that". quote: "that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality".
+C4: "查明该电子游戏系列最初由一个不同于收购方的工作室创建。" quote: "originally created by a studio other than the acquiring entity"
+C5 final: "最终要求查明符合上述条件的电子游戏系列名称。" quote: "Identify a video game franchise" maybe final required info. Need include final as a need. Could C5 text: "最终要求查明该电子游戏系列的名称。" quote: "Identify a video game franchise". But "video game franchise" is the thing. Good.
+
+Need maybe include "originally created by a studio other than the acquiring entity" as condition. Also need identify "acquiring entity"? The phrase doesn't ask to identify acquiring entity but condition. If we include "查明收购方" maybe not directly in question? It says "other than the acquiring entity" but acquiring entity is not otherwise specified. To determine condition, need know who the acquiring entity is. But maybe the acquiring entity is the publisher? The question says "for the publisher" and "acquiring entity" maybe same? It might be a clue: publisher acquired a studio? Need not solve. The instruction: different things list separately even in same sentence. Same thing's limiting conditions keep together. Do not list no actual info value. Is "identify acquiring entity" a separate thing? The question doesn't ask, but to verify franchise originally created by studio other than acquiring entity, need know acquiring entity. However the phrase "acquiring entity" might be a property of the franchise's original creator? It might be needed. But if we list "查明收购方" quote "the acquiring entity". Is that an information condition? It is a reference, but not necessarily a separate question? It says "不同的事情分别列出，即使它们出现在同一句话中。同一件事情的限定条件和完整关系保留在一起，不再单独拆分。" The condition "originally created by a studio other than the acquiring entity" is one thing; don't split acquiring entity separately? It says same thing's limiting conditions and complete relation keep together, no longer split. So maybe don't list acquiring entity separately. But if acquiring entity is an entity to identify? The question doesn't explicitly require. The condition includes it. We can keep as one need: franchise originally created by studio other than acquiring entity. That's enough.
+
+Need ensure all original info preserved: "Identify a video game franchise" final; "originally created by a studio other than the acquiring entity"; "became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality". We can split into:
+C1: identify game at center of lawsuit. quote: "the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C2: identify publisher of that game. quote: "the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C3: identify franchise that became significant asset for that publisher. quote: "a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" maybe full. But if C3 includes all, then C4 condition? Need not duplicate? The instruction wants split into various info conditions. Could have C3: "查明一个电子游戏系列，该系列成为上述发行商的重要资产。" quote: "a video game franchise ... that became a significant asset"? Can't ellipsis. Use full sentence? If quote full for C3, then C4 condition quote part. It's okay to overlap.
+
+Need maybe include "video game franchise" as final object. C5 final: "最终要求查明该电子游戏系列。" quote: "Identify a video game franchise".
+
+Could be enough:
+C1: 查明2012年EMI Music Group起诉4mm Games和Terminal Reality一案中处于中心位置的游戏。 quote: "the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C2: 查明该游戏的发行商。 quote: "the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C3: 查明成为该发行商重要资产的电子游戏系列。 quote: "that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality"
+C4: 查明该电子游戏系列最初由一个不同于收购方的工作室创建。 quote: "originally created by a studio other than the acquiring entity"
+C5: 最终要求查明符合上述条件的电子游戏系列。 quote: "Identify a video game franchise"
+
+Need check quotes exact:
+Original: "Identify a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality.?"
+C1 quote: "the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" exact substring yes.
+C2 quote: "the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" exact substring yes.
+C3 quote: "that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" exact substring yes.
+C4 quote: "originally created by a studio other than the acquiring entity" exact substring yes.
+C5 quote: "Identify a video game franchise" exact substring yes.
+
+Need maybe include "2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality" as condition? C1 includes. Good.
+
+Need output JSON only, no markdown. Ensure valid JSON. Chinese text one sentence each. Need no extra. final. But let's think if any nuance: "publisher of the game at the center" could be the publisher of the game, not necessarily the acquiring entity. The question: "Identify a video game franchise, originally created by a studio other than the acquiring entity, that became a significant asset for the publisher of the game at the center of the 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality.?" It might be a multi-hop: 2012 lawsuit EMI vs 4mm Games and Terminal Reality over game "Transformers: Rise of the Dark Spark"? Publisher? 4mm? Terminal Reality? EMI music copyright? The game at center maybe "Transformers: Rise of the Dark Spark" published by Activision? Or "Transformers: Dark of the Moon"? Let's not solve. But decomposition maybe need identify "acquiring entity" because franchise originally created by studio other than acquiring entity. Could be "Halo" originally created by Bungie, acquired by Microsoft? But publisher of game at center? Hmm 2012 EMI Music Group lawsuit against 4mm Games and Terminal Reality: likely over use of music in "Transformers: Rise of the Dark Spark"? Publisher Activision. Significant asset for Activision? "Call of Duty"? originally created by Infinity Ward, acquired by Activision? But "originally created by a studio other than the acquiring entity" - Call of Duty originally created by Infinity Ward, acquired by Activision? It became significant asset for Activision. But the question asks identify franchise originally created by studio other than acquiring entity, became significant asset for publisher of game at center. Publisher Activision. Acquiring entity maybe Activision acquired 4mm? No. Let's not solve.
+
+Could there be need to identify "acquiring entity" separately? The phrase "originally created by a studio other than the acquiring entity" may require knowing which acquiring entity. But if the publisher is the acquiring entity, then C2 publisher enough. But not explicit. The instruction: "同一件事情的限定条件和完整关系保留在一起，不再单独拆分。" So condition kept with franchise. Not split acquiring entity. Good.
+
+Need maybe "a video game franchise" as final required info. C5. Good.
+
+Double-check "英文引文直接摘录原题，不改写、不使用省略号拼接。" We use exact substrings. Good.
+
+Need only JSON. final.
