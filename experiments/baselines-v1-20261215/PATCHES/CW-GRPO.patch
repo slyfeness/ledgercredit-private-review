@@ -6,19 +6,19 @@
 @@ -4,3 +5,3 @@
  
 -PROJECT_DIR=/path/to/project
-+PROJECT_DIR=/file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-20261215/integrated/CW-GRPO
++PROJECT_DIR=/file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-amend1-20261215/integrated/CW-GRPO
  source ~/miniconda3/etc/profile.d/conda.sh
 @@ -8,4 +9,4 @@
  
 -TRAIN_DATA=$PROJECT_DIR/data/search-r1/train.parquet
 -VAL_DATA=$PROJECT_DIR/data/search-r1/filtered_test.parquet
-+TRAIN_DATA=/file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-20261215/private/CW-GRPO/train.parquet
++TRAIN_DATA=/file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-amend1-20261215/private/CW-GRPO/train.parquet
 +VAL_DATA=${AUTHORIZED_VALIDATION_FILE:?no validation data authorized}
  CONFIG_PATH=$PROJECT_DIR/verl/trainer/config
 @@ -15,3 +16,3 @@
  wandb_experiment_name=searchqa-dense-search-r1-grpo-qwen3-8b
 -base_model_path=/path/to/qwen3-8b
-+base_model_path=/file_storage01/home/weiyu/lanyi/models/Qwen3.5-4B--851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
++base_model_path=/placeholder/policy
  model_save_path=$PROJECT_DIR/checkpoints/$wandb_experiment_name-$(date +%m%d%H%M)
 --- a/examples/sglang_multiturn/search_r1_like/run_qwen3-8b_search_multiturn_cw-grpo.sh
 +++ b/examples/sglang_multiturn/search_r1_like/run_qwen3-8b_search_multiturn_cw-grpo.sh
@@ -28,19 +28,19 @@
 @@ -4,3 +5,3 @@
  
 -PROJECT_DIR=/path/to/project
-+PROJECT_DIR=/file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-20261215/integrated/CW-GRPO
++PROJECT_DIR=/file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-amend1-20261215/integrated/CW-GRPO
  source ~/miniconda3/etc/profile.d/conda.sh
 @@ -8,4 +9,4 @@
  
 -TRAIN_DATA=$PROJECT_DIR/data/search-r1/train.parquet
 -VAL_DATA=$PROJECT_DIR/data/search-r1/filtered_test.parquet
-+TRAIN_DATA=/file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-20261215/private/CW-GRPO/train.parquet
++TRAIN_DATA=/file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-amend1-20261215/private/CW-GRPO/train.parquet
 +VAL_DATA=${AUTHORIZED_VALIDATION_FILE:?no validation data authorized}
  CONFIG_PATH=$PROJECT_DIR/verl/trainer/config
 @@ -15,3 +16,3 @@
  wandb_experiment_name=searchqa-dense-cw-grpo-gammainf-qwen3-8b
 -base_model_path=/path/to/qwen3-8b
-+base_model_path=/file_storage01/home/weiyu/lanyi/models/Qwen3.5-4B--851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
++base_model_path=/placeholder/policy
  model_save_path=$PROJECT_DIR/checkpoints/$wandb_experiment_name-$(date +%m%d%H%M)
 --- a/verl/trainer/ppo/ray_trainer.py
 +++ b/verl/trainer/ppo/ray_trainer.py
@@ -68,3 +68,11 @@
 +from verl.trainer.ppo.eg_recipe import policy_loss as eg_loss
 +register_policy_loss("eg-grpo")(eg_loss)
  
+--- a/examples/sglang_multiturn/config/tool_config/search_tool_config.yaml
++++ b/examples/sglang_multiturn/config/tool_config/search_tool_config.yaml
+@@ -3,3 +3,4 @@
+     config:
+-      retrieval_service_url: http://127.0.0.1:8000/retrieve
++      retrieval_service_url: "http://127.0.0.1:8000/retrieve"
++      topk: 3
+       num_workers: 120

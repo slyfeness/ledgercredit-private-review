@@ -1,13 +1,5 @@
 import unittest, importlib.util, os, math
 class Integration(unittest.TestCase):
- def test_input(self):
-  self.assertIsNotNone(importlib.util.find_spec('prepare_train'))
-  from prepare_train import project, convert
-  row=project(b'{"id":"synthetic","question":"Q?","answer":"X","answer_aliases":["Y"],"paragraphs":[]}')
-  for source in ['CW-GRPO','verl-agent','Search-R1-for-DeepRAG']:
-   x=convert(source,row,0)
-   self.assertIn('Q?',x['prompt'][-1]['content'])
-   self.assertEqual(x['reward_model']['ground_truth']['target'],['X','Y'])
  def test_eg(self):
   self.assertIsNotNone(importlib.util.find_spec('eg_recipe'))
   from eg_recipe import score

@@ -22,11 +22,11 @@
 |ENGINE|||3 · ${1:-vllm}|||
 |ES_HOST||||36 · 30.246.242.73||
 |EXPERIMENT_NAME||||22 · deeprag-grpo-train||
-|PROJECT_DIR|5 · /path/to/project|5 · /path/to/project|||7 · /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-20261215/integrated/CW-GRPO|
+|PROJECT_DIR|5 · /path/to/project|5 · /path/to/project|||7 · /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-amend1-20261215/integrated/CW-GRPO|
 |PYTHONUNBUFFERED||||40 · 1 python3 -m verl.trainer.main_ppo||
 |RAY_DEBUG||||32 · legacy||
 |TOOL_CONFIG|12 · $PROJECT_DIR/examples/sglang_multiturn/config/tool_config/search_tool_config.yaml|12 · $PROJECT_DIR/examples/sglang_multiturn/config/tool_config/search_tool_config.yaml|||14 · $PROJECT_DIR/examples/sglang_multiturn/config/tool_config/search_tool_config.yaml|
-|TRAIN_DATA|9 · $PROJECT_DIR/data/search-r1/train.parquet|9 · $PROJECT_DIR/data/search-r1/train.parquet|14 · "$HOME/data/searchR1_processed_direct/train.parquet"||11 · /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-20261215/private/CW-GRPO/train.parquet|
+|TRAIN_DATA|9 · $PROJECT_DIR/data/search-r1/train.parquet|9 · $PROJECT_DIR/data/search-r1/train.parquet|14 · "$HOME/data/searchR1_processed_direct/train.parquet"||11 · /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/baselines-v1-amend1-20261215/private/CW-GRPO/train.parquet|
 |VAL_DATA|10 · $PROJECT_DIR/data/search-r1/filtered_test.parquet|10 · $PROJECT_DIR/data/search-r1/filtered_test.parquet|15 · "$HOME/data/searchR1_processed_direct/test.parquet"||12 · ${AUTHORIZED_VALIDATION_FILE:?no validation data authorized}|
 |VLLM_ATTENTION_BACKEND||||31 · XFORMERS||
 |WAND_PROJECT||||13 · "Search-R1"||
@@ -83,7 +83,7 @@
 |algorithm.kl_ctrl.kl_coef|24 · 0.0|25 · 0.0|||26 · 0.0|
 |algorithm.no_think_rl||||72 · false||
 |algorithm.use_kl_in_reward|23 · False|24 · False|52 · False||25 · False|
-|base_model_path|16 · /path/to/qwen3-8b|16 · /path/to/qwen3-8b|||18 · /file_storage01/home/weiyu/lanyi/models/Qwen3.5-4B--851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a|
+|base_model_path|16 · /path/to/qwen3-8b|16 · /path/to/qwen3-8b|||18 · /placeholder/policy|
 |data.filter_overlong_prompts|31 · True|32 · True|25 · True||33 · True|
 |data.max_obs_length||||50 · 4096||
 |data.max_prompt_length|29 · 1024|30 · 1024|23 · 4096|47 · 4096|31 · 1024|
