@@ -1,0 +1,28 @@
+--- a/CW-GRPO/verl/workers/actor/dp_actor.py
++++ b/CW-GRPO/verl/workers/actor/dp_actor.py
+@@ -271,6 +271,11 @@
+ 
+                     logits.div_(temperature)
+                     logits = logits[:, -response_length - 1 : -1, :]  # (bsz, response_length, vocab_size)
++                    if __import__("os").environ.get("GO2_LOGIT_CHUNK_ROWS", "0") != "0":
++                        from logit_tiles import token_scores
++                        return token_scores(logits, micro_batch["responses"],
++                            calculate_entropy=calculate_entropy, logprob=logprobs_from_logits,
++                            entropy=verl_F.entropy_from_logits)
+                     log_probs = logprobs_from_logits(logits, micro_batch["responses"])
+                     if calculate_entropy:
+                         if not self.config.entropy_checkpointing:
+--- a/verl-agent/verl/workers/actor/dp_actor.py
++++ b/verl-agent/verl/workers/actor/dp_actor.py
+@@ -227,6 +227,11 @@
+ 
+                     logits.div_(temperature)
+                     logits = logits[:, -response_length - 1 : -1, :]  # (bsz, response_length, vocab_size)
++                    if __import__("os").environ.get("GO2_LOGIT_CHUNK_ROWS", "0") != "0":
++                        from logit_tiles import token_scores
++                        return token_scores(logits, micro_batch["responses"],
++                            calculate_entropy=calculate_entropy, logprob=logprobs_from_logits,
++                            entropy=verl_F.entropy_from_logits)
+                     log_probs = logprobs_from_logits(logits, micro_batch["responses"])
+                     if calculate_entropy:
+                         entropy = verl_F.entropy_from_logits(logits)  # (bsz, response_length)

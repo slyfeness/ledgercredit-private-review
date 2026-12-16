@@ -1,0 +1,24 @@
+--- a/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -1176,6 +1176,9 @@
+                         else:
+                             reward_tensor, reward_extra_infos_dict = compute_reward(batch, self.reward_fn)
+ 
++                    from go2_measure import save_rollout_receipt
++                    save_rollout_receipt(batch, timing_raw, self.global_steps)
++
+                     # Operating Mode Selection:
+                     # - Bypass mode: Sets old_log_probs = rollout_log_probs (2 policies: π_rollout, π_θ)
+                     # - Decoupled mode: Recomputes old_log_probs as proximal anchor (3 policies: π_rollout, π_old, π_θ)
+--- a/verl-agent/verl/trainer/ppo/ray_trainer.py
++++ b/verl-agent/verl/trainer/ppo/ray_trainer.py
+@@ -1138,6 +1138,9 @@
+                         else:
+                             reward_tensor, reward_extra_infos_dict = compute_reward(batch, self.reward_fn)
+ 
++                    from go2_measure import save_rollout_receipt
++                    save_rollout_receipt(batch, timing_raw, self.global_steps)
++
+                     # recompute old_log_probs
+                     with _timer("old_log_prob", timing_raw):
+                         old_log_prob = self.actor_rollout_wg.compute_log_prob(batch)

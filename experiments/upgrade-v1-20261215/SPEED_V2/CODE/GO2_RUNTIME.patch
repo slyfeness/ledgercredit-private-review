@@ -1,0 +1,156 @@
+--- a/CW-GRPO/verl/single_controller/base/worker.py
++++ b/CW-GRPO/verl/single_controller/base/worker.py
+@@ -209,6 +209,10 @@
+         is_ray_noset_visible_devices = ray_noset_visible_devices()
+ 
+         # Prevent use of clashing `{CUDA/HIP/ROCR}_VISIBLE_DEVICES``
++        import torch
++        if torch.version.cuda and torch.version.hip is None:
++            os.environ.pop('ROCR_VISIBLE_DEVICES', None)
++            os.environ.pop('HIP_VISIBLE_DEVICES', None)
+         rocr_val = os.environ.get("ROCR_VISIBLE_DEVICES", None)
+         hip_val = os.environ.get("HIP_VISIBLE_DEVICES", None)
+         cuda_val = os.environ.get("CUDA_VISIBLE_DEVICES", None)
+--- a/verl-agent/verl/single_controller/base/worker.py
++++ b/verl-agent/verl/single_controller/base/worker.py
+@@ -223,6 +223,10 @@
+         is_ray_noset_visible_devices = ray_noset_visible_devices()
+ 
+         # Prevent use of clashing `{CUDA/HIP/ROCR}_VISIBLE_DEVICES``
++        import torch
++        if torch.version.cuda and torch.version.hip is None:
++            os.environ.pop('ROCR_VISIBLE_DEVICES', None)
++            os.environ.pop('HIP_VISIBLE_DEVICES', None)
+         rocr_val = os.environ.get("ROCR_VISIBLE_DEVICES", None)
+         hip_val = os.environ.get("HIP_VISIBLE_DEVICES", None)
+         cuda_val = os.environ.get("CUDA_VISIBLE_DEVICES", None)
+--- a/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -1156,6 +1156,9 @@
+                     batch.meta_info["global_token_num"] = torch.sum(batch.batch["attention_mask"], dim=-1).tolist()
+ 
+                     with marked_timer("reward", timing_raw, color="yellow"):
++                        if os.environ["GO2_MODE"] == "CW-GRPO":
++                            from wire_hook import observe_judge
++                            observe_judge()
+                         # compute reward model score
+                         if self.use_rm and "rm_scores" not in batch.batch.keys():
+                             reward_tensor = self.rm_wg.compute_rm_score(batch)
+@@ -1277,6 +1280,10 @@
+                             config=self.config.algorithm,
+                         )
+ 
++                    from go2_measure import wire
++                    if wire(batch, self.config, timing_raw, self.global_steps, self.tokenizer):
++                        return
++
+                     # update critic
+                     if self.use_critic:
+                         with marked_timer("update_critic", timing_raw, color="pink"):
+@@ -1367,6 +1374,8 @@
+                     self.train_dataloader.sampler.update(batch=batch)
+ 
+                 # TODO: make a canonical logger that supports various backend
++                from go2_measure import collect
++                collect(batch, timing_raw, self.global_steps)
+                 logger.log(data=metrics, step=self.global_steps)
+ 
+                 progress_bar.update(1)
+--- a/verl-agent/verl/trainer/ppo/ray_trainer.py
++++ b/verl-agent/verl/trainer/ppo/ray_trainer.py
+@@ -1294,6 +1294,8 @@
+                 metrics.update(compute_throughout_metrics(batch=batch, timing_raw=timing_raw, n_gpus=n_gpus))
+ 
+                 # TODO: make a canonical logger that supports various backend
++                from go2_measure import collect
++                collect(batch, timing_raw, self.global_steps)
+                 logger.log(data=metrics, step=self.global_steps)
+ 
+                 progress_bar.update(1)
+--- a/CW-GRPO/verl/workers/fsdp_workers.py
++++ b/CW-GRPO/verl/workers/fsdp_workers.py
+@@ -929,14 +929,20 @@
+         timing_generate = {}
+         if self._is_actor:  # For rollout only, we do not switch context.
+             loop = get_event_loop()
++            from time import perf_counter
++            from measure import sync
++            sync_begin = perf_counter()
+             loop.run_until_complete(self.rollout_mode())
++            sync(sync_begin, "load")
+             log_gpu_memory_usage("After switch to rollout mode", logger=logger)
+ 
+         with simple_timer("generate_sequences", timing_generate):
+             output = self.rollout.generate_sequences(prompts=prompts)
+ 
+         if self._is_actor:
++            sync_begin = perf_counter()
+             loop.run_until_complete(self.trainer_mode())
++            sync(sync_begin, "offload")
+             log_gpu_memory_usage("After switch to trainer mode", logger=logger)
+ 
+         # We calculate the average timing across all ranks
+--- a/verl-agent/verl/workers/sharding_manager/fsdp_vllm.py
++++ b/verl-agent/verl/workers/sharding_manager/fsdp_vllm.py
+@@ -185,7 +185,11 @@
+             "0.5.4",
+             "0.6.3",
+         ):
++            from time import perf_counter
++            from measure import sync
++            sync_begin = perf_counter()
+             self.inference_engine.sync_model_weights(params, load_format=load_format)
++            sync(sync_begin, "load")
+             log_gpu_memory_usage("After sync model weights in sharding manager", logger=logger)
+             del params
+         else:
+@@ -195,7 +199,11 @@
+                 self.inference_engine.wake_up()
+ 
+             # update model params
++            from time import perf_counter
++            from measure import sync
++            sync_begin = perf_counter()
+             self.update_params(params, peft_config=peft_config)
++            sync(sync_begin, "load")
+             log_gpu_memory_usage("After sync model weights in sharding manager", logger=logger)
+             del params
+             if self.offload_param:
+--- a/verl-agent/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py
++++ b/verl-agent/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py
+@@ -331,10 +331,12 @@
+ 
+             response = []
+             rollout_log_probs = []
++            native_id_rows = []
+             for output in outputs:
+                 for sample_id in range(len(output.outputs)):
+                     response_ids = output.outputs[sample_id].token_ids
+                     response.append(response_ids)
++                    native_id_rows.append(tuple(response_ids))
+                     curr_log_prob = []
+                     for i, logprob in enumerate(output.outputs[sample_id].logprobs):
+                         curr_log_prob.append(logprob[response_ids[i]].logprob)
+@@ -367,7 +369,12 @@
+         # position_ids:   [0,0,0,0,0,1,2,3, | 4,5,6,7,8,9,10,11]
+         response_position_ids = position_ids[..., -1:] + delta_position_id
+         position_ids = torch.cat([position_ids, response_position_ids], dim=-1)
+-        response_attention_mask = get_response_mask(response_id=response, eos_token=eos_token_id, dtype=attention_mask.dtype)
++        native_lengths = torch.tensor([len(ids) for ids in native_id_rows], device=response.device)
++        native_ids = pad_2d_list_to_length(native_id_rows, self.pad_token_id,
++                                           max_length=self.config.response_length).to(response.device)
++        # Ground response padding in engine-returned lengths, including stops without EOS.
++        response_attention_mask = (torch.arange(response_length, device=response.device)[None,:]
++                                   < native_lengths[:,None]).to(attention_mask.dtype)
+         attention_mask = torch.cat((attention_mask, response_attention_mask), dim=-1)
+ 
+         # all the tp ranks should contain the same data here. data in all ranks are valid
+@@ -375,6 +382,8 @@
+             {
+                 "prompts": idx,
+                 "responses": response,
++                "native_sample_ids": native_ids,
++                "native_sample_lengths": native_lengths,
+                 "input_ids": seq,  # here input_ids become the whole sentences
+                 'rollout_log_probs': rollout_log_probs, # we will recompute old log prob with actor
+                 "attention_mask": attention_mask,
