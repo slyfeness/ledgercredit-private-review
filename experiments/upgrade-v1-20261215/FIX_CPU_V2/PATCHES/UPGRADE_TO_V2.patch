@@ -1,0 +1,655 @@
+--- a/CW-GRPO/verl/workers/rollout/schemas.py
++++ b/CW-GRPO/verl/workers/rollout/schemas.py
+@@ -19,8 +19,8 @@
+ from typing import Any, Optional
+ 
+ import torch
+-from pydantic import BaseModel, ConfigDict, model_validator
+-from transformers import PreTrainedTokenizer, PreTrainedTokenizerFast, ProcessorMixin
++from pydantic import BaseModel, ConfigDict, Field, model_validator
++from transformers import PreTrainedTokenizer, PreTrainedTokenizerBase, PreTrainedTokenizerFast, ProcessorMixin
+ 
+ from verl.tools.schemas import OpenAIFunctionToolCall, OpenAIFunctionToolSchema, ToolResponse
+ from verl.utils.model import compute_position_id_with_mask
+@@ -114,6 +114,15 @@
+     output_token_ids: torch.Tensor | None = None
+     rollout_log_probs: torch.Tensor | None = None
+ 
++    canonical_qwen35: bool = False
++    qwen_pending_prompt_width: int = 0
++    qwen_tool_block_open: bool = False
++    qwen_audit: bool = False
++    sampled_turns: list[tuple[int, tuple[int, ...], tuple[float, ...] | None]] = Field(default_factory=list)
++    qwen_tool_ranges: list[tuple[int, int]] = Field(default_factory=list)
++    qwen_audit_record: dict = Field(default_factory=dict)
++    qwen_inference_logprobs: Optional[torch.Tensor] = None
++    chat_template_kwargs: dict[str, Any] = Field(default_factory=dict)
+     use_inference_chat_template: bool
+     tokenization_sanity_check_mode: TokenizationSanityCheckModeEnum
+     generation_prompt_ids: Optional[torch.Tensor] = None
+@@ -150,6 +159,7 @@
+         )
+ 
+         multi_modal_data = values["multi_modal_data"]
++        chat_kwargs = values.get("chat_template_kwargs", {})
+         tokens_without_prompt = cls._handle_apply_chat_template(
+             processing_class,
+             messages,
+@@ -157,9 +167,11 @@
+             tools=tools,
+             add_generation_prompt=False,
+             tokenize=True,
++            chat_template_kwargs=chat_kwargs,
+         )
++        canonical = values.get("canonical_qwen35") and not any(multi_modal_data.values())
+         if (
+-            values.get("input_ids") is None
++            canonical or values.get("input_ids") is None
+             or values.get("attention_mask") is None
+             or values.get("position_ids") is None
+         ):
+@@ -168,9 +180,10 @@
+                 messages,
+                 multi_modal_data=multi_modal_data,
+                 tools=tools,
+-                add_generation_prompt=True,
++                add_generation_prompt=not canonical,
+                 tokenize=True,
+                 return_dict=True,
++                chat_template_kwargs=chat_kwargs,
+             )
+ 
+             values["input_ids"], values["attention_mask"] = (
+@@ -208,6 +221,7 @@
+             tools=tools,
+             add_generation_prompt=False,
+             tokenize=True,
++            chat_template_kwargs=chat_kwargs,
+         ).shape[-1]
+ 
+         values["base_conv_with_gen_prompt_end_pos"] = cls._handle_apply_chat_template(
+@@ -217,6 +231,7 @@
+             tools=tools,
+             add_generation_prompt=True,
+             tokenize=True,
++            chat_template_kwargs=chat_kwargs,
+         ).shape[-1]
+ 
+         return values
+@@ -230,14 +245,17 @@
+         add_generation_prompt: bool = False,
+         tokenize: bool = False,
+         return_dict: bool = False,
++        chat_template_kwargs: Optional[dict[str, Any]] = None,
+     ):
++        template_messages = [msg.model_dump(exclude_none=True) if isinstance(msg, Message) else msg for msg in messages]
+         raw_prompt = processing_class.apply_chat_template(
+-            messages, tools=tools, add_generation_prompt=add_generation_prompt, tokenize=False
++            template_messages, tools=tools, add_generation_prompt=add_generation_prompt, tokenize=False,
++            **(chat_template_kwargs or {}),
+         )
+         if not tokenize:
+             return raw_prompt
+ 
+-        if isinstance(processing_class, PreTrainedTokenizer) or isinstance(processing_class, PreTrainedTokenizerFast):
++        if isinstance(processing_class, PreTrainedTokenizerBase) and not isinstance(processing_class, ProcessorMixin):
+             if any(len(values) > 0 for values in multi_modal_data.values()):
+                 logger.warning(
+                     "There is multi_modal_data but you are not using a processor. Multi-modal data will be ignored."
+@@ -252,6 +270,8 @@
+             raise ValueError(f"Unsupported processing class type: {type(processing_class)}")
+ 
+         model_inputs = dict(model_inputs)
++        if not any(multi_modal_data.values()):
++            model_inputs = {k: model_inputs[k] for k in ("input_ids", "attention_mask")}
+         if return_dict:
+             return model_inputs
+         else:
+@@ -345,6 +365,134 @@
+                 else input_tensor
+             )
+ 
++    def _canonical_text(self) -> bool:
++        return self.canonical_qwen35 and not any(self.multi_modal_data.values())
++
++    def _qwen_template_ids(self, processing_class, messages, add_generation_prompt=False):
++        # These canonical IDs are used for template deltas only. They never replace sampled IDs.
++        tools = [tool.model_dump() for tool in self.tool_schemas] if self.tool_schemas else None
++        return self._handle_apply_chat_template(
++            processing_class, messages, multi_modal_data={}, tools=tools,
++            add_generation_prompt=add_generation_prompt, tokenize=True,
++            chat_template_kwargs=self.chat_template_kwargs,
++        )
++
++    def _qwen_delta(self, before, after, label):
++        width = before.shape[-1]
++        if not torch.equal(before, after[..., :width]):
++            raise ValueError(f"Qwen3.5 template changes the {label} prefix; cannot append safely")
++        return after[..., width:].to(self.input_ids)
++
++    def _qwen_boundary(self, processing_class):
++        tokenizer = getattr(processing_class, "tokenizer", processing_class)
++        return self.input_ids.new_tensor([tokenizer.encode("<|im_end|>\n", add_special_tokens=False)])
++
++    def _qwen_without_boundary(self, ids, boundary):
++        width = boundary.shape[-1]
++        if not torch.equal(ids[..., -width:], boundary.to(ids)):
++            raise ValueError("Expected Qwen3.5 turn boundary at the end of the template")
++        return ids[..., :-width]
++
++    def _qwen_close_assistant(self, processing_class):
++        if not self.sampled_turns:
++            raise ValueError("Qwen3.5 assistant turn has no sampled IDs")
++        boundary = self._qwen_boundary(processing_class)
++        sampled = self.sampled_turns[-1][1]
++        boundary_ids = tuple(boundary[0].tolist())
++        # An EOS actually sampled by SGLang already belongs to the generated span.
++        shared = next((n for n in range(len(boundary_ids), 0, -1) if sampled[-n:] == boundary_ids[:n]), 0)
++        tail = boundary[..., shared:]
++        if tail.numel():
++            self._update_input_ids(processing_class, tail, attention_mask=True, loss_mask=False)
++
++    def _qwen_append_tools(self, processing_class, new_messages):
++        before = self._qwen_template_ids(processing_class, self.messages)
++        after = self._qwen_template_ids(processing_class, self.messages + new_messages)
++        boundary = self._qwen_boundary(processing_class)
++        assistant_is_open = self.messages[-1].role == "assistant"
++        if self.qwen_tool_block_open:
++            before = self._qwen_without_boundary(before, boundary)
++        after = self._qwen_without_boundary(after, boundary)
++        add = self._qwen_delta(before, after, "tool return")
++        # Verify the delta before writing any IDs or changing messages.
++        if assistant_is_open:
++            self._qwen_without_boundary(before, boundary)
++            self._qwen_close_assistant(processing_class)
++        self._update_input_ids(processing_class, add, attention_mask=True, loss_mask=False)
++        self.messages.extend(new_messages)
++        self.qwen_tool_block_open = True
++        self.qwen_tool_ranges.append((self.input_ids.shape[-1] - add.shape[-1], self.input_ids.shape[-1]))
++
++    def _qwen_generation_ids(self, processing_class):
++        if not self.qwen_pending_prompt_width:
++            if self.messages[-1].role == "assistant":
++                raise ValueError("Qwen3.5 requires a tool return before another generation")
++            before = self._qwen_template_ids(processing_class, self.messages)
++            after = self._qwen_template_ids(processing_class, self.messages, add_generation_prompt=True)
++            if self.qwen_tool_block_open:
++                before = self._qwen_without_boundary(before, self._qwen_boundary(processing_class))
++            add = self._qwen_delta(before, after, "generation prompt")
++            if not add.numel():
++                raise ValueError("Qwen3.5 generation prompt was empty")
++            if self.qwen_tool_block_open:
++                # Keep the closed tool block even if the generation prompt has no room to run.
++                boundary = self._qwen_boundary(processing_class)
++                if not torch.equal(add[..., :boundary.shape[-1]], boundary):
++                    raise ValueError("Qwen3.5 tool block did not close before generation")
++                self._update_input_ids(processing_class, boundary, attention_mask=True, loss_mask=False)
++                add = add[..., boundary.shape[-1]:]
++                self.qwen_tool_block_open = False
++            self._update_input_ids(processing_class, add, attention_mask=True, loss_mask=False)
++            self.qwen_pending_prompt_width = add.shape[-1]
++            if not self.sampled_turns:
++                self.prompt_ids = self.input_ids
++                self.prompt_attention_mask = self.attention_mask
++                self.prompt_position_ids = self.position_ids
++                self.prompt_loss_mask = self.loss_mask
++        return self.input_ids.squeeze(0).tolist()
++
++    def _qwen_drop_unused_prompt(self):
++        if self.qwen_pending_prompt_width and self.sampled_turns:
++            end = self.input_ids.shape[-1] - self.qwen_pending_prompt_width
++            if self.loss_mask[..., end:].any():
++                raise ValueError("Qwen3.5 unused prompt overlaps sampled IDs")
++            for field in ("input_ids", "attention_mask", "position_ids", "loss_mask"):
++                setattr(self, field, getattr(self, field)[..., :end])
++        self.qwen_pending_prompt_width = 0
++
++    def qwen_token_limit(self):
++        return min(self.max_model_len, self.prompt_ids.shape[-1] + self.max_response_len)
++
++    def qwen_rollout_evidence(self):
++        """Verify the actual training response against all native engine ID spans."""
++        expected_mask = torch.zeros_like(self.response_loss_mask, dtype=torch.bool)
++        inference = self.response_ids.new_zeros(self.response_ids.shape, dtype=torch.float32)
++        prompt_width = self.prompt_ids.shape[-1]
++        rounds = []
++        for start, ids, logprobs in self.sampled_turns:
++            offset = start - prompt_width
++            end = offset + len(ids)
++            if offset < 0 or end > self.response_ids.shape[-1]:
++                raise ValueError("Qwen3.5 training response lost sampled IDs")
++            restored = tuple(self.response_ids[0, offset:end].tolist())
++            if restored != ids or expected_mask[..., offset:end].any():
++                raise ValueError("Qwen3.5 training response differs from SGLang sampled IDs")
++            expected_mask[..., offset:end] = True
++            if self.qwen_audit:
++                if logprobs is None or len(logprobs) != len(ids):
++                    raise ValueError("Qwen3.5 is missing sampled inference logprobs")
++                inference[0, offset:end] = inference.new_tensor(logprobs)
++            rounds.append({"sampled": len(ids), "matched": len(ids)})
++        if not torch.equal(expected_mask, self.response_loss_mask.bool()):
++            raise ValueError("Qwen3.5 response loss mask differs from sampled token spans")
++        retained_end = prompt_width + self.response_ids.shape[-1]
++        return {
++            "rounds": rounds,
++            "tool_segments": [
++                {"rendered": end - start, "retained": max(0, min(end, retained_end) - start)}
++                for start, end in self.qwen_tool_ranges
++            ],
++        }, inference
+     def get_generation_prompt_ids(
+         self, processing_class: PreTrainedTokenizer | PreTrainedTokenizerFast | ProcessorMixin
+     ) -> list[int]:
+@@ -353,6 +501,8 @@
+ 
+         Because rollout engine(SGLang) requires the ids to be a list, we need to convert the tensor to a list.
+         """
++        if self._canonical_text():
++            return self._qwen_generation_ids(processing_class)
+         generation_prompt_ids = (
+             None
+             if self.input_ids[..., -self.generation_prompt_ids.shape[-1] :].eq(self.generation_prompt_ids).all()
+@@ -371,6 +521,7 @@
+                 tools=tools,
+                 add_generation_prompt=True,
+                 tokenize=True,
++                chat_template_kwargs=self.chat_template_kwargs,
+             )
+             return generation_prompt_ids.squeeze(0).tolist()
+         else:
+@@ -381,6 +532,8 @@
+         processing_class: PreTrainedTokenizer | PreTrainedTokenizerFast | ProcessorMixin,
+         content: str,
+     ) -> None:
++        if self._canonical_text():
++            raise ValueError("Qwen3.5 search rollout does not allow a new user message")
+         self.messages.append(Message(role="user", content=content))
+         messages = [*BASE_CHAT_HISTORY, self.messages[-1]]
+         tools = [tool.model_dump() for tool in self.tool_schemas] if self.tool_schemas else None
+@@ -388,7 +541,8 @@
+         # We don't need to pass multi_modal_data here because we don't have any multi-modal data from Engine
+         # Inference, it is pure text.
+         content_ids = self._handle_apply_chat_template(
+-            processing_class, messages, multi_modal_data={}, tools=tools, add_generation_prompt=False, tokenize=True
++            processing_class, messages, multi_modal_data={}, tools=tools, add_generation_prompt=False, tokenize=True,
++            chat_template_kwargs=self.chat_template_kwargs,
+         )[..., self.base_conv_wo_gen_prompt_end_pos :]
+         self._update_input_ids(processing_class, content_ids, attention_mask=True, loss_mask=False)
+ 
+@@ -398,8 +552,24 @@
+         content: str,
+         content_ids: Optional[torch.Tensor] = None,
+         tool_calls: Optional[list[OpenAIFunctionToolCall]] = None,
++        sampled_logprobs: Optional[tuple[float, ...]] = None,
+     ) -> None:
+-        self.messages.append(Message(role="assistant", content=content, tool_calls=tool_calls))
++        message = Message(role="assistant", content=content, tool_calls=tool_calls)
++        if self._canonical_text():
++            if content_ids is None or content_ids.ndim != 2 or content_ids.shape[0] != 1:
++                raise ValueError("Qwen3.5 requires original SGLang sampled token IDs")
++            if not self.qwen_pending_prompt_width:
++                raise ValueError("Sampled Qwen3.5 IDs require an active generation prompt")
++            ids = tuple(content_ids[0].tolist())
++            start = self.input_ids.shape[-1]
++            if start + len(ids) > self.qwen_token_limit():
++                raise ValueError("Qwen3.5 engine returned IDs beyond the request budget")
++            self._update_input_ids(processing_class, content_ids.to(self.input_ids), attention_mask=True, loss_mask=True)
++            self.sampled_turns.append((start, ids, sampled_logprobs))
++            self.qwen_pending_prompt_width = 0
++            self.messages.append(message)
++            return
++        self.messages.append(message)
+         if content_ids is None:
+             messages = [*BASE_CHAT_HISTORY, self.messages[-1]]
+             tools = [tool.model_dump() for tool in self.tool_schemas] if self.tool_schemas else None
+@@ -407,7 +577,8 @@
+             # We don't need to pass multi_modal_data here because we don't have any multi-modal data from Engine
+             # Inference, it is pure text.
+             content_ids = self._handle_apply_chat_template(
+-                processing_class, messages, multi_modal_data={}, tools=tools, add_generation_prompt=False, tokenize=True
++                processing_class, messages, multi_modal_data={}, tools=tools, add_generation_prompt=False, tokenize=True,
++            chat_template_kwargs=self.chat_template_kwargs,
+             )[..., self.base_conv_with_gen_prompt_end_pos :]
+         self._update_input_ids(processing_class, content_ids, attention_mask=True, loss_mask=True)
+ 
+@@ -418,6 +589,12 @@
+     ) -> None:
+         if not contents or all(content.is_empty() for content in contents):
+             return
++        if self._canonical_text():
++            if self.qwen_pending_prompt_width or any(item.image or item.video for item in contents):
++                raise ValueError("Qwen3.5 text rollout got tool output during generation or non-text output")
++            self._qwen_append_tools(processing_class, [Message(role="tool", content=item.text or "") for item in contents])
++            return
++
+         # We also handle the case when tool returns image
+         # We require the processing of the image and video to be done at tool.execute() level
+         delta_multi_modal_data = {key: [] for key in self.multi_modal_keys}
+@@ -453,6 +630,7 @@
+             add_generation_prompt=False,
+             tokenize=True,
+             return_dict=True,
++            chat_template_kwargs=self.chat_template_kwargs,
+         )
+         content_ids = content_info["input_ids"][..., self.base_conv_wo_gen_prompt_end_pos :]
+ 
+@@ -559,11 +737,26 @@
+ 
+         # In case we failed to generate the assistant message and the generation prompt ids were already added to
+         # input_ids, remove them from the end of input_ids
+-        self._remove_generation_prompt_ids_if_present()
++        if self._canonical_text():
++            self._qwen_drop_unused_prompt()
++            if self.qwen_tool_block_open:
++                self._update_input_ids(processing_class, self._qwen_boundary(processing_class), True, False)
++                self.qwen_tool_block_open = False
++            elif self.sampled_turns and finish_reason_type == FinishReasonTypeEnum.STOP and self.messages[-1].role == "assistant":
++                self._qwen_close_assistant(processing_class)
++            end = self.qwen_token_limit()
++            if self.prompt_ids.shape[-1] > end:
++                raise ValueError("Qwen3.5 initial prompt exceeds the model context")
++            if self.loss_mask[..., end:].any():
++                raise ValueError("Qwen3.5 finalization would truncate sampled IDs")
++            for field in ("input_ids", "attention_mask", "position_ids", "loss_mask"):
++                setattr(self, field, getattr(self, field)[..., :end])
++        else:
++            self._remove_generation_prompt_ids_if_present()
+ 
+         self.response_ids = self.input_ids[..., self.prompt_ids.shape[-1] :]
+ 
+-        if self.tokenization_sanity_check_mode != TokenizationSanityCheckModeEnum.DISABLE:
++        if not self._canonical_text() and self.tokenization_sanity_check_mode != TokenizationSanityCheckModeEnum.DISABLE:
+             # When there is a diff, we log the diffs with diff_surrounding_chars context
+             diff_surrounding_chars = 10
+ 
+@@ -577,6 +770,7 @@
+                 add_generation_prompt=False,
+                 tokenize=True,
+                 return_dict=True,
++                chat_template_kwargs=self.chat_template_kwargs,
+             )
+             full_prompt_ids = full_prompt_info["input_ids"]
+ 
+@@ -646,6 +840,8 @@
+         else:
+             raise ValueError(f"Unsupported finalize finish reason type: {finish_reason_type}")
+         self.truncate_output_ids(processing_class)
++        if self._canonical_text():
++            self.qwen_audit_record, self.qwen_inference_logprobs = self.qwen_rollout_evidence()
+ 
+         assert (
+             self.input_ids.shape[-1]
+--- a/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
++++ b/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
+@@ -893,7 +893,10 @@
+                 # token accounts for the EOS token).
+                 prompt_length = len(_req.get_generation_prompt_ids(self.processing_class))
+ 
+-                if prompt_length + 1 >= self.config.max_model_len:
++                token_limit = self.config.max_model_len
++                if _req._canonical_text():
++                    token_limit = min(token_limit, _req.qwen_token_limit())
++                if prompt_length + 1 >= token_limit:
+                     finish_reason_type = FinishReasonTypeEnum.LENGTH
+                     break
+ 
+@@ -914,9 +917,21 @@
+                     )
+ 
+                 output = await self._handle_engine_call(_req, request_sampling_params, image_data=image_data)
+-                if self.config.skip_tokenizer_init:
++                sampled_kwargs = {}
++                if _req.qwen_audit:
++                    from verl.workers.rollout.sampled_rollout_audit import read_sampled_logprobs
++                    sampled_kwargs["sampled_logprobs"] = read_sampled_logprobs(output, output["output_ids"])
++                if self.config.skip_tokenizer_init or _req._canonical_text():
+                     content_ids = output["output_ids"]
+-                    content = self.processing_class.decode(content_ids, skip_special_tokens=True)
++                    if _req._canonical_text():
++                        tok = getattr(self.processing_class, "tokenizer", self.processing_class)
++                        terminal_ids = {tok.convert_tokens_to_ids(mark) for mark in ("<|im_end|>", "<|endoftext|>")}
++                        visible_ids = list(content_ids)
++                        while visible_ids and visible_ids[-1] in terminal_ids:
++                            visible_ids.pop()
++                        content = self.processing_class.decode(visible_ids, skip_special_tokens=False)
++                    else:
++                        content = self.processing_class.decode(content_ids, skip_special_tokens=True)
+                     content_ids = torch.tensor(
+                         content_ids, dtype=_req.input_ids.dtype, device=_req.input_ids.device
+                     ).unsqueeze(0)
+@@ -927,7 +942,7 @@
+                 finish_reason_type = FinishReasonTypeEnum.from_str(output["meta_info"]["finish_reason"]["type"])
+                 current_turns += 1
+                 if finish_reason_type == FinishReasonTypeEnum.LENGTH:
+-                    _req.add_assistant_message(self.processing_class, content=content, content_ids=content_ids)
++                    _req.add_assistant_message(self.processing_class, content=content, content_ids=content_ids, **sampled_kwargs)
+                     break
+                 else:
+                     if self._function_call_parser and self._function_call_parser.has_tool_call(content):
+@@ -960,13 +975,14 @@
+                             )
+                         if len(parsed_tool_calls) > 0:
+                             _req.add_assistant_message(
+-                                # since the content is updated, we just pass the content not content_ids
+                                 self.processing_class,
+                                 content=normed_content,
+                                 tool_calls=parsed_tool_calls,
++                                content_ids=content_ids if _req._canonical_text() else None,
++                                **sampled_kwargs,
+                             )
+                         else:
+-                            _req.add_assistant_message(self.processing_class, content=content, content_ids=content_ids)
++                            _req.add_assistant_message(self.processing_class, content=content, content_ids=content_ids, **sampled_kwargs)
+                             finish_reason_type = FinishReasonTypeEnum.STOP
+                             _req.state = AsyncRolloutRequestStateEnum.COMPLETED
+                             break
+@@ -975,6 +991,7 @@
+                             self.processing_class,
+                             content=content,
+                             content_ids=content_ids,
++                            **sampled_kwargs,
+                         )
+                         if (
+                             _req.interaction_kwargs
+@@ -1061,12 +1078,18 @@
+         self, _req: AsyncRolloutRequest, sampling_params: dict, image_data: Optional[list[Any]] = None
+     ) -> dict:
+         generation_prompt_ids = _req.get_generation_prompt_ids(self.processing_class)
++        if _req._canonical_text():
++            sampling_params = dict(sampling_params, logprobs=_req.qwen_audit or sampling_params.get("logprobs", False))
++            max_total = _req.qwen_token_limit()
++            return await self._handle_engine_generate(generation_prompt_ids, sampling_params, image_data, max_total)
+         return await self._handle_engine_generate(generation_prompt_ids, sampling_params, image_data)
+ 
+     async def _handle_engine_generate(
+-        self, generation_prompt_ids: list[int], sampling_params: dict, image_data: Optional[list[Any]] = None
++        self, generation_prompt_ids: list[int], sampling_params: dict, image_data: Optional[list[Any]] = None,
++        max_total_tokens: Optional[int] = None,
+     ) -> dict:
+-        max_new_tokens = min(self.config.response_length, self.config.max_model_len - len(generation_prompt_ids) - 1)
++        token_limit = min(self.config.max_model_len, max_total_tokens) if max_total_tokens is not None else self.config.max_model_len
++        max_new_tokens = min(self.config.response_length, token_limit - len(generation_prompt_ids) - 1)
+ 
+         kwargs = sampling_params.copy()
+         kwargs["max_new_tokens"] = max_new_tokens
+@@ -1366,6 +1389,18 @@
+         if is_multimodal:
+             non_tensor_batch["multi_modal_inputs"] = np.array(multi_modal_inputs, dtype=object)
+ 
++        if any(req.qwen_audit for req in sorted_output_req_list):
++            if not all(req.qwen_audit for req in sorted_output_req_list):
++                raise ValueError("Expected one Qwen3.5 audit setting for the entire rollout batch")
++            values = [req.qwen_inference_logprobs.squeeze(0) for req in sorted_output_req_list]
++            padded = pad_sequence(values, batch_first=True, padding_value=0.)
++            batch["sampled_inference_log_probs"] = pad_sequence_to_length(
++                padded, pad_token_id=0., max_seq_len=response_ids.shape[-1]
++            ).to(tgt_device)
++            non_tensor_batch["sampled_rollout_audit"] = np.array([
++                {"request_id": req.request_id, **req.qwen_audit_record} for req in sorted_output_req_list
++            ], dtype=object)
++
+         return DataProto(
+             batch=batch,
+             non_tensor_batch=non_tensor_batch,
+@@ -1433,6 +1468,9 @@
+         padding_req.metrics = {}
+         padding_req.output_token_ids = None
+         padding_req.rollout_log_probs = None
++        if padding_req.qwen_audit:
++            padding_req.qwen_audit_record = {"rounds": [], "tool_segments": []}
++            padding_req.qwen_inference_logprobs = torch.zeros_like(padding_response_ids, dtype=torch.float32)
+         return padding_req
+ 
+     def _preprocess_prompt_to_async_rollout_requests(self, prompts: DataProto, n: int = 1) -> list[AsyncRolloutRequest]:
+@@ -1489,6 +1527,16 @@
+                 max_prompt_len=self.config.prompt_length,
+                 max_response_len=self.config.response_length,
+                 max_model_len=min(self.config.max_model_len, self.config.prompt_length + self.config.response_length),
++                canonical_qwen35=getattr(self.model_config.hf_config, "model_type", None) == "qwen3_5",
++                qwen_audit=(os.environ.get("LEDGER_ROLLOUT_AUDIT", "1") == "1"
++                            and not prompts.meta_info.get("validate", False)
++                            and prompts.meta_info.get("do_sample", True)
++                            and self.model_config.hf_config.model_type == "qwen3_5"
++                            and not any((multi_modal_data or {}).values())),
++                chat_template_kwargs=(
++                    {"enable_thinking": self.config.multi_turn.enable_thinking}
++                    if self.config.multi_turn.enable_thinking is not None else {}
++                ),
+                 use_inference_chat_template=self.config.multi_turn.use_inference_chat_template,
+                 tokenization_sanity_check_mode=self.config.multi_turn.tokenization_sanity_check_mode,
+                 processing_class=self.processing_class,
+--- a/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -1179,6 +1179,8 @@
+                     #   Note: π_old computed once per data batch, serves as stable reference during mini-batch updates
+                     rollout_corr_config = self.config.algorithm.get("rollout_correction", None)
+                     bypass_recomputing_logprobs = rollout_corr_config and rollout_corr_config.get("bypass_mode", False)
++                    if bypass_recomputing_logprobs and "sampled_inference_log_probs" in batch.batch.keys():
++                        raise ValueError("Sampled rollout audit requires independently recomputed training logprobs")
+                     if bypass_recomputing_logprobs:  # Use `rollout_log_probs`
+                         from verl.trainer.ppo.rollout_corr_helper import apply_rollout_correction
+ 
+@@ -1200,6 +1202,9 @@
+                             metrics.update(old_log_prob_metrics)
+                             old_log_prob.batch.pop("entropys")
+                             batch = batch.union(old_log_prob)
++                            if "sampled_inference_log_probs" in batch.batch.keys():
++                                from verl.workers.rollout.sampled_rollout_audit import logprob_diagnostics
++                                metrics.update(logprob_diagnostics(batch))
+                             if "rollout_log_probs" in batch.batch.keys():
+                                 # TODO: we may want to add diff of probs too.
+                                 from verl.utils.debug.metrics import calculate_debug_metrics
+--- /dev/null
++++ b/CW-GRPO/verl/workers/rollout/sampled_rollout_audit.py
+@@ -0,0 +1,51 @@
++"""Sampling-time and training logprob diagnostics for Qwen3.5 text rollout."""
++import json
++import logging
++
++import torch
++
++
++def read_sampled_logprobs(output, ids):
++    rows = output["meta_info"].get("output_token_logprobs")
++    if rows is None or tuple(row[1] for row in rows) != tuple(ids):
++        raise ValueError("SGLang sampled logprob IDs differ from output_ids")
++    return tuple(float(row[0]) for row in rows)
++
++
++def logprob_diagnostics(batch):
++    if "sampled_inference_log_probs" not in batch.batch.keys():
++        return {}
++    data = batch.batch
++    mask = data["response_mask"].bool()
++    sampled = data["sampled_inference_log_probs"]
++    training = data["old_log_probs"]
++    if sampled.shape != mask.shape or training.shape != mask.shape:
++        raise ValueError("Sampled and training logprobs do not align with response mask")
++    rows = batch.non_tensor_batch["sampled_rollout_audit"].tolist()
++    rounds = [turn for row in rows for turn in row["rounds"]]
++    tools = [chunk for row in rows for chunk in row["tool_segments"]]
++    tokens = sum(turn["sampled"] for turn in rounds)
++    matched = sum(turn["matched"] for turn in rounds)
++    if tokens != matched or tokens != int(mask.sum()):
++        raise ValueError("Training mask and sampled token ID audit totals disagree")
++    result = {
++        "sample_audit/rounds": len(rounds), "sample_audit/sampled_tokens": tokens,
++        "sample_audit/matched_tokens": matched,
++        "sample_audit/tool_tokens_rendered": sum(chunk["rendered"] for chunk in tools),
++        "sample_audit/tool_tokens_retained": sum(chunk["retained"] for chunk in tools),
++    }
++    if tokens:
++        gaps = (sampled[mask].double() - training[mask].double()).abs()
++        if not gaps.isfinite().all():
++            raise ValueError("Non-finite sampled/training logprob discrepancy")
++        result.update({
++            "sample_audit/id_match_rate": matched / tokens,
++            "sample_audit/abs_logprob_diff_mean": gaps.mean().item(),
++            "sample_audit/abs_logprob_diff_p95": gaps.quantile(0.95).item(),
++            "sample_audit/abs_logprob_diff_max": gaps.max().item(),
++        })
++    logging.getLogger(__name__).warning(
++        "QWEN35_SAMPLED_ROLLOUT_AUDIT %s",
++        json.dumps({"metrics": result, "requests": rows}, separators=(",", ":")),
++    )
++    return result
+--- a/CW-GRPO/verl/workers/config/rollout.py
++++ b/CW-GRPO/verl/workers/config/rollout.py
+@@ -53,6 +53,7 @@
+     max_tool_response_length: int = 256
+     tool_response_truncate_side: str = "middle"
+     interaction_config_path: Optional[str] = None
++    enable_thinking: Optional[bool] = None
+     use_inference_chat_template: bool = False
+     tokenization_sanity_check_mode: str = "strict"
+     format: str = "hermes"
+--- a/CW-GRPO/verl/trainer/config/rollout/rollout.yaml
++++ b/CW-GRPO/verl/trainer/config/rollout/rollout.yaml
+@@ -174,6 +174,7 @@
+   # - When set to True, the model's default chat template is used for multi-turn rollout, which typically matches production behavior.
+   # - When set to False, the token ids recorded for training are used instead; unlike the default chat template, these always include the model's full output,
+   #   which may contain additional content such as reasoning content. This maintains the consistency between training and rollout, but it will lead to longer prompts.
++  enable_thinking: ${oc.select:data.apply_chat_template_kwargs.enable_thinking,null}
+   use_inference_chat_template: False
+ 
+   # Tokenization is performed turn by turn and the resulting token ids are concatenated to form the full conversation.
+--- a/verl-agent/verl/utils/dataset/rl_dataset.py
++++ b/verl-agent/verl/utils/dataset/rl_dataset.py
+@@ -97,6 +97,7 @@
+         self.tokenizer = tokenizer
+         self.processor = processor
+         self.config = config
++        self.apply_chat_template_kwargs = dict(config.get("apply_chat_template_kwargs", {}))
+ 
+         self.cache_dir = os.path.expanduser(config.get("cache_dir", "~/.cache/verl/rlhf"))
+         self.prompt_key = config.get("prompt_key", "prompt")
+@@ -140,7 +141,10 @@
+             tokenizer = self.tokenizer
+             prompt_key = self.prompt_key
+             self.dataframe = self.dataframe.filter(
+-                lambda doc: len(tokenizer.apply_chat_template(doc[prompt_key], add_generation_prompt=True)) <= self.max_prompt_length,
++                lambda doc: len(tokenizer.apply_chat_template(
++                    doc[prompt_key], add_generation_prompt=True, return_dict=False,
++                    **self.apply_chat_template_kwargs,
++                )) <= self.max_prompt_length,
+                 num_proc=self.num_workers,
+                 desc=f"Filtering prompts longer than {self.max_prompt_length} tokens",
+             )
+@@ -189,7 +193,7 @@
+         if self.processor is not None:
+             from verl.utils.dataset.vision_utils import process_image, process_video
+ 
+-            raw_prompt = self.processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
++            raw_prompt = self.processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=False, **self.apply_chat_template_kwargs)
+             multi_modal_data = {}
+ 
+             images = None
+@@ -218,7 +222,7 @@
+             row_dict["multi_modal_inputs"].pop("second_per_grid_ts", None)
+ 
+         else:
+-            raw_prompt = self.tokenizer.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
++            raw_prompt = self.tokenizer.apply_chat_template(messages, add_generation_prompt=True, tokenize=False, **self.apply_chat_template_kwargs)
+             model_inputs = self.tokenizer(raw_prompt, return_tensors="pt", add_special_tokens=False)
+             input_ids = model_inputs.pop("input_ids")
+             attention_mask = model_inputs.pop("attention_mask")

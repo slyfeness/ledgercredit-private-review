@@ -1,0 +1,11 @@
+--- a/CW-GRPO/verl/workers/rollout/schemas.py
++++ b/CW-GRPO/verl/workers/rollout/schemas.py
+@@ -23 +23 @@
+-from transformers import PreTrainedTokenizer, PreTrainedTokenizerFast, ProcessorMixin
++from transformers import PreTrainedTokenizer, PreTrainedTokenizerBase, PreTrainedTokenizerFast, ProcessorMixin
+@@ -241 +241 @@
+-        if isinstance(processing_class, PreTrainedTokenizer) or isinstance(processing_class, PreTrainedTokenizerFast):
++        if isinstance(processing_class, PreTrainedTokenizerBase) and not isinstance(processing_class, ProcessorMixin):
+@@ -255,0 +256,2 @@
++        if not any(multi_modal_data.values()):
++            model_inputs = {k: model_inputs[k] for k in ("input_ids", "attention_mask")}
