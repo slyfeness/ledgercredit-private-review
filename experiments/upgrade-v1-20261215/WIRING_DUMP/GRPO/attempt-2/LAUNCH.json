@@ -1,0 +1,114 @@
+{
+  "source": "examples/sglang_multiturn/search_r1_like/run_qwen3-8b_search_multiturn_grpo.sh",
+  "variant": "GRPO",
+  "attempt": 2,
+  "model": "Qwen3.5-4B--851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "resolved": {
+    "--config-path": "/file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/upgrade-v1-20261215/wiring227951/work/CW-GRPO/verl/trainer/config",
+    "trainer.resume_mode": "disable",
+    "algorithm.adv_estimator": "grpo",
+    "algorithm.use_kl_in_reward": "False",
+    "algorithm.kl_ctrl.kl_coef": "0.0",
+    "data.return_raw_chat": "True",
+    "data.train_batch_size": "8",
+    "data.max_prompt_length": "1024",
+    "data.max_response_length": "8192",
+    "data.filter_overlong_prompts": "True",
+    "data.truncation": "error",
+    "reward_model.reward_manager": "naive",
+    "actor_rollout_ref.model.path": "/file_storage01/home/weiyu/lanyi/models/Qwen3.5-4B--851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "actor_rollout_ref.actor.optim.lr": "1e-6",
+    "actor_rollout_ref.actor.optim.lr_warmup_steps_ratio": "0.285",
+    "actor_rollout_ref.model.use_remove_padding": "False",
+    "actor_rollout_ref.actor.ppo_mini_batch_size": "8",
+    "actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu": "1",
+    "actor_rollout_ref.actor.use_kl_loss": "True",
+    "actor_rollout_ref.actor.kl_loss_coef": "0.001",
+    "actor_rollout_ref.actor.kl_loss_type": "low_var_kl",
+    "actor_rollout_ref.actor.entropy_coeff": "0",
+    "actor_rollout_ref.model.enable_gradient_checkpointing": "True",
+    "actor_rollout_ref.actor.fsdp_config.param_offload": "True",
+    "actor_rollout_ref.actor.fsdp_config.optimizer_offload": "True",
+    "actor_rollout_ref.rollout.max_model_len": "10240",
+    "actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu": "1",
+    "actor_rollout_ref.rollout.tensor_model_parallel_size": "1",
+    "actor_rollout_ref.rollout.name": "sglang",
+    "actor_rollout_ref.rollout.gpu_memory_utilization": "0.24",
+    "actor_rollout_ref.rollout.n": "4",
+    "actor_rollout_ref.rollout.val_kwargs.n": "4",
+    "actor_rollout_ref.rollout.val_kwargs.temperature": "1.0",
+    "actor_rollout_ref.rollout.val_kwargs.do_sample": "True",
+    "actor_rollout_ref.rollout.multi_turn.enable": "True",
+    "actor_rollout_ref.rollout.multi_turn.max_assistant_turns": "10",
+    "actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu": "1",
+    "actor_rollout_ref.ref.fsdp_config.param_offload": "True",
+    "actor_rollout_ref.nccl_timeout": "7200",
+    "trainer.critic_warmup": "0",
+    "trainer.val_before_train": "False",
+    "trainer.logger": "['console']",
+    "trainer.project_name": "upgrade-v1-speed",
+    "trainer.experiment_name": "GRPO",
+    "trainer.n_gpus_per_node": "4",
+    "trainer.nnodes": "1",
+    "trainer.save_freq": "-1",
+    "trainer.test_freq": "-1",
+    "trainer.total_training_steps": "1",
+    "actor_rollout_ref.rollout.calculate_log_probs": "True",
+    "actor_rollout_ref.rollout.enforce_eager": "True",
+    "+ray_kwargs.ray_init.runtime_env.env_vars.TMPDIR": "/file_storage01/home/weiyu/lanyi/t/jwg2",
+    "+ray_kwargs.ray_init.runtime_env.env_vars.TMP": "/file_storage01/home/weiyu/lanyi/t/jwg2",
+    "+ray_kwargs.ray_init.runtime_env.env_vars.TEMP": "/file_storage01/home/weiyu/lanyi/t/jwg2"
+  },
+  "changed": {
+    "data.train_batch_size": [
+      "32",
+      "8"
+    ],
+    "trainer.total_training_steps": [
+      "200",
+      "1"
+    ],
+    "trainer.save_freq": [
+      "50",
+      "-1"
+    ],
+    "trainer.test_freq": [
+      "50",
+      "-1"
+    ],
+    "trainer.logger": [
+      "[\"console\",\"wandb\"]",
+      "['console']"
+    ],
+    "actor_rollout_ref.rollout.calculate_log_probs": [
+      null,
+      "True"
+    ],
+    "actor_rollout_ref.rollout.enforce_eager": [
+      null,
+      "True"
+    ],
+    "actor_rollout_ref.rollout.gpu_memory_utilization": [
+      "0.3",
+      "0.24"
+    ],
+    "+ray_kwargs.ray_init.runtime_env.env_vars.TMPDIR": [
+      null,
+      "/file_storage01/home/weiyu/lanyi/t/jwg2"
+    ],
+    "+ray_kwargs.ray_init.runtime_env.env_vars.TMP": [
+      null,
+      "/file_storage01/home/weiyu/lanyi/t/jwg2"
+    ],
+    "+ray_kwargs.ray_init.runtime_env.env_vars.TEMP": [
+      null,
+      "/file_storage01/home/weiyu/lanyi/t/jwg2"
+    ]
+  },
+  "data": "eight official MuSiQue train rows, four rollouts per row",
+  "execution_mode": "GRPO",
+  "private_paths": {
+    "roles": "policy and reference share one initial checkpoint",
+    "dataloader": "same train-only parquet used as inactive validation placeholder"
+  }
+}
