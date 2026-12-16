@@ -1,0 +1,17 @@
+--- a/work/verl-agent/agent_system/multi_turn_rollout/rollout_loop.py
++++ b/work/verl-agent/agent_system/multi_turn_rollout/rollout_loop.py
+@@ -362,7 +362,13 @@
+             
+             text_actions = self.tokenizer.batch_decode(batch.batch['responses'], skip_special_tokens=True)
+             
+-            next_obs, rewards, dones, infos = envs.step(text_actions)
++            projection_inputs = text_actions
++            if self.config.env.env_name == "search" and self.config.data.get(
++                "apply_chat_template_kwargs", {}
++            ).get("enable_thinking", False):
++                from go2_thinking_boundary import action_after_thinking
++                projection_inputs = [action_after_thinking(text) for text in text_actions]
++            next_obs, rewards, dones, infos = envs.step(projection_inputs)
+ 
+             
+             if len(rewards.shape) == 2:

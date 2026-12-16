@@ -1,0 +1,23 @@
+--- a/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
++++ b/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
+@@ -979,11 +979,18 @@
+                     _req.add_assistant_message(self.processing_class, content=content, content_ids=content_ids, **sampled_kwargs)
+                     break
+                 else:
+-                    if self._function_call_parser and self._function_call_parser.has_tool_call(content):
++                    parser_input = content
++                    reasoning_prefix = ""
++                    if _req.chat_template_kwargs.get("enable_thinking") is True:
++                        from go2_thinking_boundary import action_after_thinking
++                        parser_input = action_after_thinking(content)
++                        reasoning_prefix = content[:len(content)-len(parser_input)]
++                    if self._function_call_parser and self._function_call_parser.has_tool_call(parser_input):
+                         finish_reason_type = FinishReasonTypeEnum.TOOL_CALL
+                         _req.state = AsyncRolloutRequestStateEnum.TOOL_CALLING
+                         try:
+-                            normed_content, tool_calls = self._function_call_parser.parse_non_stream(content)
++                            normed_content, tool_calls = self._function_call_parser.parse_non_stream(parser_input)
++                            normed_content = reasoning_prefix + normed_content
+                         except JSONDecodeError:
+                             normed_content = content
+                             tool_calls = []
