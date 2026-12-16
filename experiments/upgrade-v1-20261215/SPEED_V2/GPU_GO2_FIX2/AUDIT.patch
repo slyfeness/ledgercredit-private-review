@@ -1,0 +1,171 @@
+--- a/code/go2_measure.py
++++ b/code/go2_measure.py
+@@ -85,6 +85,8 @@
+     """Persist the generated prefix evidence before the actor allocates logit tensors."""
+     data,meta=batch.batch,batch.non_tensor_batch
+     mask=data["response_mask"].bool()
++    from position_audit import verify
++    position=verify(data)
+     total=int(mask.sum())
+     if "sampled_rollout_audit" in meta:
+         audit=meta["sampled_rollout_audit"].tolist()
+--- a/code/go2_measure.py
++++ b/code/go2_measure.py
+@@ -110,4 +110,4 @@
+         raise ValueError("Training sampled token IDs must match the engine output IDs")
+     jappend("rollout-receipts.jsonl",{"step":int(step),"rollout_wall_s":timings.get("gen"),
+                                      "native_ids":total,"matched_ids":matched,
+-                                     "calls":calls,"at_generation_cap":cap,"trajectories":trajectories})
++                                     "calls":calls,"at_generation_cap":cap,"trajectories":trajectories,"position":position})
+--- a/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -1213,6 +1213,9 @@
+                                 metrics.update(logprob_diagnostics(batch))
+                                 from gate import check
+                                 check(batch, self.tokenizer, self.global_steps)
++                                if os.environ.get("GO2_GATE_ONLY") == "1":
++                                    print("CW_POSPAD_PREFLIGHT_PASS_NO_UPDATE", flush=True)
++                                    return
+                             if "rollout_log_probs" in batch.batch.keys():
+                                 # TODO: we may want to add diff of probs too.
+                                 from verl.utils.debug.metrics import calculate_debug_metrics
+--- a/work/verl-agent/verl/trainer/ppo/ray_trainer.py
++++ b/work/verl-agent/verl/trainer/ppo/ray_trainer.py
+@@ -1152,6 +1152,13 @@
+                         metrics.update(old_log_prob_metrics)
+                         old_log_prob.batch.pop("entropys")
+                         batch = batch.union(old_log_prob)
++                        from go2_measure import masked_stats, jappend
++                        sampled_mask = batch.batch["response_mask"].bool()
++                        policy_delta = masked_stats(
++                            (batch.batch["rollout_log_probs"][sampled_mask].double()
++                            - batch.batch["old_log_probs"][sampled_mask].double()).abs()
++                        )
++                        jappend("delta-pre-update.jsonl", {"step": int(self.global_steps), **policy_delta})
+ 
+                         if "rollout_log_probs" in batch.batch.keys():
+                             # TODO: we may want to add diff of probs too.
+--- a/code/configure.py
++++ b/code/configure.py
+@@ -61,6 +61,8 @@
+ for key in ("TMPDIR","TMP","TEMP","TRITON_CACHE_DIR","TORCHINDUCTOR_CACHE_DIR","GO2_CASE",
+             "GO2_MODE","LEDGER_ROLLOUT_AUDIT","GO2_LOGIT_CHUNK_ROWS"):
+     updates["+"+ray_prefix+".runtime_env.env_vars."+key]=json.dumps(os.environ[key])
++if os.environ.get("GO2_GATE_ONLY") == "1":
++    updates["+"+ray_prefix+".runtime_env.env_vars.GO2_GATE_ONLY"] = json.dumps("1")
+ if mode=="CW-GRPO":
+     updates["+"+ray_prefix+".runtime_env.env_vars.CW_JUDGE_URL"]=json.dumps(os.environ["CW_JUDGE_URL"])
+     updates["+"+ray_prefix+".runtime_env.env_vars.CW_JUDGE_MODEL"]=json.dumps(os.environ["CW_JUDGE_MODEL"])
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -119,7 +119,7 @@
+         return "environment"
+     return "unclassified"
+ 
+-def measure(name,engine,mode,size,pair,baseline,budget=75*60):
++def measure(name,engine,mode,size,pair,baseline,budget=75*60,gate_only=False):
+     deadline=time.monotonic()+budget
+     previous=sorted((ROOT/"cases"/name).glob("attempt-*"))
+     stage=3 if engine=="cw" else 0
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -121,7 +121,10 @@
+ 
+ def measure(name,engine,mode,size,pair,baseline,budget=75*60,gate_only=False):
+     deadline=time.monotonic()+budget
+-    previous=sorted((ROOT/"cases"/name).glob("attempt-*"))
++    directory=ROOT/"cases"
++    if gate_only:
++        directory=directory/"gate"
++    previous=sorted((directory/name).glob("attempt-*"))
+     stage=3 if engine=="cw" else 0
+     if previous:
+         last=previous[-1]
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -148,7 +148,7 @@
+         if remain<60:
+             stamp(f"CASE_BUDGET_EXHAUSTED {name}")
+             return
+-        dest=ROOT/"cases"/name/f"attempt-{attempt}"
++        dest=directory/name/f"attempt-{attempt}"
+         env=dict(os.environ)
+         if stage==3 and (ROOT.parent/"slurm/go2tilecpu-229946.log").read_text().count("LOGIT_TILES_CPU_OK")!=2:
+             stamp(f"OPTIONAL_LOGIT_TILING_UNAVAILABLE {name}")
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -150,6 +150,8 @@
+             return
+         dest=directory/name/f"attempt-{attempt}"
+         env=dict(os.environ)
++        if gate_only:
++            env["GO2_GATE_ONLY"]="1"
+         if stage==3 and (ROOT.parent/"slurm/go2tilecpu-229946.log").read_text().count("LOGIT_TILES_CPU_OK")!=2:
+             stamp(f"OPTIONAL_LOGIT_TILING_UNAVAILABLE {name}")
+             return
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -171,6 +171,8 @@
+         enough=(dest/"DUMP_DONE.json").exists() if mode!="speed" else (
+             (dest/"metrics.jsonl").exists() and any(json.loads(l)["step"]==2
+              for l in (dest/"metrics.jsonl").read_text().splitlines()))
++        if gate_only:
++            enough="CW_POSPAD_PREFLIGHT_PASS_NO_UPDATE" in text
+         status="completed" if code==0 and enough else "window_exhausted" if code==124 else classify(text)
+         (dest/"STATUS.json").write_text(json.dumps({"code":code,"status":status,"attempt":attempt,
+                                                     "step":owned_step(dest/"STEP")},indent=2)+"\n")
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -183,7 +183,7 @@
+         if active_step(owned_step(dest/"STEP")):
+             raise RuntimeError(f"The training step still exists for {name}, attempt {attempt}")
+         require_idle(baseline,f"{name}-{attempt}",allowance=768)
+-        if status=="algorithm_or_numeric":
++        if status in ("algorithm_or_numeric","unclassified"):
+             raise RuntimeError(f"Algorithm or numerical failure in {name}; see final attempt log")
+         if status=="memory_environment" and stage<3:
+             stage=3 if engine=="cw" else stage+1
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -185,6 +185,8 @@
+         require_idle(baseline,f"{name}-{attempt}",allowance=768)
+         if status in ("algorithm_or_numeric","unclassified"):
+             raise RuntimeError(f"Algorithm or numerical failure in {name}; see final attempt log")
++        if status=="completed":
++            return True
+         if status=="memory_environment" and stage<3:
+             stage=3 if engine=="cw" else stage+1
+             continue
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -133,7 +133,7 @@
+             raise RuntimeError(f"Previous attempt has no receipt: {last}")
+         previous_status=json.loads(receipt.read_text())
+         if previous_status["status"]=="completed":
+-            return
++            return True
+         if previous_status["status"]=="algorithm_or_numeric":
+             raise RuntimeError(f"Previous attempt reported an algorithm or numerical failure: {last}")
+         raw=(last/"train.raw").read_text(errors="replace")
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -107,7 +107,7 @@
+         stamp(f"{name.upper()}_ENDED {owned_step(marker)}")
+ 
+ def classify(text):
+-    if re.search(r"PADMASK_NUMERIC_STOP|non.finite|CUDA error: device.side assert|(?:loss|grad|logprob|advantage).{0,40}\bNaN\b|"
++    if re.search(r"PADMASK_NUMERIC_STOP|non.finite|CUDA error: device.side assert|GO2_NUMERIC_STOP|(?:loss|grad|logprob|advantage).{0,40}\bNaN\b|"
+                  r"mask differs|sampled token IDs|logprob IDs differ|response exceeded|template changes|"
+                  r"Sizes of tensors must match|shape mismatch|algorithm mismatch",text,re.I):
+         return "algorithm_or_numeric"
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -211,6 +211,8 @@
+             health("http://127.0.0.1:8000/openapi.json","retrieve",480)
+             warm_retrieval()
+             baseline=gpu_memory()
++            if not measure("CW-GRPO-base-4B","cw","speed","4B","four",baseline,gate_only=True):
++                raise RuntimeError("CW POSPAD pre-update gate did not finish")
+             for name,engine,size in (("CW-GRPO-base-4B","cw","4B"),("CW-GRPO-base-9B","cw","9B"),
+                                      ("GiGPO-4B","gi","4B"),("GiGPO-9B","gi","9B")):
+                 if not targets or name in targets:
