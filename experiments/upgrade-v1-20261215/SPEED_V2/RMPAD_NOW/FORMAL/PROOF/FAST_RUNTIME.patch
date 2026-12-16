@@ -1,0 +1,291 @@
+--- a/work/CW-GRPO/verl/workers/fsdp_workers.py
++++ b/work/CW-GRPO/verl/workers/fsdp_workers.py
+@@ -396,8 +396,13 @@
+             )
+ 
+             if actor_model_config.model_type == "qwen3_5":
+-                if use_remove_padding or use_fused_kernels or self.ulysses_sequence_parallel_size != 1:
+-                    raise ValueError("Qwen3.5 requires separate padded sequences, native forward and SP=1")
++                if use_fused_kernels or self.ulysses_sequence_parallel_size != 1:
++                    raise ValueError("Qwen3.5 requires native projection and SP=1")
++                if use_remove_padding:
++                    if os.environ.get("GO2_REMOVE_PADDING")!="1":
++                        raise ValueError("Unapproved Qwen3.5 remove-padding path")
++                    from fast_packing import install
++                    install()
+             else:
+                 apply_monkey_patch(
+                     model=actor_module,
+--- a/work/CW-GRPO/verl/workers/actor/dp_actor.py
++++ b/work/CW-GRPO/verl/workers/actor/dp_actor.py
+@@ -116,6 +116,7 @@
+                 position_ids = position_ids.transpose(0, 1)  # (bsz, 4, seqlen) -> (4, bsz, seqlen)
+ 
+             if self.use_remove_padding:
++                from fast_pad_ops import index_first_axis, pad_input, rearrange, unpad_input, batch_layout
+                 input_ids_rmpad, indices, cu_seqlens, *_ = unpad_input(
+                     input_ids.unsqueeze(-1), attention_mask
+                 )  # input_ids_rmpad (total_nnz, ...)
+--- a/work/CW-GRPO/verl/workers/actor/dp_actor.py
++++ b/work/CW-GRPO/verl/workers/actor/dp_actor.py
+@@ -141,6 +141,11 @@
+                         input_ids, attention_mask, position_ids, cu_seqlens, multi_modal_inputs
+                     )
+ 
++                if multi_modal_inputs or self.use_ulysses_sp:
++                    raise ValueError("FAST rmpad adapter accepts text-only SP=1 input")
++                layout = batch_layout(attention_mask, position_ids_rmpad, cu_seqlens)
++                if os.environ.get("GO2_DYNAMIC_BATCH")!="1" and len(layout.spans)!=1:
++                    raise ValueError("GO2_NUMERIC_STOP expected exactly one rmpad sequence")
+                 # for compute the log_prob
+                 input_ids_rmpad_rolled = torch.roll(input_ids_rmpad, shifts=-1, dims=1)  # (1, total_nnz)
+ 
+--- a/work/CW-GRPO/verl/workers/actor/dp_actor.py
++++ b/work/CW-GRPO/verl/workers/actor/dp_actor.py
+@@ -185,6 +185,7 @@
+                     input_ids=input_ids_rmpad,
+                     attention_mask=None,
+                     position_ids=position_ids_rmpad,
++                    packed_layout=layout,
+                     **multi_modal_inputs,
+                     use_cache=False,
+                     **extra_args,
+--- a/work/CW-GRPO/verl/workers/actor/dp_actor.py
++++ b/work/CW-GRPO/verl/workers/actor/dp_actor.py
+@@ -203,20 +203,16 @@
+                     inplace_backward = True
+                     if calculate_entropy:
+                         inplace_backward = False
+-                    log_probs = logprobs_from_logits(
+-                        logits=logits_rmpad,
+-                        labels=input_ids_rmpad_rolled,
+-                        inplace_backward=inplace_backward,
+-                    )
+-
+-                    # compute entropy
++                    from logit_tiles import token_scores
++                    entropy_rows, log_prob_rows = token_scores(
++                        logits_rmpad.unsqueeze(0), input_ids_rmpad_rolled.unsqueeze(0),
++                        calculate_entropy=calculate_entropy,
++                        logprob=lambda x,y: logprobs_from_logits(x,y,inplace_backward=False),
++                        entropy=self.compute_entropy_from_logits,
++                    )
++                    log_probs = log_prob_rows[0]
+                     if calculate_entropy:
+-                        if not self.config.entropy_checkpointing:
+-                            entropy_rmpad = self.compute_entropy_from_logits(logits_rmpad)  # ((total_nnz / sp) + pad)
+-                        else:
+-                            entropy_rmpad = torch.utils.checkpoint.checkpoint(
+-                                self.compute_entropy_from_logits, logits_rmpad
+-                            )
++                        entropy_rmpad = entropy_rows[0]
+ 
+                 # gather log_prob if sp > 1
+                 if self.use_ulysses_sp:
+--- a/work/verl-agent/verl/workers/fsdp_workers.py
++++ b/work/verl-agent/verl/workers/fsdp_workers.py
+@@ -256,8 +256,13 @@
+             )
+ 
+             if actor_model_config.model_type == "qwen3_5":
+-                if use_remove_padding or use_fused_kernels or self.ulysses_sequence_parallel_size != 1:
+-                    raise ValueError("Qwen3.5 requires separate padded sequences, native forward and SP=1")
++                if use_fused_kernels or self.ulysses_sequence_parallel_size != 1:
++                    raise ValueError("Qwen3.5 requires native projection and SP=1")
++                if use_remove_padding:
++                    if os.environ.get("GO2_REMOVE_PADDING")!="1":
++                        raise ValueError("Unapproved Qwen3.5 remove-padding path")
++                    from fast_packing import install
++                    install()
+             else:
+                 apply_monkey_patch(
+                     model=actor_module,
+--- a/work/verl-agent/verl/workers/actor/dp_actor.py
++++ b/work/verl-agent/verl/workers/actor/dp_actor.py
+@@ -97,6 +97,7 @@
+                 position_ids = position_ids.transpose(0, 1)  # (bsz, 4, seqlen) -> (4, bsz, seqlen)
+ 
+             if self.use_remove_padding:
++                from fast_pad_ops import index_first_axis, pad_input, rearrange, unpad_input, batch_layout
+                 input_ids_rmpad, indices, *_ = unpad_input(input_ids.unsqueeze(-1), attention_mask)  # input_ids_rmpad (total_nnz, ...)
+                 input_ids_rmpad = input_ids_rmpad.transpose(0, 1)  # (1, total_nnz)
+ 
+--- a/work/verl-agent/verl/workers/actor/dp_actor.py
++++ b/work/verl-agent/verl/workers/actor/dp_actor.py
+@@ -98,7 +98,7 @@
+ 
+             if self.use_remove_padding:
+                 from fast_pad_ops import index_first_axis, pad_input, rearrange, unpad_input, batch_layout
+-                input_ids_rmpad, indices, *_ = unpad_input(input_ids.unsqueeze(-1), attention_mask)  # input_ids_rmpad (total_nnz, ...)
++                input_ids_rmpad, indices, cu_seqlens, *_ = unpad_input(input_ids.unsqueeze(-1), attention_mask)  # input_ids_rmpad (total_nnz, ...)
+                 input_ids_rmpad = input_ids_rmpad.transpose(0, 1)  # (1, total_nnz)
+ 
+                 # unpad the position_ids to align the rotary
+--- a/work/verl-agent/verl/workers/actor/dp_actor.py
++++ b/work/verl-agent/verl/workers/actor/dp_actor.py
+@@ -107,6 +107,11 @@
+                 else:
+                     position_ids_rmpad = index_first_axis(rearrange(position_ids.unsqueeze(-1), "b s ... -> (b s) ..."), indices).transpose(0, 1)
+ 
++                if multi_modal_inputs or self.use_ulysses_sp:
++                    raise ValueError("FAST rmpad adapter accepts text-only SP=1 input")
++                layout = batch_layout(attention_mask, position_ids_rmpad, cu_seqlens)
++                if os.environ.get("GO2_DYNAMIC_BATCH")!="1" and len(layout.spans)!=1:
++                    raise ValueError("GO2_NUMERIC_STOP expected exactly one rmpad sequence")
+                 # for compute the log_prob
+                 input_ids_rmpad_rolled = torch.roll(input_ids_rmpad, shifts=-1, dims=1)  # (1, total_nnz)
+ 
+--- a/work/verl-agent/verl/workers/actor/dp_actor.py
++++ b/work/verl-agent/verl/workers/actor/dp_actor.py
+@@ -149,6 +149,7 @@
+                     input_ids=input_ids_rmpad,
+                     attention_mask=None,
+                     position_ids=position_ids_rmpad,
++                    packed_layout=layout,
+                     **multi_modal_inputs,
+                     use_cache=False,
+                     **extra_args,
+--- a/work/verl-agent/verl/workers/actor/dp_actor.py
++++ b/work/verl-agent/verl/workers/actor/dp_actor.py
+@@ -166,15 +166,16 @@
+                     inplace_backward = True
+                     if calculate_entropy:
+                         inplace_backward = False
+-                    log_probs = logprobs_from_logits(
+-                        logits=logits_rmpad,
+-                        labels=input_ids_rmpad_rolled,
+-                        inplace_backward=inplace_backward,
++                    from logit_tiles import token_scores
++                    entropy_rows, log_prob_rows = token_scores(
++                        logits_rmpad.unsqueeze(0), input_ids_rmpad_rolled.unsqueeze(0),
++                        calculate_entropy=calculate_entropy,
++                        logprob=lambda x,y: logprobs_from_logits(x,y,inplace_backward=False),
++                        entropy=self.compute_entropy_from_logits,
+                     )
+-
+-                    # compute entropy
++                    log_probs = log_prob_rows[0]
+                     if calculate_entropy:
+-                        entropy_rmpad = self.compute_entropy_from_logits(logits_rmpad)  # ((total_nnz / sp) + pad)
++                        entropy_rmpad = entropy_rows[0]  # ((total_nnz / sp) + pad)
+ 
+                 # gather log_prob if sp > 1
+                 if self.use_ulysses_sp:
+--- a/code/configure.py
++++ b/code/configure.py
+@@ -66,6 +66,34 @@
+ if mode=="CW-GRPO":
+     updates["+"+ray_prefix+".runtime_env.env_vars.CW_JUDGE_URL"]=json.dumps(os.environ["CW_JUDGE_URL"])
+     updates["+"+ray_prefix+".runtime_env.env_vars.CW_JUDGE_MODEL"]=json.dumps(os.environ["CW_JUDGE_MODEL"])
++if os.environ.get("GO2_FAST_PROFILE"):
++    keys=("GO2_FAST_PROFILE","GO2_REMOVE_PADDING","GO2_DYNAMIC_BATCH","GO2_FAST_MTP",
++          "GO2_FAST_MEM","GO2_FAST_TP")
++    for key in keys:
++        updates["+"+ray_prefix+".runtime_env.env_vars."+key]=json.dumps(os.environ.get(key,""))
++    if os.environ.get("GO2_REMOVE_PADDING")=="1":
++        updates["actor_rollout_ref.model.use_remove_padding"]="true"
++        updates["actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu"]="1"
++        updates["actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu"]="1"
++        updates["actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu"]="1"
++    if os.environ.get("GO2_DYNAMIC_BATCH")=="1":
++        updates["actor_rollout_ref.actor.use_dynamic_bsz"]="true"
++        updates["actor_rollout_ref.rollout.log_prob_use_dynamic_bsz"]="true"
++        updates["actor_rollout_ref.ref.log_prob_use_dynamic_bsz"]="true"
++        updates["actor_rollout_ref.actor.ppo_max_token_len_per_gpu"]="65536"
++        updates["actor_rollout_ref.rollout.log_prob_max_token_len_per_gpu"]="65536"
++        updates["actor_rollout_ref.ref.log_prob_max_token_len_per_gpu"]="65536"
++    if os.environ.get("GO2_NO_OFFLOAD")=="1":
++        updates["actor_rollout_ref.actor.fsdp_config.param_offload"]="false"
++        updates["actor_rollout_ref.actor.fsdp_config.optimizer_offload"]="false"
++        updates["actor_rollout_ref.ref.fsdp_config.param_offload"]="false"
++    if os.environ.get("GO2_FAST_MEM"):
++        updates["actor_rollout_ref.rollout.gpu_memory_utilization"]=os.environ["GO2_FAST_MEM"]
++    if os.environ.get("GO2_FAST_TP"):
++        updates["actor_rollout_ref.rollout.tensor_model_parallel_size"]=os.environ["GO2_FAST_TP"]
++    if os.environ.get("GO2_FAST_GRAPH")=="1":
++        assert gi and str(opts["actor_rollout_ref.rollout.free_cache_engine"]).lower()=="false"
++        updates["actor_rollout_ref.rollout.enforce_eager"]="false"
+ opts.update(updates)
+ args=[f"{key}={value}" for key,value in opts.items()]
+ config_path=root/"work"/repo/"verl/trainer/config"
+--- a/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
++++ b/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
+@@ -494,6 +494,13 @@
+ 
+             if "CW-GRPO-base-4B/" in os.environ.get("GO2_CASE",""):
+                 args["random_seed"] = [388233746, 350478675, 987736810, 109229559][dist.get_rank()]
++            if os.environ.get("GO2_FAST_MTP")=="1":
++                from sglang.srt.speculative.eagle_info import TREE_SPEC_KERNEL_AVAILABLE
++                if not TREE_SPEC_KERNEL_AVAILABLE:
++                    raise RuntimeError("MTP_PRECONDITION_UNAVAILABLE stochastic verify kernel")
++                args.update(speculative_algorithm="NEXTN",speculative_num_steps=2,
++                            speculative_eagle_topk=1,speculative_num_draft_tokens=3,
++                            speculative_accept_threshold_single=1.0,speculative_accept_threshold_acc=1.0)
+             if self.config.multi_turn.max_assistant_new_tokens is not None:
+                 args["context_length"] = self.config.max_model_len
+ 
+--- a/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
++++ b/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
+@@ -965,6 +965,14 @@
+                     content_ids = None
+                     content = output["text"]
+ 
++                if os.environ.get("GO2_FAST_MTP")=="1":
++                    from json import dumps as dump_spec_metrics
++                    from pathlib import Path as SpecLogPath
++                    meta=output["meta_info"]
++                    fields={name:value for name,value in meta.items() if name.startswith("spec_") or name=="completion_tokens"}
++                    if fields:
++                        with (SpecLogPath(os.environ["GO2_CASE"])/f"mtp-{dist.get_rank()}.jsonl").open("a") as log:
++                            log.write(dump_spec_metrics(fields)+"\n")
+                 finish_reason_type = FinishReasonTypeEnum.from_str(output["meta_info"]["finish_reason"]["type"])
+                 current_turns += 1
+                 if finish_reason_type == FinishReasonTypeEnum.LENGTH:
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -125,6 +125,8 @@
+     else:
+         deadline=time.monotonic()+budget
+     directory=ROOT/"cases"
++    if os.environ.get("GO2_FAST_PROFILE"):
++        directory=directory/"fast"/os.environ["GO2_FAST_PROFILE"]
+     if gate_only:
+         directory=directory/"gate"
+     previous=sorted((directory/name).glob("attempt-*"))
+--- a/code/go2_measure.py
++++ b/code/go2_measure.py
+@@ -87,6 +87,9 @@
+     mask=data["response_mask"].bool()
+     from position_audit import verify
+     position=verify(data)
++    if os.environ.get("GO2_FAST_MTP")=="1":
++        from fast_mtp_snapshot import capture
++        capture(data,step)
+     total=int(mask.sum())
+     if "sampled_rollout_audit" in meta:
+         audit=meta["sampled_rollout_audit"].tolist()
+--- a/code/retrieve_gpu.py
++++ b/code/retrieve_gpu.py
+@@ -28,6 +28,10 @@
+ def serialized(*args,**kwargs):
+     with lock:
+         return search(*args,**kwargs)
+-backend.batch_search=serialized
++if os.environ.get("GO2_FAST_BATCH_RETRIEVAL")=="1":
++    from fast_retrieval_batch import RetrievalBatcher
++    backend.batch_search=RetrievalBatcher(serialized)
++else:
++    backend.batch_search=serialized
+ server.retriever=backend
+ server.uvicorn.run(server.app, host="127.0.0.1", port=8000, access_log=False)
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -114,7 +114,7 @@
+     if re.search(r"out of memory|OutOfMemoryError|not enough.*(?:memory|KV cache)|free memory.*gpu_memory_utilization|"
+                  r"Insufficient.*cache|resource exhausted|KV cache.*(?:no|cannot)",text,re.I):
+         return "memory_environment"
+-    if re.search(r"AF_UNIX|ninja.*not found|ModuleNotFoundError|FileNotFoundError|No such file|Address already in use|"
++    if re.search(r"MTP_PRECONDITION_UNAVAILABLE|AF_UNIX|ninja.*not found|ModuleNotFoundError|FileNotFoundError|No such file|Address already in use|"
+                  r"Connection refused|Bus error|No space left on device|timed out",text,re.I):
+         return "environment"
+     return "unclassified"

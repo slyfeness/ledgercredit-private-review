@@ -1,0 +1,66 @@
+--- a/code/configure.py
++++ b/code/configure.py
+@@ -67,7 +67,7 @@
+     updates["+"+ray_prefix+".runtime_env.env_vars.CW_JUDGE_URL"]=json.dumps(os.environ["CW_JUDGE_URL"])
+     updates["+"+ray_prefix+".runtime_env.env_vars.CW_JUDGE_MODEL"]=json.dumps(os.environ["CW_JUDGE_MODEL"])
+ if os.environ.get("GO2_FAST_PROFILE"):
+-    keys=("GO2_FAST_PROFILE","GO2_REMOVE_PADDING","GO2_DYNAMIC_BATCH","GO2_FAST_MTP",
++    keys=("GO2_FAST_PROFILE","GO2_REMOVE_PADDING","GO2_DYNAMIC_BATCH","GO2_FAST_MTP","GO2_RMPAD_NOW",
+           "GO2_FAST_MEM","GO2_FAST_TP")
+     for key in keys:
+         updates["+"+ray_prefix+".runtime_env.env_vars."+key]=json.dumps(os.environ.get(key,""))
+--- a/code/gate.py
++++ b/code/gate.py
+@@ -35,5 +35,5 @@
+     tmp=name.with_suffix('.tmp')
+     tmp.write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+     tmp.replace(name)
+-    if dest.parent.name=='CW-GRPO-base-4B' and step==1 and not report['accepted']:
++    if (os.environ.get("GO2_RMPAD_NOW")=="1" or (dest.parent.name=='CW-GRPO-base-4B' and step==1)) and not report['accepted']:
+         raise FloatingPointError('PADMASK_NUMERIC_STOP')
+--- a/work/verl-agent/verl/trainer/ppo/ray_trainer.py
++++ b/work/verl-agent/verl/trainer/ppo/ray_trainer.py
+@@ -1159,6 +1159,9 @@
+                             - batch.batch["old_log_probs"][sampled_mask].double()).abs()
+                         )
+                         jappend("delta-pre-update.jsonl", {"step": int(self.global_steps), **policy_delta})
++                        if __import__("os").environ.get("GO2_RMPAD_NOW")=="1":
++                            if policy_delta["mean"]>0.03 or policy_delta["p95"]>0.15:
++                                raise FloatingPointError("GO2_NUMERIC_STOP GiGPO sampled vs old logprob threshold")
+ 
+                         if "rollout_log_probs" in batch.batch.keys():
+                             # TODO: we may want to add diff of probs too.
+--- a/code/run_case.sh
++++ b/code/run_case.sh
+@@ -28,6 +28,9 @@
+ source "$d/ENV/activate.sh" "$GO2_ENGINE"
+ export CUDA_VISIBLE_DEVICES="$visible" LEDGER_ROLLOUT_AUDIT=1 GO2_LOGIT_CHUNK_ROWS=0
+ if [[ "$memory_stage" == 3 ]]; then export GO2_LOGIT_CHUNK_ROWS=1024; fi
++if [[ "${GO2_RMPAD_NOW:-}" == 1 && -n "${GO2_LOGIT_CHUNK_OVERRIDE:-}" ]]; then
++  export GO2_LOGIT_CHUNK_ROWS="$GO2_LOGIT_CHUNK_OVERRIDE"
++fi
+ if [[ "$GO2_ENGINE" == cw ]]; then repo=CW-GRPO; else repo=verl-agent; fi
+ export PYTHONPATH="$GO2_ROOT/code:$GO2_ROOT/work/$repo:$PYTHONPATH"
+ export WIRE_ATTEMPT="$GO2_CASE" WIRE_MODE="$GO2_MODE"
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -196,6 +196,8 @@
+             raise RuntimeError(f"Algorithm or numerical failure in {name}; see final attempt log")
+         if status=="completed":
+             return True
++        if os.environ.get("GO2_RMPAD_NOW")=="1":
++            return False
+         if status=="memory_environment" and stage<3:
+             stage=3 if engine=="cw" else stage+1
+             continue
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -155,6 +155,8 @@
+         if remain is not None and remain<60:
+             stamp(f"CASE_BUDGET_EXHAUSTED {name}")
+             return
++        if os.environ.get("GO2_RMPAD_NOW")=="1":
++            stage=3 if engine=="cw" else 0
+         dest=directory/name/f"attempt-{attempt}"
+         env=dict(os.environ)
+         if gate_only:

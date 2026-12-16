@@ -1,0 +1,97 @@
+--- a/work/CW-GRPO/verl/workers/actor/dp_actor.py
++++ b/work/CW-GRPO/verl/workers/actor/dp_actor.py
+@@ -335,6 +335,10 @@
+         """
+         # set to eval
+         self.actor_module.eval()
++        prompt_step = data.meta_info.get("go2_prompt_probe_step")
++        if prompt_step is not None:
++            from rmpad_prompt_logits import record
++            record(self, data, int(prompt_step))
+ 
+         micro_batch_size = data.meta_info["micro_batch_size"]
+         temperature = data.meta_info["temperature"]  # temperature must be in the data.meta_info to avoid silent error
+--- a/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -1197,7 +1197,10 @@
+                         )
+                     else:  # Recompute old_log_probs
+                         with marked_timer("old_log_prob", timing_raw, color="blue"):
++                            if __import__("os").environ.get("GO2_RMPAD_NOW")=="1":
++                                batch.meta_info["go2_prompt_probe_step"] = self.global_steps
+                             old_log_prob = self.actor_rollout_wg.compute_log_prob(batch)
++                            batch.meta_info.pop("go2_prompt_probe_step", None)
+                             entropys = old_log_prob.batch["entropys"]
+                             response_masks = batch.batch["response_mask"]
+                             loss_agg_mode = self.config.actor_rollout_ref.actor.loss_agg_mode
+--- a/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -1386,7 +1386,7 @@
+ 
+                 # TODO: make a canonical logger that supports various backend
+                 from go2_measure import collect
+-                collect(batch, timing_raw, self.global_steps)
++                collect(batch, timing_raw, self.global_steps, metrics)
+                 logger.log(data=metrics, step=self.global_steps)
+ 
+                 progress_bar.update(1)
+--- a/work/verl-agent/verl/workers/actor/dp_actor.py
++++ b/work/verl-agent/verl/workers/actor/dp_actor.py
+@@ -285,6 +285,10 @@
+         """
+         # set to eval
+         self.actor_module.eval()
++        prompt_step = data.meta_info.get("go2_prompt_probe_step")
++        if prompt_step is not None:
++            from rmpad_prompt_logits import record
++            record(self, data, int(prompt_step))
+ 
+         micro_batch_size = data.meta_info["micro_batch_size"]
+         temperature = data.meta_info["temperature"]  # temperature must be in the data.meta_info to avoid silent error
+--- a/work/verl-agent/verl/trainer/ppo/ray_trainer.py
++++ b/work/verl-agent/verl/trainer/ppo/ray_trainer.py
+@@ -1143,7 +1143,10 @@
+ 
+                     # recompute old_log_probs
+                     with _timer("old_log_prob", timing_raw):
++                        if __import__("os").environ.get("GO2_RMPAD_NOW")=="1":
++                            batch.meta_info["go2_prompt_probe_step"] = self.global_steps
+                         old_log_prob = self.actor_rollout_wg.compute_log_prob(batch)
++                        batch.meta_info.pop("go2_prompt_probe_step", None)
+                         entropys = old_log_prob.batch["entropys"]
+                         response_masks = batch.batch["response_mask"]
+                         loss_agg_mode = self.config.actor_rollout_ref.actor.loss_agg_mode
+--- a/work/verl-agent/verl/trainer/ppo/ray_trainer.py
++++ b/work/verl-agent/verl/trainer/ppo/ray_trainer.py
+@@ -1311,7 +1311,7 @@
+ 
+                 # TODO: make a canonical logger that supports various backend
+                 from go2_measure import collect
+-                collect(batch, timing_raw, self.global_steps)
++                collect(batch, timing_raw, self.global_steps, metrics)
+                 logger.log(data=metrics, step=self.global_steps)
+ 
+                 progress_bar.update(1)
+--- a/code/go2_measure.py
++++ b/code/go2_measure.py
+@@ -26,7 +26,7 @@
+     p95=ranked[low]+(ranked[min(low+1,ranked.numel()-1)]-ranked[low])*(rank-low)
+     return {"mean":values.mean().item(),"p95":p95.item(),"max":values.max().item()}
+ 
+-def collect(batch, timings, step):
++def collect(batch, timings, step, metrics=None):
+     data,meta=batch.batch,batch.non_tensor_batch
+     mask=data["response_mask"].bool()
+     if "sampled_inference_log_probs" in data.keys():
+--- a/code/go2_measure.py
++++ b/code/go2_measure.py
+@@ -70,7 +70,8 @@
+     jappend("metrics.jsonl",dict(step=int(step),epoch=time.time(),timings={k:float(v) for k,v in timings.items()},
+         trajectories=trajectories,generated_tokens=total,mean_rounds=calls/trajectories if trajectories else None,
+         mean_generated_tokens=total/trajectories if trajectories else None,call_count=calls,cap_count=maximum,
+-        valid_action_count=valid,nonzero_rewards=nonzero,matched_ids=same,total_ids=total,logprob=stats))
++        valid_action_count=valid,nonzero_rewards=nonzero,matched_ids=same,total_ids=total,logprob=stats,
++        grad_norm=float(metrics["actor/grad_norm"]) if metrics and "actor/grad_norm" in metrics else None))
+ 
+ def wire(batch, config, timing, step, tokenizer):
+     mode=os.environ["GO2_MODE"]
