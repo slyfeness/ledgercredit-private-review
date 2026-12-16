@@ -1,0 +1,73 @@
+--- a/CW-GRPO/verl/single_controller/base/worker.py
++++ b/CW-GRPO/verl/single_controller/base/worker.py
+@@ -209,0 +210,5 @@
++
++        import torch
++        if torch.version.cuda and torch.version.hip is None:
++            os.environ.pop("ROCR_VISIBLE_DEVICES", None)
++            os.environ.pop("HIP_VISIBLE_DEVICES", None)
+--- a/verl-agent/verl/single_controller/base/worker.py
++++ b/verl-agent/verl/single_controller/base/worker.py
+@@ -223,0 +224,5 @@
++
++        import torch
++        if torch.version.cuda and torch.version.hip is None:
++            os.environ.pop("ROCR_VISIBLE_DEVICES", None)
++            os.environ.pop("HIP_VISIBLE_DEVICES", None)
+--- a/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -1157,0 +1158,7 @@
++                    from wire_hook import observe_judge, private_snapshot
++                    wire_mode = __import__("os").environ["WIRE_MODE"]
++                    if wire_mode == "CW-offline":
++                        private_snapshot(batch, self.config)
++                        return
++                    if wire_mode == "CW-GRPO":
++                        observe_judge()
+@@ -1274,0 +1282,4 @@
++                    from wire_hook import capture
++                    capture(batch, self.config, wire_mode, self.tokenizer)
++                    return
++
+--- a/verl-agent/verl/trainer/ppo/ray_trainer.py
++++ b/verl-agent/verl/trainer/ppo/ray_trainer.py
+@@ -1055,0 +1056 @@
++                non_tensor_batch_keys_to_pop.append("metadata")
+@@ -1191,0 +1193,2 @@
++                    from wire_hook import capture_gi
++                    capture_gi(batch.non_tensor_batch)
+@@ -1237,0 +1241,4 @@
++                    from wire_hook import capture
++                    capture(batch, self.config, "GiGPO", self.tokenizer)
++                    return
++
+--- a/verl-agent/agent_system/multi_turn_rollout/rollout_loop.py
++++ b/verl-agent/agent_system/multi_turn_rollout/rollout_loop.py
+@@ -391,0 +392,7 @@
++            for wire_idx, wire_row in enumerate(batch_list):
++                wire_row["wire_qid"] = gen_batch.non_tensor_batch["metadata"][wire_idx]["id"]
++                wire_row["wire_round"] = _step
++                wire_row["wire_obs"] = obs["text"][wire_idx]
++                wire_row["wire_action"] = text_actions[wire_idx]
++                wire_row["wire_next_obs"] = next_obs["anchor"][wire_idx]
++
+--- a/verl-agent/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py
++++ b/verl-agent/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py
+@@ -200 +200 @@
+-            enable_chunked_prefill=config.enable_chunked_prefill,
++            enable_chunked_prefill=config.enable_chunked_prefill or getattr(model_hf_config,"model_type",None)=="qwen3_5",
+--- a/CW-GRPO/verl/workers/rollout/schemas.py
++++ b/CW-GRPO/verl/workers/rollout/schemas.py
+@@ -233,0 +234 @@
++        template_messages = [message.model_dump(exclude_none=True) if hasattr(message, "model_dump") else message for message in messages]
+@@ -235 +236 @@
+-            messages, tools=tools, add_generation_prompt=add_generation_prompt, tokenize=False
++            template_messages, tools=tools, add_generation_prompt=add_generation_prompt, tokenize=False
+--- a/CW-GRPO/verl/workers/rollout/schemas.py
++++ b/CW-GRPO/verl/workers/rollout/schemas.py
+@@ -255,0 +256,5 @@
++        if not any(len(items) for items in multi_modal_data.values()):
++            # Text-only chat processing can return per-token auxiliary IDs.
++            # They are not multimodal tensors and do not belong in that accumulator.
++            model_inputs = {key: value for key, value in model_inputs.items()
++                            if key in ("input_ids", "attention_mask")}

@@ -1,0 +1,19 @@
+--- a/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
++++ b/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
+@@ -919 +919,9 @@
+-                    content = self.processing_class.decode(content_ids, skip_special_tokens=True)
++                    if _req._canonical_text():
++                        tok = getattr(self.processing_class, "tokenizer", self.processing_class)
++                        terminal_ids = {tok.convert_tokens_to_ids(mark) for mark in ("<|im_end|>", "<|endoftext|>")}
++                        visible_ids = list(content_ids)
++                        while visible_ids and visible_ids[-1] in terminal_ids:
++                            visible_ids.pop()
++                        content = self.processing_class.decode(visible_ids, skip_special_tokens=False)
++                    else:
++                        content = self.processing_class.decode(content_ids, skip_special_tokens=True)
+@@ -1491,0 +1500,5 @@
++                canonical_qwen35=getattr(self.model_config.hf_config, "model_type", None) == "qwen3_5",
++                chat_template_kwargs=(
++                    {"enable_thinking": self.config.multi_turn.enable_thinking}
++                    if self.config.multi_turn.enable_thinking is not None else {}
++                ),

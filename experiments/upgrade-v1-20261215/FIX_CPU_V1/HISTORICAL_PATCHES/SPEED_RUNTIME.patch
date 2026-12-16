@@ -1,0 +1,55 @@
+--- a/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -1364,0 +1365,2 @@
++                from measure import collect
++                collect(batch, metrics, timing_raw, self.global_steps)
+--- a/CW-GRPO/verl/workers/fsdp_workers.py
++++ b/CW-GRPO/verl/workers/fsdp_workers.py
+@@ -723,0 +724,3 @@
++            from measure import sync
++            import time
++            started = time.perf_counter()
+@@ -724,0 +728 @@
++            sync(started)
+@@ -726,0 +731,3 @@
++        from measure import sync
++        import time
++        started = time.perf_counter()
+@@ -727,0 +735 @@
++        sync(started)
+--- a/verl-agent/verl/trainer/ppo/ray_trainer.py
++++ b/verl-agent/verl/trainer/ppo/ray_trainer.py
+@@ -1296,0 +1297,2 @@
++                from measure import collect
++                collect(batch, metrics, timing_raw, self.global_steps)
+--- a/verl-agent/verl/workers/sharding_manager/fsdp_vllm.py
++++ b/verl-agent/verl/workers/sharding_manager/fsdp_vllm.py
+@@ -187,0 +188,3 @@
++            from measure import sync
++            import time
++            started = time.perf_counter()
+@@ -188,0 +192 @@
++            sync(started)
+@@ -197,0 +202,3 @@
++            from measure import sync
++            import time
++            started = time.perf_counter()
+@@ -198,0 +206 @@
++            sync(started)
+--- a/verl-agent/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py
++++ b/verl-agent/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py
+@@ -200 +200,4 @@
+-            enable_chunked_prefill=config.enable_chunked_prefill,
++            # Required by vLLM 0.19.1 for Qwen3.5 hybrid cache alignment.
++            enable_chunked_prefill=config.enable_chunked_prefill or (
++                getattr(model_hf_config, "model_type", None) == "qwen3_5"
++            ),
+--- a/verl-agent/verl/single_controller/base/worker.py
++++ b/verl-agent/verl/single_controller/base/worker.py
+@@ -223,0 +224,6 @@
++
++        if os.environ.get("SPEED_VARIANT") in ("c", "d") and os.environ.get("CUDA_VISIBLE_DEVICES"):
++            import torch
++            if torch.version.cuda and torch.version.hip is None:
++                os.environ.pop("ROCR_VISIBLE_DEVICES", None)
++                os.environ.pop("HIP_VISIBLE_DEVICES", None)
