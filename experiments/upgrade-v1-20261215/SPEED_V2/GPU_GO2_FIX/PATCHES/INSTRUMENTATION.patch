@@ -1,0 +1,130 @@
+--- a/work/CW-GRPO/verl/workers/rollout/schemas.py
++++ b/work/CW-GRPO/verl/workers/rollout/schemas.py
+@@ -120,6 +120,8 @@
+     qwen_audit: bool = False
+     sampled_turns: list[tuple[int, tuple[int, ...], tuple[float, ...] | None]] = Field(default_factory=list)
+     qwen_tool_ranges: list[tuple[int, int]] = Field(default_factory=list)
++    named_calls: int = 0
++    unknown_calls: int = 0
+     qwen_audit_record: dict = Field(default_factory=dict)
+     qwen_inference_logprobs: Optional[torch.Tensor] = None
+     chat_template_kwargs: dict[str, Any] = Field(default_factory=dict)
+@@ -482,14 +484,14 @@
+                 if logprobs is None or len(logprobs) != len(ids):
+                     raise ValueError("Qwen3.5 is missing sampled inference logprobs")
+                 inference[0, offset:end] = inference.new_tensor(logprobs)
+-            rounds.append({"sampled": len(ids), "matched": len(ids)})
++            rounds.append({"sampled": len(ids), "matched": len(ids), "offset": offset})
+         if not torch.equal(expected_mask, self.response_loss_mask.bool()):
+             raise ValueError("Qwen3.5 response loss mask differs from sampled token spans")
+         retained_end = prompt_width + self.response_ids.shape[-1]
+         return {
+-            "rounds": rounds,
++            "rounds": rounds, "unknown": self.unknown_calls, "named": self.named_calls,
+             "tool_segments": [
+-                {"rendered": end - start, "retained": max(0, min(end, retained_end) - start)}
++                {"end": end - prompt_width, "rendered": end - start, "retained": max(0, min(end, retained_end) - start)}
+                 for start, end in self.qwen_tool_ranges
+             ],
+         }, inference
+--- a/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
++++ b/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
+@@ -492,6 +492,8 @@
+                 "dist_timeout": 1800,
+             }
+ 
++            if "CW-GRPO-base-4B/" in os.environ.get("GO2_CASE",""):
++                args["random_seed"] = [388233746, 350478675, 987736810, 109229559][dist.get_rank()]
+             if self.config.multi_turn.max_assistant_new_tokens is not None:
+                 args["context_length"] = self.config.max_model_len
+ 
+@@ -984,7 +986,9 @@
+                             # Drop the tool call if its arguments has decode error
+                             if has_decode_error:
+                                 continue
++                            _req.named_calls += 1
+                             if function.name not in self._tool_map:
++                                _req.unknown_calls += 1
+                                 logger.warning('Generated tool name is unavailable in the configured tool map')
+                                 continue
+                             parsed_tool_calls.append(
+--- a/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -1211,6 +1211,8 @@
+                             if "sampled_inference_log_probs" in batch.batch.keys():
+                                 from verl.workers.rollout.sampled_rollout_audit import logprob_diagnostics
+                                 metrics.update(logprob_diagnostics(batch))
++                                from gate import check
++                                check(batch, self.tokenizer, self.global_steps)
+                             if "rollout_log_probs" in batch.batch.keys():
+                                 # TODO: we may want to add diff of probs too.
+                                 from verl.utils.debug.metrics import calculate_debug_metrics
+--- a/code/services.sh
++++ b/code/services.sh
+@@ -4,7 +4,7 @@
+ b=/file_storage01/home/weiyu/lanyi
+ export b
+ w="$b/projects/ledger-grpo-pilot/upgrade-v1-20261215"
+-root="$w/gpu-go2"
++root="$w/gpu-go2-fix"
+ test "$SLURM_JOB_ID" = 227951
+ IFS=, read -r -a cards <<<"$CUDA_VISIBLE_DEVICES"
+ mode="$1"
+--- a/code/run_case.sh
++++ b/code/run_case.sh
+@@ -3,7 +3,7 @@
+ umask 077
+ export b=/file_storage01/home/weiyu/lanyi
+ export w="$b/projects/ledger-grpo-pilot/upgrade-v1-20261215"
+-export d="$w/deliver" GO2_ROOT="$w/gpu-go2"
++export d="$w/deliver" GO2_ROOT="$w/gpu-go2-fix"
+ export GO2_CASE="$1" GO2_ENGINE="$2" GO2_MODE="$3"
+ size="$4"
+ attempt="$5"
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -8,7 +8,7 @@
+ import time
+ 
+ BASE=Path("/file_storage01/home/weiyu/lanyi")
+-ROOT=BASE/"projects/ledger-grpo-pilot/upgrade-v1-20261215/gpu-go2"
++ROOT=BASE/"projects/ledger-grpo-pilot/upgrade-v1-20261215/gpu-go2-fix"
+ LOGS=ROOT/"logs"
+ JOB="227951"
+ GPU=(1,2,3,7)
+@@ -107,7 +107,7 @@
+         stamp(f"{name.upper()}_ENDED {owned_step(marker)}")
+ 
+ def classify(text):
+-    if re.search(r"non.finite|CUDA error: device.side assert|(?:loss|grad|logprob|advantage).{0,40}\bNaN\b|"
++    if re.search(r"PADMASK_NUMERIC_STOP|non.finite|CUDA error: device.side assert|(?:loss|grad|logprob|advantage).{0,40}\bNaN\b|"
+                  r"mask differs|sampled token IDs|logprob IDs differ|response exceeded|template changes|"
+                  r"Sizes of tensors must match|shape mismatch|algorithm mismatch",text,re.I):
+         return "algorithm_or_numeric"
+@@ -122,7 +122,7 @@
+ def measure(name,engine,mode,size,pair,baseline,budget=75*60):
+     deadline=time.monotonic()+budget
+     previous=sorted((ROOT/"cases"/name).glob("attempt-*"))
+-    stage=0
++    stage=3 if engine=="cw" else 0
+     if previous:
+         last=previous[-1]
+         receipt=last/"STATUS.json"
+@@ -169,6 +169,9 @@
+         status="completed" if code==0 and enough else "window_exhausted" if code==124 else classify(text)
+         (dest/"STATUS.json").write_text(json.dumps({"code":code,"status":status,"attempt":attempt,
+                                                     "step":owned_step(dest/"STEP")},indent=2)+"\n")
++        gate=dest/"delta-1.json"
++        if name=="CW-GRPO-base-4B" and gate.exists() and not json.loads(gate.read_text())["accepted"]:
++            status="algorithm_or_numeric"
+         stamp(f"CASE_END {name} {attempt} {status}")
+         if active_step(owned_step(dest/"STEP")):
+             raise RuntimeError(f"The training step still exists for {name}, attempt {attempt}")
+@@ -232,6 +235,7 @@
+                 subprocess.run(["squeue","--steps","-h","-j",JOB,"-o","%i %j %N"],stdout=out,check=True)
+             (LOGS/"TERMINAL.json").write_text(json.dumps({"reason":terminal_reason,"job":state()},indent=2)+"\n")
+             stamp("GO2_FINISHED_RESIDENT_JUDGE_OFF")
++    if terminal_reason!="complete": raise SystemExit(1)
+ 
+ if __name__=="__main__":
+     main()
