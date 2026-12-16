@@ -1,0 +1,73 @@
+--- a/CW-GRPO/verl/workers/config/rollout.py
++++ b/CW-GRPO/verl/workers/config/rollout.py
+@@ -47,6 +47,7 @@
+ 
+     enable: bool = False
+     max_assistant_turns: Optional[int] = None
++    max_assistant_new_tokens: Optional[int] = None
+     tool_config_path: Optional[str] = None
+     max_user_turns: Optional[int] = None
+     max_parallel_calls: int = 1
+--- a/CW-GRPO/verl/trainer/config/rollout/rollout.yaml
++++ b/CW-GRPO/verl/trainer/config/rollout/rollout.yaml
+@@ -161,6 +161,9 @@
+ 
+   # max parallel call for tools in single turn
+   max_parallel_calls: 1
++
++  # Optional generated-token limit per assistant call.
++  max_assistant_new_tokens: null
+ 
+   # max length of tool response
+   max_tool_response_length: 256
+--- a/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
++++ b/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
+@@ -363,10 +363,24 @@
+     def _verify_config(self, model_hf_config):
+         if not self.config.get("max_model_len", None):
+             self.config.max_model_len = self.config.prompt_length + self.config.response_length
++        prompt_length = self.config.prompt_length
++        response_length = self.config.response_length
++        padded_width = prompt_length + response_length
++        context_required = padded_width
++        turn_limit = self.config.multi_turn.max_assistant_new_tokens
++        if turn_limit is not None:
++            if not self.config.multi_turn.enable or not 0 < turn_limit < self.config.max_model_len:
++                raise ValueError('Invalid SGLang multi-turn generation limit')
++            if self.config.max_model_len != response_length:
++                raise ValueError('Context-only budget requires response capacity equal to max_model_len')
++            if not 0 < prompt_length < self.config.max_model_len:
++                raise ValueError('Input prompt capacity must fit the context')
++            # Fixed-width DataProto tensors can have left padding beyond the active context.
++            context_required = self.config.max_model_len
+         assert (
+-            self.config.max_model_len >= self.config.prompt_length + self.config.response_length
++            self.config.max_model_len >= context_required
+         ), f"""max_model_len should be greater than total sequence length (prompt_length + response_length): 
+-            {self.config.max_model_len} >= {self.config.prompt_length} + {self.config.response_length}"""
++            {self.config.max_model_len} >= {context_required}"""
+         max_position_embeddings = None
+         if hasattr(model_hf_config, "max_position_embeddings"):
+             max_position_embeddings = model_hf_config.max_position_embeddings
+@@ -477,6 +491,9 @@
+                 "skip_tokenizer_init": self.config.skip_tokenizer_init,
+                 "dist_timeout": 1800,
+             }
++
++            if self.config.multi_turn.max_assistant_new_tokens is not None:
++                args["context_length"] = self.config.max_model_len
+ 
+             if is_server_mode:
+                 # add server specific args
+@@ -1089,7 +1106,10 @@
+         max_total_tokens: Optional[int] = None,
+     ) -> dict:
+         token_limit = min(self.config.max_model_len, max_total_tokens) if max_total_tokens is not None else self.config.max_model_len
+-        max_new_tokens = min(self.config.response_length, token_limit - len(generation_prompt_ids) - 1)
++        per_call_limit = getattr(self.config.multi_turn, 'max_assistant_new_tokens', None)
++        if per_call_limit is None:
++            per_call_limit = self.config.response_length
++        max_new_tokens = min(per_call_limit, self.config.response_length, token_limit - len(generation_prompt_ids) - 1)
+ 
+         kwargs = sampling_params.copy()
+         kwargs["max_new_tokens"] = max_new_tokens
