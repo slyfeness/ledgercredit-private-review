@@ -1,0 +1,35 @@
+--- a/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -1099,6 +1099,8 @@
+                     repeat_times=self.config.actor_rollout_ref.rollout.n, interleave=True
+                 )
+ 
++                from infer_diag import inference_only
++                return inference_only(self, gen_batch_output)
+                 is_last_step = self.global_steps >= self.total_training_steps
+                 with marked_timer("step", timing_raw):
+                     # generate a batch
+--- a/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
++++ b/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
+@@ -492,8 +492,8 @@
+                 "dist_timeout": 1800,
+             }
+ 
+-            if "CW-GRPO-base-4B/" in os.environ.get("GO2_CASE",""):
+-                args["random_seed"] = [388233746, 350478675, 987736810, 109229559][dist.get_rank()]
++            if os.environ.get("GO2_CASE"):
++                args["random_seed"] = [388233746, 350478675, 987736810, 109229559][dist.get_rank() + (2 if "/A23" in os.environ["GO2_CASE"] else 0)]
+             if self.config.multi_turn.max_assistant_new_tokens is not None:
+                 args["context_length"] = self.config.max_model_len
+ 
+--- a/work/CW-GRPO/verl/workers/fsdp_workers.py
++++ b/work/CW-GRPO/verl/workers/fsdp_workers.py
+@@ -987,6 +987,8 @@
+         # perform recompute log_prob
+         with self.ulysses_sharding_manager:
+             with adapter_ctx:
++                from infer_diag import install_probes
++                install_probes(self.actor.actor_module)
+                 output, entropys = self.actor.compute_log_prob(data=data, calculate_entropy=True)
+             output = DataProto.from_dict(
+                 tensors={"old_log_probs": output, "entropys": entropys},

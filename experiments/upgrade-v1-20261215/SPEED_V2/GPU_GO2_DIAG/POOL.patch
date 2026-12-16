@@ -1,0 +1,13 @@
+--- a/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
++++ b/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
+@@ -496,6 +496,10 @@
+                 args["random_seed"] = [388233746, 350478675, 987736810, 109229559][dist.get_rank() + (2 if "/A23" in os.environ["GO2_CASE"] else 0)]
+             if os.environ["GO2_CASE"].endswith("/B"):
+                 args["disable_radix_cache"] = dist.get_rank()==0
++                if args["disable_radix_cache"]:
++                    # With radix off SGLang otherwise allocates 1024 states. Match A01 rank 0.
++                    args["max_mamba_cache_size"]=93
++                    args["disable_overlap_schedule"]=True
+             if self.config.multi_turn.max_assistant_new_tokens is not None:
+                 args["context_length"] = self.config.max_model_len
+ 

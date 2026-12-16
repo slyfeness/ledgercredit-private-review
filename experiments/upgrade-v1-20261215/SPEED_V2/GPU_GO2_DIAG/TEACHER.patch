@@ -1,0 +1,44 @@
+--- a/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
++++ b/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
+@@ -494,6 +494,8 @@
+ 
+             if os.environ.get("GO2_CASE"):
+                 args["random_seed"] = [388233746, 350478675, 987736810, 109229559][dist.get_rank() + (2 if "/A23" in os.environ["GO2_CASE"] else 0)]
++            if os.environ["GO2_CASE"].endswith("/B"):
++                args["disable_radix_cache"] = dist.get_rank()==0
+             if self.config.multi_turn.max_assistant_new_tokens is not None:
+                 args["context_length"] = self.config.max_model_len
+ 
+--- a/work/CW-GRPO/verl/workers/fsdp_workers.py
++++ b/work/CW-GRPO/verl/workers/fsdp_workers.py
+@@ -937,7 +937,12 @@
+             log_gpu_memory_usage("After switch to rollout mode", logger=logger)
+ 
+         with simple_timer("generate_sequences", timing_generate):
+-            output = self.rollout.generate_sequences(prompts=prompts)
++            if os.environ["GO2_CASE"].endswith("/B"):
++                from teacher import score
++                loop.run_until_complete(score(self.rollout._engine, torch.distributed.get_rank()==0))
++                output=prompts
++            else:
++                output = self.rollout.generate_sequences(prompts=prompts)
+ 
+         if self._is_actor:
+             sync_begin = perf_counter()
+--- a/code/infer_diag.py
++++ b/code/infer_diag.py
+@@ -46,7 +46,13 @@
+         store(data/(case.name+'.pt'),block)
+         print('SAMPLING_DONE',case.name,int(block['response_mask'].sum()),flush=True)
+         return
+-    assert case.name=='C'
++    if case.name=='B':
++        trainer.actor_rollout_wg.generate_sequences(inputs.slice(0,2))
++        for k in json.loads((data/'selection.json').read_text())['selected']:
++            assert all((data/f'{k}.B_{state}.pt').exists() for state in ['on','off'])
++        print("B_DONE",flush=True)
++        return
++    assert case.name=='C' 
+     for phase in ['A01','A23']:
+         assert json.loads((case.parent/phase/'input-check.json').read_text())['input_sha256']==dig
+     parts=[torch.load(data/(k+'.pt'),map_location='cpu',weights_only=True) for k in ['A01','A23']]
