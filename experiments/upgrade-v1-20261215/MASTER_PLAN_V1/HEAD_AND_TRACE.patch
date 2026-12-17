@@ -1,0 +1,126 @@
+--- a/work/CW-GRPO/verl/workers/fsdp_workers.py
++++ b/work/CW-GRPO/verl/workers/fsdp_workers.py
+@@ -403,6 +403,9 @@
+                         raise ValueError("Unapproved Qwen3.5 remove-padding path")
+                     from fast_packing import install
+                     install()
++                    if os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/bench/"):
++                        from head_adapter import install_head
++                        install_head(actor_module)
+             else:
+                 apply_monkey_patch(
+                     model=actor_module,
+--- a/work/CW-GRPO/verl/workers/actor/dp_actor.py
++++ b/work/CW-GRPO/verl/workers/actor/dp_actor.py
+@@ -181,38 +181,58 @@
+                     extra_args["temperature"] = temperature
+                     extra_args["return_dict"] = True
+ 
+-                output = self.actor_module(
+-                    input_ids=input_ids_rmpad,
+-                    attention_mask=None,
+-                    position_ids=position_ids_rmpad,
+-                    packed_layout=layout,
+-                    **multi_modal_inputs,
+-                    use_cache=False,
+-                    **extra_args,
+-                )  # prevent model thinks we are generating
+-
+-                if self.use_fused_kernels:
+-                    log_probs = output.log_probs.squeeze(0)  # (total_nnz,)
+-                    entropy_rmpad = output.entropy.squeeze(0)  # (total_nnz,)
+-
++                if os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/bench/"):
++                    from head_adapter import score_rows
++                    assert not self.use_fused_kernels and not self.use_ulysses_sp
++                    with score_rows(input_ids_rmpad_rolled, temperature, logprobs_from_logits,
++                                    self.compute_entropy_from_logits if calculate_entropy else None):
++                        output = self.actor_module(
++                            input_ids=input_ids_rmpad,
++                            attention_mask=None,
++                            position_ids=position_ids_rmpad,
++                            packed_layout=layout,
++                            **multi_modal_inputs,
++                            use_cache=False,
++                            **extra_args,
++                        )  # prevent model thinks we are generating
++
++                    assert output.logits.shape==(1,input_ids_rmpad_rolled.numel(),1+int(calculate_entropy))
++                    log_probs = output.logits[0,:,0]
++                    if calculate_entropy:
++                        entropy_rmpad = output.logits[0,:,1]
+                 else:
+-                    logits_rmpad = output.logits.squeeze(0)  # (total_nnz, vocab_size)
+-                    logits_rmpad.div_(temperature)
+-
+-                    # if use_sp: ((total_nnz / sp) + pad) ; if not use_sp: (batch, seqlen)
+-                    inplace_backward = True
+-                    if calculate_entropy:
+-                        inplace_backward = False
+-                    from logit_tiles import token_scores
+-                    entropy_rows, log_prob_rows = token_scores(
+-                        logits_rmpad.unsqueeze(0), input_ids_rmpad_rolled.unsqueeze(0),
+-                        calculate_entropy=calculate_entropy,
+-                        logprob=lambda x,y: logprobs_from_logits(x,y,inplace_backward=False),
+-                        entropy=self.compute_entropy_from_logits,
+-                    )
+-                    log_probs = log_prob_rows[0]
+-                    if calculate_entropy:
+-                        entropy_rmpad = entropy_rows[0]
++                    output = self.actor_module(
++                        input_ids=input_ids_rmpad,
++                        attention_mask=None,
++                        position_ids=position_ids_rmpad,
++                        packed_layout=layout,
++                        **multi_modal_inputs,
++                        use_cache=False,
++                        **extra_args,
++                    )  # prevent model thinks we are generating
++
++                    if self.use_fused_kernels:
++                        log_probs = output.log_probs.squeeze(0)  # (total_nnz,)
++                        entropy_rmpad = output.entropy.squeeze(0)  # (total_nnz,)
++
++                    else:
++                        logits_rmpad = output.logits.squeeze(0)  # (total_nnz, vocab_size)
++                        logits_rmpad.div_(temperature)
++
++                        # if use_sp: ((total_nnz / sp) + pad) ; if not use_sp: (batch, seqlen)
++                        inplace_backward = True
++                        if calculate_entropy:
++                            inplace_backward = False
++                        from logit_tiles import token_scores
++                        entropy_rows, log_prob_rows = token_scores(
++                            logits_rmpad.unsqueeze(0), input_ids_rmpad_rolled.unsqueeze(0),
++                            calculate_entropy=calculate_entropy,
++                            logprob=lambda x,y: logprobs_from_logits(x,y,inplace_backward=False),
++                            entropy=self.compute_entropy_from_logits,
++                        )
++                        log_probs = log_prob_rows[0]
++                        if calculate_entropy:
++                            entropy_rmpad = entropy_rows[0]
+ 
+                 # gather log_prob if sp > 1
+                 if self.use_ulysses_sp:
+@@ -457,6 +477,9 @@
+                         model_inputs, temperature=temperature, calculate_entropy=calculate_entropy
+                     )
+ 
++                    if os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/bench/"):
++                        from probe_old import record
++                        record(log_prob,model_inputs["old_log_probs"],response_mask,"real-update-mini-"+str(batch_idx))
+                     # for fully_async_policy recipe
+                     if hasattr(self.config, "use_rollout_log_probs") and self.config.use_rollout_log_probs:
+                         old_log_prob = model_inputs["old_log_probs"]
+--- a/code/wire_hook.py
++++ b/code/wire_hook.py
+@@ -94,6 +94,9 @@
+             if fn is not original:
+                 return super().submit(fn,*a,**kw)
+             loc=sys._getframe(1).f_locals
++            if os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/bench/"):
++                from judge_trace import restore_prefill
++                a=(restore_prefill(a[0]),*a[1:])
+             row=int(loc["sample_idx"])
+             round_idx=int(loc["task_idx"])
+             def run():

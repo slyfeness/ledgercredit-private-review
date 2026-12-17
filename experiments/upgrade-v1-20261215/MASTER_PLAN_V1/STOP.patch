@@ -1,0 +1,126 @@
+--- a/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
++++ b/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
+@@ -975,6 +975,10 @@
+                             log.write(dump_spec_metrics(fields)+"\n")
+                 finish_reason_type = FinishReasonTypeEnum.from_str(output["meta_info"]["finish_reason"]["type"])
+                 current_turns += 1
++                if os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/"):
++                    from master_stops import write_round
++                    write_round(_req.request_id, current_turns, output["output_ids"], content,
++                                terminal=output["meta_info"]["finish_reason"]["type"])
+                 if finish_reason_type == FinishReasonTypeEnum.LENGTH:
+                     _req.add_assistant_message(self.processing_class, content=content, content_ids=content_ids, **sampled_kwargs)
+                     break
+@@ -1012,6 +1016,10 @@
+                                     function=function,
+                                 )
+                             )
++                        if os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/"):
++                            from master_stops import save
++                            save(dict(kind="parsed", uid=_req.request_id, turn=current_turns, recognized=len(tool_calls),
++                                      usable=len(parsed_tool_calls)))
+                         if len(parsed_tool_calls) > 0:
+                             _req.add_assistant_message(
+                                 self.processing_class,
+@@ -1135,6 +1143,9 @@
+ 
+         kwargs = sampling_params.copy()
+         kwargs["max_new_tokens"] = max_new_tokens
++        if os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/"):
++            from master_stops import dual_stop
++            kwargs["stop_token_ids"] = dual_stop(self.processing_class, kwargs)
+         kwargs["n"] = 1  # group size is supported in preprocess
+         return_logprob = kwargs.pop("logprobs", False)
+ 
+--- a/work/verl-agent/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py
++++ b/work/verl-agent/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py
+@@ -224,6 +224,9 @@
+                 kwargs[k] = config.get(k)
+ 
+         print(f"kwargs: {kwargs}")
++        if __import__("os").environ.get("GO2_FAST_PROFILE","").startswith("master-v1/"):
++            from master_stops import dual_stop
++            kwargs["stop_token_ids"] = dual_stop(tokenizer, kwargs)
+         self.sampling_params = SamplingParams(**kwargs)
+ 
+         self.pad_token_id = tokenizer.pad_token_id
+--- a/work/verl-agent/agent_system/multi_turn_rollout/rollout_loop.py
++++ b/work/verl-agent/agent_system/multi_turn_rollout/rollout_loop.py
+@@ -160,6 +160,10 @@
+ 
+         raw_prompt_ids = self.tokenizer.encode(raw_prompt, add_special_tokens=False)
+         if len(raw_prompt_ids) > self.config.data.max_prompt_length:
++            if __import__("os").environ.get("GO2_FAST_PROFILE","").startswith("master-v1/"):
++                from master_stops import save
++                save(dict(kind="prompt_overflow", tokens=len(raw_prompt_ids)))
++                raise RuntimeError("GiGPO prompt exceeds 4096 before training; review required")
+             if self.config.data.truncation == "left":
+                 raw_prompt_ids = raw_prompt_ids[-self.config.data.max_prompt_length :]
+             elif self.config.data.truncation == "right":
+@@ -362,6 +366,15 @@
+             
+             text_actions = self.tokenizer.batch_decode(batch.batch['responses'], skip_special_tokens=True)
+             
++            if __import__("os").environ.get("GO2_FAST_PROFILE","").startswith("master-v1/"):
++                from master_stops import write_round
++                from agent_system.environments.env_package.search.projection import search_projection
++                actions, valid = search_projection(text_actions)
++                for i in np.flatnonzero(active_masks):
++                    n = int(batch.batch["native_sample_lengths"][i])
++                    write_round(traj_uid[i], _step+1, batch.batch["responses"][i,:n].tolist(), text_actions[i],
++                                prompt=len(batch_input.non_tensor_batch["raw_prompt_ids"][i]), gi=True,
++                                actions=int(bool(actions[i])), valid=int(valid[i]))
+             next_obs, rewards, dones, infos = envs.step(text_actions)
+ 
+             
+--- a/work/verl-agent/verl/trainer/ppo/ray_trainer.py
++++ b/work/verl-agent/verl/trainer/ppo/ray_trainer.py
+@@ -1168,6 +1168,9 @@
+                                 record(batch, self.tokenizer, self.global_steps)
+                                 raise FloatingPointError("GO2_NUMERIC_STOP GiGPO sampled vs old logprob threshold")
+ 
++                        if __import__("os").environ.get("GO2_GATE_ONLY")=="1":
++                            print("GI_PREFLIGHT_PASS_NO_UPDATE", flush=True)
++                            return
+                         if "rollout_log_probs" in batch.batch.keys():
+                             # TODO: we may want to add diff of probs too.
+                             rollout_old_log_probs = batch.batch["rollout_log_probs"]
+--- a/code/configure.py
++++ b/code/configure.py
+@@ -109,6 +109,16 @@
+     if os.environ.get("GO2_FAST_GRAPH")=="1":
+         assert gi and str(opts["actor_rollout_ref.rollout.free_cache_engine"]).lower()=="false"
+         updates["actor_rollout_ref.rollout.enforce_eager"]="false"
++master=os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/")
++preflight=master and os.environ.get("GO2_GATE_ONLY")=="1"
++if master:
++    if gi:
++        updates.update({"data.max_prompt_length":"4096","data.truncation":"left"})
++    else:
++        updates["actor_rollout_ref.rollout.multi_turn.tool_config_path"]=str(root/"code/search_master.yaml")
++    if preflight:
++        updates["data.train_batch_size"]="8"
++        updates["env.rollout.n" if gi else "actor_rollout_ref.rollout.n"]="1"
+ opts.update(updates)
+ args=[f"{key}={value}" for key,value in opts.items()]
+ config_path=root/"work"/repo/"verl/trainer/config"
+@@ -116,7 +126,7 @@
+     cfg=compose(config_name="ppo_trainer",overrides=args)
+ assert cfg.actor_rollout_ref.rollout.max_model_len==65536
+ assert cfg.data.apply_chat_template_kwargs.enable_thinking
+-assert cfg.data.train_batch_size==(8 if wire else 16)
++assert cfg.data.train_batch_size==(8 if wire or preflight else 16)
+ OmegaConf.save(cfg,dest/"RESOLVED_CONFIG.yaml",resolve=True)
+ (dest/"LAUNCH.json").write_text(json.dumps({"mode":mode,"size":size,"attempt":int(retry),
+     "memory_stage":int(memory_stage),"engine":os.environ["GO2_ENGINE"],"overrides":opts},indent=2)+"\n")
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -204,7 +204,7 @@
+             (dest/"metrics.jsonl").exists() and any(json.loads(l)["step"]==2
+              for l in (dest/"metrics.jsonl").read_text().splitlines()))
+         if gate_only:
+-            enough="CW_POSPAD_PREFLIGHT_PASS_NO_UPDATE" in text
++            enough=("CW_POSPAD_PREFLIGHT_PASS_NO_UPDATE" if engine=="cw" else "GI_PREFLIGHT_PASS_NO_UPDATE") in text
+         status="completed" if code==0 and enough else "window_exhausted" if code==124 else classify(text)
+         (dest/"STATUS.json").write_text(json.dumps({"code":code,"status":status,"attempt":attempt,
+                                                     "step":owned_step(dest/"STEP")},indent=2)+"\n")

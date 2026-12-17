@@ -1,0 +1,12 @@
+--- a/work/verl-agent/verl/workers/actor/dp_actor.py
++++ b/work/verl-agent/verl/workers/actor/dp_actor.py
+@@ -316,6 +316,9 @@
+                 micro_batch = {**micro_batch.batch, **micro_batch.non_tensor_batch}
+             with torch.no_grad():
+                 entropy, log_probs = self._forward_micro_batch(micro_batch, temperature=temperature, calculate_entropy=calculate_entropy)
++            if __import__("os").environ.get("GO2_GATE_ONLY")=="1" and calculate_entropy:
++                from probe_old import compare
++                compare(self,micro_batch,temperature,log_probs)
+             log_probs_lst.append(log_probs)
+             if calculate_entropy:
+                 entropy_lst.append(entropy)

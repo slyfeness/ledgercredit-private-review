@@ -1,0 +1,49 @@
+--- a/code/run_case.sh
++++ b/code/run_case.sh
+@@ -10,6 +10,8 @@
+ memory_stage="$6"
+ pair="$7"
+ test "$SLURM_JOB_ID" = 227951
++for i in {1..30}; do [[ -d "$GO2_CASE" ]] && break; sleep 1; done
++test -d "$GO2_CASE"
+ printf '%s.%s\n' "$SLURM_JOB_ID" "$SLURM_STEP_ID" >"$GO2_CASE/STEP"
+ date -u +%FT%TZ >"$GO2_CASE/START"
+ (nvidia-smi --id=1,2,3,7 --query-gpu=timestamp,index,memory.used --format=csv,noheader,nounits -l 2) >"$GO2_CASE/gpu.csv" &
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -160,6 +160,8 @@
+         elif os.environ.get("GO2_RMPAD_NOW")=="1" and (last/"CANCEL_REASON.json").is_file():
+             reason=json.loads((last/"CANCEL_REASON.json").read_text())
+             assert reason["read_timeout_log_lines"]>0
++            stage=3 if engine=="cw" else 0
++        elif previous_status["status"]=="environment" and previous_status.get("step") is None and "STEP: No such file or directory" in raw:
+             stage=3 if engine=="cw" else 0
+         elif not tool_failure and previous_status["status"]!="environment_retrieval_timeout":
+             return
+--- /dev/null
++++ b/code/search_master.yaml
+@@ -0,0 +1,24 @@
++tools:
++  - class_name: verl.tools.search_tool.SearchTool
++    config:
++      retrieval_service_url: "http://127.0.0.1:8000/retrieve"
++      topk: 3
++      num_workers: 120
++      rate_limit: 120
++      timeout: 30
++      type: native
++    tool_schema:
++      type: function
++      function:
++        name: search
++        description: Searches the web for relevant information based on the given query.
++        parameters:
++          type: object
++          properties:
++            query_list:
++              type: array
++              item:
++                type: string
++              description: A list of fully-formed semantic queries. The tool will return search results for each query.
++          required: 
++            - query_list
