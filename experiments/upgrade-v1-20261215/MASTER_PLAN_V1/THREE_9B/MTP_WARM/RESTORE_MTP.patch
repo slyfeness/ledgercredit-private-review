@@ -1,0 +1,39 @@
+--- a/sglang/srt/managers/scheduler.py
++++ b/sglang/srt/managers/scheduler.py
+@@ -627,6 +627,8 @@
+ 
+         DraftWorkerClass = self.spec_algorithm.create_worker(self.server_args)
+         self.draft_worker = DraftWorkerClass(**draft_worker_kwargs)
++        from wfix import save_draft
++        save_draft(self)
+ 
+     def init_model_worker(self):
+         self.init_tp_model_worker()
+--- a/sglang/srt/managers/scheduler_update_weights_mixin.py
++++ b/sglang/srt/managers/scheduler_update_weights_mixin.py
+@@ -93,6 +93,7 @@
+         else:
+             worker = self.draft_worker or self.tp_worker
+         success, message = worker.update_weights_from_tensor(recv_req)
++        self._probe_updates=getattr(self,"_probe_updates",0)+1
+         # TODO extract common code b/t update_weights_from_distributed and update_weights_from_tensor later
+         if success:
+             if recv_req.flush_cache:
+@@ -170,6 +171,8 @@
+ 
+         if GPU_MEMORY_TYPE_WEIGHTS in tags:
+             self.memory_saver_adapter.resume(GPU_MEMORY_TYPE_WEIGHTS)
++            from wfix import restore_draft
++            restore_draft(self)
+             torch.distributed.barrier(self.tp_cpu_group)
+             _import_static_state(
+                 self.tp_worker.model_runner.model,
+@@ -179,6 +182,8 @@
+ 
+         if GPU_MEMORY_TYPE_KV_CACHE in tags:
+             self.memory_saver_adapter.resume(GPU_MEMORY_TYPE_KV_CACHE)
++            from wfix import check_draft
++            check_draft(self,"after_sync")
+ 
+         return ResumeMemoryOccupationReqOutput()
+ 

@@ -154,5 +154,5 @@ Actor 始终为 4 卡 FSDP。采样结束后检索索引换出，Judge 在其中
 
 [GRPO 4B 草稿头加载与同步核验](MTP_WEIGHTS/REPORT.md)
 
-[GRPO 4B 同进程双批 MTP 热态复测](MTP_WARM/REPORT.md)
+[策略 MTP 最终结论与草稿权重恢复补丁](MTP_WARM/REPORT.md) · 本轮保持关闭。热态引擎吞吐为关闭合计的 1.184×，正常跨步唤醒显存不足，未证实整步提速或分布等价。
 
