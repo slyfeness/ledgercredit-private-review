@@ -1,0 +1,51 @@
+--- a/eg_outcome.py
++++ b/eg_outcome.py
+@@ -126,6 +126,8 @@
+             raise ValueError("missing question or answer")
+         body = final_body(batch, i, tokenizer)
+         return ask(prompt.format(question=question, response=body, correct_answer=gold), request)
++    from switch9 import sync
++    sync("start",step)
+     t = monotonic()
+     with ThreadPoolExecutor(max_workers=min(len(batch), WORKERS)) as pool:
+         results = list(pool.map(run, range(len(batch))))
+@@ -145,4 +147,5 @@
+     audit["placeholder_s"]=monotonic()-record_start
+     audit["devices"]=sorted({str(x.device) for x in batch.batch.values() if isinstance(x,torch.Tensor)})
+     path.write_text(json.dumps(audit, indent=2)+"\n")
++    sync("stop",step)
+     return batch
+--- a/services.sh
++++ b/services.sh
+@@ -47,5 +47,9 @@
+     assert args[pos+1]=="qwen3"
+     del args[pos:pos+2]
+     print("CW/EG temporary Judge D: server reasoning parser disabled",flush=True)
++assert args[args.index("--host")+1]=="127.0.0.1"
++assert not os.getenv("VLLM_SERVER_DEV_MODE")
++os.environ['PYTHONPATH']=os.environ['BENCH_OVERLAY']+os.pathsep+os.getenv('PYTHONPATH','')
++args.extend(["--enable-sleep-mode","--middleware","judge_sleep9.monitor"])
+ os.execv(args[0],args)
+ PY
+--- a/run_case_detail.sh
++++ b/run_case_detail.sh
+@@ -51,7 +51,7 @@
+     sha256sum "$GO2_ROOT/work/$repo/$projection_source" "$GO2_ROOT/code/go2_thinking_boundary.py" > "$GO2_CASE/THINK_BOUNDARY_SOURCE.sha256"
+ fi
+ 
+-export PYTHONPATH="$GO2_ROOT/staging/master_plan_v1/THREE_9B/four:$GO2_ROOT/code:$GO2_ROOT/work/$repo:$PYTHONPATH"
++export PYTHONPATH="$GO2_ROOT/staging/master_plan_v1/THREE_9B/cycle:$GO2_ROOT/code:$GO2_ROOT/work/$repo:$PYTHONPATH"
+ if [[ "$GO2_MODE" == GiGPO ]]; then
+     export PYTHONPATH="$GO2_ROOT/code:$GO2_ROOT/work/CW-GRPO:$w/gigym:$GO2_ROOT/work/verl-agent:$PYTHONPATH"
+     export PYTHONDONTWRITEBYTECODE=1
+--- a/go2_measure.py
++++ b/go2_measure.py
+@@ -95,7 +95,7 @@
+ 
+ def save_rollout_receipt(batch, timings, step):
+     from switch9 import sync
+-    sync("stop",step)
++    if os.environ["GO2_MODE"]=="CW-GRPO":sync("stop",step)
+     """Persist the generated prefix evidence before the actor allocates logit tensors."""
+     data,meta=batch.batch,batch.non_tensor_batch
+     mask=data["response_mask"].bool()
