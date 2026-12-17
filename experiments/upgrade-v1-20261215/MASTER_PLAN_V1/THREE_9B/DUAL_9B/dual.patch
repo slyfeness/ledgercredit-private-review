@@ -1,0 +1,57 @@
+--- a/code/wire_hook.py
++++ b/code/wire_hook.py
+@@ -71,2 +71,6 @@
+     create=api.create
++    import itertools
++    other=original.__globals__["client"].with_options(base_url="http://127.0.0.1:18614/v1")
++    endpoints=(create,other.chat.completions.create)
++    seq=itertools.count()
+     def call(*a,**kw):
+@@ -78,3 +82,7 @@
+                 kw["extra_body"]=dict(kw.get("extra_body") or {},return_token_ids=True)
+-            ans=create(*a,**kw)
++            assert use_d and kw["temperature"]==0
++            idx=next(seq)%2
++            with open(os.path.join(os.environ["GO2_CASE"],"routes.jsonl"),"a") as handle:
++                print(json.dumps(dict(ts=start,replica=idx,temperature=kw["temperature"])),file=handle)
++            ans=endpoints[idx](*a,**kw)
+         except Exception as exc:
+--- a/verl/workers/fsdp_workers.py
++++ b/verl/workers/fsdp_workers.py
+@@ -880,2 +880,4 @@
+         assert self._is_actor
++        from dualmem import snapshot
++        snapshot("before")
+         if self._is_offload_param:
+@@ -916,2 +918,3 @@
+             log_gpu_memory_usage("After offload actor optimizer during update_actor", logger=logger)
++        snapshot("after")
+ 
+--- a/second.sh
++++ b/second.sh
+@@ -10,4 +10,5 @@
+ mode="$1"
+-printf '%s.%s\n' "$SLURM_JOB_ID" "$SLURM_STEP_ID" >"$root/logs/$mode.STEP"
++printf '%s.%s\n' "$SLURM_JOB_ID" "$SLURM_STEP_ID" >"$root/logs/sibling.STEP"
+ export CUDA_DEVICE_ORDER=PCI_BUS_ID
++export BENCH_CONTROL="$BENCH_CONTROL/sibling"
+ unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+@@ -28,4 +29,4 @@
+ /usr/bin/python3 -S -c 'import socket,sys; s=socket.socket(); s.bind(("127.0.0.1",int(sys.argv[1])))' "$2"
+-export CUDA_VISIBLE_DEVICES="${cards[2]},${cards[3]}" VLLM_NO_USAGE_STATS=1
+-localdir=/tmp/go2-judge.pgiVwyJb
++export CUDA_VISIBLE_DEVICES="${cards[0]},${cards[1]}" VLLM_NO_USAGE_STATS=1
++localdir=$(mktemp -d /tmp/go2-judge.XXXXXXXX)
+ if ! [[ -d "$localdir" && ! -L "$localdir" && -O "$localdir" && "$(stat -c %a "$localdir")" == 700 ]]; then localdir=$(mktemp -d /tmp/go2-judge.XXXXXXXX); fi
+--- a/run_case_detail.sh
++++ b/run_case_detail.sh
+@@ -53,3 +53,3 @@
+ 
+-export PYTHONPATH="$GO2_ROOT/staging/master_plan_v1/THREE_9B/cycle:$GO2_ROOT/code:$GO2_ROOT/work/$repo:$PYTHONPATH"
++export PYTHONPATH="$BENCH_OVERLAY:$GO2_ROOT/code:$GO2_ROOT/work/$repo:$PYTHONPATH"
+ if [[ "$GO2_MODE" == GiGPO ]]; then
+@@ -71,3 +71,3 @@
+ mapfile -d '' -t argv <"$GO2_CASE/argv"
+-cd "$GO2_ROOT/work/$repo"
++cd "$BENCH_OVERLAY"
+ "$X" -u -m verl.trainer.main_ppo --config-path="$PWD/verl/trainer/config" "${argv[@]}"
