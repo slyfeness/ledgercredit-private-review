@@ -1,0 +1,33 @@
+--- a/fast_final_hooks.py
++++ b/fast_final_hooks.py
+@@ -9,6 +9,8 @@
+ 
+ 
+ def set_judge_step(step):
++    from switch9 import sync
++    sync("start",step)
+     os.environ["GO2_WIRE_JUDGE_STEP"] = str(step)
+ 
+ 
+--- a/go2_measure.py
++++ b/go2_measure.py
+@@ -94,6 +94,8 @@
+     return False
+ 
+ def save_rollout_receipt(batch, timings, step):
++    from switch9 import sync
++    sync("stop",step)
+     """Persist the generated prefix evidence before the actor allocates logit tensors."""
+     data,meta=batch.batch,batch.non_tensor_batch
+     mask=data["response_mask"].bool()
+--- a/run_case_detail.sh
++++ b/run_case_detail.sh
+@@ -51,7 +51,7 @@
+     sha256sum "$GO2_ROOT/work/$repo/$projection_source" "$GO2_ROOT/code/go2_thinking_boundary.py" > "$GO2_CASE/THINK_BOUNDARY_SOURCE.sha256"
+ fi
+ 
+-export PYTHONPATH="$GO2_ROOT/code:$GO2_ROOT/work/$repo:$PYTHONPATH"
++export PYTHONPATH="$GO2_ROOT/staging/master_plan_v1/THREE_9B/four:$GO2_ROOT/code:$GO2_ROOT/work/$repo:$PYTHONPATH"
+ if [[ "$GO2_MODE" == GiGPO ]]; then
+     export PYTHONPATH="$GO2_ROOT/code:$GO2_ROOT/work/CW-GRPO:$w/gigym:$GO2_ROOT/work/verl-agent:$PYTHONPATH"
+     export PYTHONDONTWRITEBYTECODE=1
