@@ -1,0 +1,14 @@
+--- run_case.sh
++++ run_case_detail.sh
+@@ -16,7 +16,10 @@
+ date -u +%FT%TZ >"$GO2_CASE/START"
+ (nvidia-smi --id=1,2,3,7 --query-gpu=timestamp,index,memory.used --format=csv,noheader,nounits -l 2) >"$GO2_CASE/gpu.csv" &
+ monitor_pid=$!
+-trap 'kill "$monitor_pid" 2>/dev/null || true' EXIT
++nvidia-smi --id=1,2,3,7 --query-gpu=index,uuid --format=csv,noheader >"$GO2_CASE/gpu-index.csv"
++nvidia-smi --id=1,2,3,7 --query-compute-apps=timestamp,gpu_uuid,pid,used_memory --format=csv,noheader,nounits -l 2 >"$GO2_CASE/gpu-process.csv" &
++app_pid=$!
++trap 'kill "$app_pid" "$monitor_pid" 2>/dev/null || true' EXIT
+ visible="$CUDA_VISIBLE_DEVICES"
+ IFS=, read -r -a allocated <<<"$visible"
+ test "${#allocated[@]}" = 4

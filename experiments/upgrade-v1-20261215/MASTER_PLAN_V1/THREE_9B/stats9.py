@@ -46,6 +46,29 @@ def summarize(d):
             ends=np.flatnonzero(mask[i])
             out[(int(ids[i,j]),int(j-att[i].sum()+1),int(j-ends[-1]) if len(ends) else None,int(ids[i,ends[-1]]) if len(ends) else None)]+=1
  return [dict(reward_token=t,offset_from_last_attended=o,offset_from_last_generated=g,final_generated=e,n=n) for (t,o,g,e),n in out.items()]
+def processes(case,start=None,end=None):
+    # Classify by the process that owns the paged index on all four devices
+    # and by reserved device set. No process identifiers in public results.
+    device={u.strip():i.strip() for i,u in (r.split(',') for r in (case/'gpu-index.csv').read_text().splitlines())}
+    pids=defaultdict(set)
+    samples=defaultdict(Counter)
+    for row in (case/'gpu-process.csv').read_text().splitlines():
+        if row.count(',')!=3: continue
+        ts,g,pid,amount=map(str.strip,row.split(','))
+        epoch=dt.datetime.strptime(ts,'%Y/%m/%d %H:%M:%S.%f').replace(tzinfo=dt.timezone.utc).timestamp()
+        gpu=device[g]
+        pids[pid].add(gpu)
+        if start is not None and not start<=epoch<=end:continue
+        samples[(ts,gpu)][pid]=int(amount)
+    retrieval=[p for p,dev in pids.items() if len(dev)==4]
+    assert len(retrieval)==1
+    bydev=defaultdict(dict)
+    for (ts,g),nums in samples.items():
+        v=bydev[g];k='train' if g in ('1','2') else 'judge'
+        idx=nums[retrieval[0]]; val=sum(nums.values())-idx
+        if v.get(k,-1)<val:v.update({k:val,'retrieval_at_peak':idx,'peak_utc':ts})
+        v['retrieval_max']=max(v.get('retrieval_max',0),idx)
+    return bydev
 def stats(case,method):
     y=read(case/'LAUNCH.json')
     conf=y['overrides']
@@ -70,6 +93,8 @@ def stats(case,method):
             z['reward_placement']=summarize(case/f'before-{i}')
             z['check_b']={k:v for k,v in b.items() if k not in ('sha256','per_row','flags')}
             z['check_b']['snapshot_sha256']=hashlib.sha256(json.dumps(b['sha256'],sort_keys=True).encode()).hexdigest()
+        if (case/'gpu-process.csv').exists():
+            z['proc_mib']=processes(case,m["epoch"]-m['timings']['step'],m["epoch"])
         if method=='CW-GRPO':z['cw']=cw(case,i)
         if method=='EG-GRPO':
             eg=read(case/f'eg-outcome-{i}.json')
