@@ -18,7 +18,7 @@ def stats(d):
   out.append(dict(index=i,rounds=rounds,length=sum(r['tokens'] for r in rounds)))
  result=dict(count=len(out),rounds=len(rows),closing=agg(lambda x:x['closing']),opening=agg(lambda x:x['opening']),
              ends=agg(lambda x:x['last_id']),categories=agg(lambda x:x['category']),
-             parsed=sum(v.get('recognized',0) for v in actions.values()),usable=sum(v.get('usable',0) for v in actions.values()),
+             parsed=sum(v.get('recognized',0) for v in actions.values())+sum(v.get('actions',0) for v in rows),usable=sum(v.get('usable',0) for v in actions.values())+sum(v.get('valid',0) for v in rows),
              tags=sum(v['tags'] for v in rows),truncations=sum(r["kind"]=="prompt_overflow" for r in data),
              rollout=read(d,'rollout-receipts.jsonl'),old=read(d,'delta-pre-update.jsonl'))
  if (d/'delta-1.json').is_file():result['old']=[{k:v for k,v in json.loads((d/'delta-1.json').read_text()).items() if k!='top20'}]
