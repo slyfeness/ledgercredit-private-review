@@ -6,9 +6,9 @@ stats=read('STATS.json')
 lines=[]
 add=lines.append
 def fmt(n):return '—' if n is None else f'{n:.2f}'
-add('CW 9B 改用四卡分时，第 2 步为 637.64 秒，比逐步启停 Judge 少 418.72 秒，其中切换等待少 286.61 秒。')
+add('四个方法都已完成四卡分时测速。保留训练卸载和原采样显存比例。CW 推荐参数的首答解析率为 94.44%，原设置为 96.00%。双 TP2 在 242 份独立评分重放中节省 199.07 秒，尚未测双副本训练整步。')
 add('')
-add('见 [CW Judge 温度统计](JUDGE_TEMP.md)和[速度与显存分析](ANALYSIS.md)。表中的 CW 整步均为温度 0 的历史训练记录。')
+add('见 [CW Judge 温度统计](JUDGE_TEMP.md)、[速度与显存分析](ANALYSIS.md)及[分项对照](SPEED.md)。表中的 CW 整步均为温度 0 的历史训练记录。')
 add('')
 add((p/'summary.md').read_text())
 add('## 9B 不使用 Judge 的两个方法')

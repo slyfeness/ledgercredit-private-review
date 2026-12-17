@@ -48,7 +48,7 @@ if (o/'REPLAY_TEMP.json').exists() and len(read('REPLAY_TEMP.json'))==4:
     table+=['','### 推荐设置下缺少结束标记的记录','','| 运行 | 行索引 | 轮索引 | token | finish_reason | 末尾四元组重复率 | 重复 ≥128 | 解析 |','|---|---:|---:|---:|---|---:|---|---|']
     for case,info in r.items():
         for m in info['t1_missing']:table.append(f"| {case} | {m['row']} | {m['round']} | {m['tokens']} | {m['finish']} | {m['rep4']:.2%} | {m['rep128']} | {m['status']} |")
-    table+=['','未闭合和长重复不是同一种现象。对新设置只做单次判分，没有进行重试，不能据此报告新设置最终回落率。']
+    table+=['','本轮最长请求位于 cycle-cw9 第 2 步、行索引 21、轮索引 1，18,667 token、523.05 秒，正常闭合且 D 解析成功。末尾 200 token 的重复四元组比例 1.52%，未见 128 token 非重叠重复。原设置同一输入为 5,014 token、261.96 秒。未闭合和长重复需分别统计。对新设置只做单次判分，没有进行重试，不能据此报告新设置最终回落率。']
 if (o/'CW_TRANSPORT.json').exists():
     files+=['cw_transport.py','cw-temperature.patch','CW_TRANSPORT.json']
     with (o/'DEVIATION_TABLE.md').open('a') as f:

@@ -89,3 +89,5 @@ Actor 始终为 4 卡 FSDP。采样结束后检索索引换出，Judge 在其中
 见[四卡分时、Judge 休眠与唤醒、独立重放及偏离记录](DEVIATION_TABLE.md)。
 
 [CW 温度、重复与评分重放](JUDGE_TEMP.md)
+
+[共用引擎小测](SPEED.md)
