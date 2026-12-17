@@ -14,8 +14,9 @@ def modify(opts,root,partition,work):
             opts[k]=v
     opts["data.train_files"]=str(gi)
     opts["data.val_files"]=str(gi)
-    opts.update({"data.max_prompt_length":"4096","data.truncation":"left",
+    opts.update({"data.max_prompt_length":"55536","data.truncation":"error",
         "actor_rollout_ref.rollout.n":"1","actor_rollout_ref.rollout.multi_turn.enable":"false",
+        "actor_rollout_ref.rollout.multi_turn.max_assistant_new_tokens":"null",
         "actor_rollout_ref.rollout.calculate_log_probs":"true",
         "actor_rollout_ref.rollout.multi_turn.tool_config_path":"null",
         "actor_rollout_ref.rollout.temperature":"1.0","actor_rollout_ref.rollout.top_p":"1.0","actor_rollout_ref.rollout.top_k":"-1",

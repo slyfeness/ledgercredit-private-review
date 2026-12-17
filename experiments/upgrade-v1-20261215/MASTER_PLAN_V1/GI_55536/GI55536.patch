@@ -1,0 +1,39 @@
+--- a/code/gi_config.py
++++ b/code/gi_config.py
+@@ -14,7 +14,7 @@
+             opts[k]=v
+     opts["data.train_files"]=str(gi)
+     opts["data.val_files"]=str(gi)
+-    opts.update({"data.max_prompt_length":"4096","data.truncation":"left",
++    opts.update({"data.max_prompt_length":"55536","data.truncation":"error",
+         "actor_rollout_ref.rollout.n":"1","actor_rollout_ref.rollout.multi_turn.enable":"false",
+         "actor_rollout_ref.rollout.multi_turn.max_assistant_new_tokens":"null",
+         "actor_rollout_ref.rollout.calculate_log_probs":"true",
+--- a/work/verl-agent/agent_system/multi_turn_rollout/rollout_loop.py
++++ b/work/verl-agent/agent_system/multi_turn_rollout/rollout_loop.py
+@@ -129,6 +129,12 @@
+         else:
+             raw_prompt = prompt_with_chat_template
+         
++        raw_prompt_ids = self.tokenizer.encode(raw_prompt, add_special_tokens=False)
++        if len(raw_prompt_ids) > self.config.data.max_prompt_length and __import__("os").environ.get("GO2_FAST_PROFILE","").startswith("master-v1/"):
++            from master_stops import save
++            save(dict(kind="prompt_overflow", tokens=len(raw_prompt_ids), limit=self.config.data.max_prompt_length))
++            raise RuntimeError(f"GiGPO prompt length {len(raw_prompt_ids)} exceeds {self.config.data.max_prompt_length} before rollout")
++
+         input_ids, attention_mask = verl_F.tokenize_and_postprocess_data(prompt=prompt_with_chat_template,
+                                                                             tokenizer=self.tokenizer,
+                                                                             max_length=self.config.data.max_prompt_length,
+@@ -158,12 +164,7 @@
+         else:
+             position_ids = compute_position_id_with_mask(attention_mask)
+ 
+-        raw_prompt_ids = self.tokenizer.encode(raw_prompt, add_special_tokens=False)
+         if len(raw_prompt_ids) > self.config.data.max_prompt_length:
+-            if __import__("os").environ.get("GO2_FAST_PROFILE","").startswith("master-v1/"):
+-                from master_stops import save
+-                save(dict(kind="prompt_overflow", tokens=len(raw_prompt_ids)))
+-                raise RuntimeError("GiGPO prompt exceeds 4096 before training; review required")
+             if self.config.data.truncation == "left":
+                 raw_prompt_ids = raw_prompt_ids[-self.config.data.max_prompt_length :]
+             elif self.config.data.truncation == "right":

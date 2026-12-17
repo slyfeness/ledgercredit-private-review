@@ -1,0 +1,27 @@
+--- a/work/verl-agent/agent_system/multi_turn_rollout/rollout_loop.py
++++ b/work/verl-agent/agent_system/multi_turn_rollout/rollout_loop.py
+@@ -363,6 +363,12 @@
+             batch.non_tensor_batch['uid'] = uid_batch
+             batch.non_tensor_batch['traj_uid'] = traj_uid
+ 
++            if __import__("os").environ.get("GO2_MODE")=="GiGPO" and "timing" in batch_output.meta_info:
++                # This worker timer describes one turn only. Do not persist it in shared input metadata.
++                from go2_measure import jappend
++                batch_output.meta_info = dict(batch_output.meta_info)
++                timer = batch_output.meta_info.pop("timing")
++                jappend("gi-turn-time.jsonl",dict(turn=int(_step)+1,timing={k:float(v) for k,v in timer.items()}))
+             batch = batch.union(batch_output)
+             
+             text_actions = self.tokenizer.batch_decode(batch.batch['responses'], skip_special_tokens=True)
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -171,6 +171,9 @@
+             stage=3
+         elif mode=="GiGPO" and engine=="cw" and previous_status["status"]=="unclassified" and "ValueError: Invalid SGLang multi-turn generation limit" in raw and not (last/"rollout-receipts.jsonl").exists():
+             stamp("GI_ENV_SINGLE_CALL_RETRY "+name)
++            stage=3
++        elif mode=="GiGPO" and engine=="cw" and previous_status["status"]=="unclassified" and "AssertionError: timing in meta_dict1 and meta_dict2 are not the same object" in raw and not (last/"rollout-receipts.jsonl").exists():
++            stamp("GI_TIMER_METADATA_RETRY "+name)
+             stage=3
+         elif not tool_failure and previous_status["status"]!="environment_retrieval_timeout":
+             return
