@@ -1,0 +1,39 @@
+--- a/sglang_rollout.py
++++ b/sglang_rollout.py
+@@ -498,7 +498,13 @@
+                 from sglang.srt.speculative.eagle_info import TREE_SPEC_KERNEL_AVAILABLE
+                 if not TREE_SPEC_KERNEL_AVAILABLE:
+                     raise RuntimeError("MTP_PRECONDITION_UNAVAILABLE stochastic verify kernel")
++                os.environ["SGLANG_ENABLE_SPEC_V2"]="1"
+                 args.update(speculative_algorithm="NEXTN",speculative_num_steps=2,
++                            mamba_scheduler_strategy="extra_buffer",
++                            max_running_requests=32,mem_fraction_static=0.45,
++                            speculative_draft_model_path=actor_module,
++                            speculative_draft_load_format="safetensors",
++                            enable_draft_weights_cpu_backup=True,
+                             speculative_eagle_topk=1,speculative_num_draft_tokens=3,
+                             speculative_accept_threshold_single=1.0,speculative_accept_threshold_acc=1.0)
+             if self.config.multi_turn.max_assistant_new_tokens is not None:
+@@ -776,6 +782,13 @@
+         else:
+             output = None
+ 
++        if self._tp_rank==0 and os.environ.get("GO2_FAST_MTP")=="1" and os.environ.get("GO2_MODE")=="GiGPO":
++            from json import dumps as dump_spec_metrics
++            from pathlib import Path as SpecLogPath
++            with (SpecLogPath(os.environ["GO2_CASE"])/f"mtp-{dist.get_rank()}.jsonl").open("a") as mf:
++                for item in output:
++                    info=item["meta_info"]
++                    mf.write(dump_spec_metrics(dict(epoch=__import__("time").time(),**{k:v for k,v in info.items() if k.startswith("spec_") or k=="completion_tokens"}))+"\n")
+         # Most naive implementation, can extract tensor and send via gloo if too slow
+         dist.barrier()
+ 
+@@ -983,7 +996,7 @@
+                     fields={name:value for name,value in meta.items() if name.startswith("spec_") or name=="completion_tokens"}
+                     if fields:
+                         with (SpecLogPath(os.environ["GO2_CASE"])/f"mtp-{dist.get_rank()}.jsonl").open("a") as log:
+-                            log.write(dump_spec_metrics(fields)+"\n")
++                            log.write(dump_spec_metrics(dict(epoch=__import__("time").time(),**fields))+"\n")
+                 finish_reason_type = FinishReasonTypeEnum.from_str(output["meta_info"]["finish_reason"]["type"])
+                 current_turns += 1
+                 if os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/"):
