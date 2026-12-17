@@ -1,0 +1,22 @@
+--- a/code/gi_config.py
++++ b/code/gi_config.py
+@@ -16,6 +16,7 @@
+     opts["data.val_files"]=str(gi)
+     opts.update({"data.max_prompt_length":"4096","data.truncation":"left",
+         "actor_rollout_ref.rollout.n":"1","actor_rollout_ref.rollout.multi_turn.enable":"false",
++        "actor_rollout_ref.rollout.multi_turn.max_assistant_new_tokens":"null",
+         "actor_rollout_ref.rollout.calculate_log_probs":"true",
+         "actor_rollout_ref.rollout.multi_turn.tool_config_path":"null",
+         "actor_rollout_ref.rollout.temperature":"1.0","actor_rollout_ref.rollout.top_p":"1.0","actor_rollout_ref.rollout.top_k":"-1",
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -168,6 +168,9 @@
+             stage=3 if engine=="cw" else 0
+         elif previous_status["status"]=="unclassified" and mode=="CW-GRPO" and "np.array(v) for k, v in reward_extra_infos_dict" in raw and "ValueError: setting an array element with a sequence" in raw and not (last/"metrics.jsonl").exists():
+             stamp("RAGGED_METADATA_RETRY "+name)
++            stage=3
++        elif mode=="GiGPO" and engine=="cw" and previous_status["status"]=="unclassified" and "ValueError: Invalid SGLang multi-turn generation limit" in raw and not (last/"rollout-receipts.jsonl").exists():
++            stamp("GI_ENV_SINGLE_CALL_RETRY "+name)
+             stage=3
+         elif not tool_failure and previous_status["status"]!="environment_retrieval_timeout":
+             return
