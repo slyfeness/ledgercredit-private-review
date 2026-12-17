@@ -1,0 +1,14 @@
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -174,6 +174,11 @@
+             stage=3
+         elif mode=="GiGPO" and engine=="cw" and previous_status["status"]=="unclassified" and "AssertionError: timing in meta_dict1 and meta_dict2 are not the same object" in raw and not (last/"rollout-receipts.jsonl").exists():
+             stamp("GI_TIMER_METADATA_RETRY "+name)
++            stage=3
++        elif (mode=="GiGPO" and engine=="cw" and size=="9B" and previous_status["status"]=="unclassified"
++              and "b_export.py" in raw and "TypeError: Object of type bool is not JSON serializable" in raw
++              and not (last/"metrics.jsonl").exists() and not (last/"gi-accumulation-0.jsonl").exists()):
++            stamp("GIB_EXPORT_NUMPY_BOOL_RETRY "+name)
+             stage=3
+         elif not tool_failure and previous_status["status"]!="environment_retrieval_timeout":
+             return

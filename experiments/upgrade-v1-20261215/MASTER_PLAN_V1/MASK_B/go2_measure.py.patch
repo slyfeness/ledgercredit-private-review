@@ -1,0 +1,13 @@
+--- a/code/go2_measure.py
++++ b/code/go2_measure.py
+@@ -80,6 +80,10 @@
+         valid_action_count=valid,nonzero_rewards=nonzero,matched_ids=same,total_ids=total,logprob=stats,
+         grad_norm=float(metrics["actor/grad_norm"]) if metrics and "actor/grad_norm" in metrics else None))
+ 
++    if step==1 and os.environ.get("GO2_FAST_EXPORT")=="GiB":
++        from b_export import wait_check
++        wait_check()
++
+ def wire(batch, config, timing, step, tokenizer):
+     mode=os.environ["GO2_MODE"]
+     if mode in ("GRPO","CW-GRPO"):

@@ -9,7 +9,7 @@
 |EG-GRPO|结局与运行失败|附录 F 结局由 Judge 判定，未明确 JSON 或格式解析重试上限|本地 Judge，首发失败后最多重试 3 次，仍失败则剔除。保留行、响应掩码及损失权重置零|用户指定。统计和 loss 分母均排除失败行，单样本结局按 CW 约定，三级回退不足 2 条时该步优势为 0|[补丁](EG_OUTCOME.patch) · [用例](EG_CPU.json)|
 |EG-GRPO|证据|真实证据匹配和 search / visit|PLACEHOLDER 证据，只有 search，暂不启用证据 Judge|用户限定流程验证，不能作为完整论文复现或正式比较|[接口](code/eg_outcome.py)|
 |EG-GRPO|检查 A|采样分布与重算对照|保留 top_p=0.95、top_k=20、presence_penalty=1.1|logprob 对照失败，未更新。没有改参数或放宽阈值|[中断读数](EG_STOP.json)|
-|GiGPO|旧策略与行平衡|verl-agent 重算并使用缓存的 old_log_probs，按序列长度均衡|实测保留该逻辑，未走 CW 单 mini 的 detach 替代路径|同一个旧策略，不能用当前策略冒充历史值。已完成两步检查 A，本轮未导出迁移批次，检查 B 仅有旧存档|[代码对照](OLD_POLICY.md) · [补丁](GI_ENGINE.patch)|
+|GiGPO|旧策略与行平衡|verl-agent 重算并使用缓存的 old_log_probs，按序列长度均衡|实测保留该逻辑，未走 CW 单 mini 的 detach 替代路径|同一个旧策略，不能用当前策略冒充历史值。迁移后 4B、9B 各两步检查 A，当前 [检查 B](MASK_B/REPORT.md) 覆盖 9B 227951.2519 两步。迁移后 4B 仅有运行凭据，旧 V1 单列|[代码对照](OLD_POLICY.md) · [补丁](GI_ENGINE.patch)|
 |CW-GRPO|Judge 客户端分段 D|gpt-oss-120b|Judge 模型由 gpt-oss-120b 换成 Qwen3.8-27B 开思考；为避免服务端把 trace 中引用的 <think> 误当成思考边界，改为在客户端按 Judge 自身的思考结束标记切分，提示词和 JSON 解析规则不变|分段与重试可能影响实际得分，不改奖励公式|[同回复逐次验证](CW_D_COMPAT/PAIRED.json)|
 |EG-GRPO|结局 Judge 客户端分段 D|附录 F 判分|与 CW 共用不分段的临时服务和客户端闭标签候选规则，候选由 EG 原版 correct 标签解析器验证|不改变结局提示词、失败重试与剔除规则，未启用证据 Judge|[客户端验证](CW_D_COMPAT/TESTS.json)|
 |CW-GRPO|Judge 恢复时机|上游首次解析成功即返回，共至多 3 次尝试|D 在每次原始回复到达后立即分段，先取首个可解析评分，合法双零也接受。请求失败或当次无可用评分才按上游重试，三次均失败才回落双零|避免服务分段丢失导致本可用的首次评分被后续生成替代。提示词、解析规则、奖励公式和重试上限不变。A/C 回放少调用 46 次，3 份评分不同，其中 2 份乘积变化|[恢复时机核对](CW_JUDGE_TIMING/REPORT.md)|

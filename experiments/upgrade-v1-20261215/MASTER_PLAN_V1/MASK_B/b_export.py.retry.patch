@@ -1,0 +1,19 @@
+--- a/code/b_export.py
++++ b/code/b_export.py
+@@ -12,8 +12,14 @@
+     meta={k:wire_hook.jsonable(m[k]) for k in ('uid','traj_uid','wire_round','anchor_obs','is_action_valid','rewards','episode_rewards')}
+     meta['groups']=wire_hook.jsonable(wire_hook._anchor_groups)
+     meta['prompt_lengths']=t['attention_mask'][:,:t['prompts'].shape[1]].sum(1).cpu().tolist()
+-    (path/'rows.json').write_text(json.dumps(meta,ensure_ascii=False))
+-    (path/'top20.json').write_text(json.dumps(top20(batch,step),indent=1))
++    # ndarray(dtype=object).tolist() retains nested numpy scalars.
++    import pickle
++    with (path/'metadata.pkl').open('wb') as f: pickle.dump(meta,f)
++    def scalar(obj):
++        if isinstance(obj,np.generic):return obj.item()
++        return wire_hook.jsonable(obj)
++    (path/'rows.json').write_text(json.dumps(meta,ensure_ascii=False,default=scalar))
++    (path/'top20.json').write_text(json.dumps(top20(batch,step),indent=1,default=scalar))
+     keys='native_sample_lengths native_sample_ids responses response_mask token_level_scores token_level_rewards advantages returns step_rewards old_log_probs rollout_log_probs'.split()
+     for i in range(0,len(batch),32):
+         part={k:t[k][i:i+32].detach().cpu() for k in keys}
