@@ -93,3 +93,5 @@ Actor 始终为 4 卡 FSDP。采样结束后检索索引换出，Judge 在其中
 [共用引擎小测](SPEED.md)
 
 [GRPO 4B 投机采样对照](MTP_4B.md)
+
+[GRPO 4B 草稿头加载与同步核验](MTP_WEIGHTS/REPORT.md)
