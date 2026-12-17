@@ -1,0 +1,115 @@
+--- a/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -1208,6 +1208,9 @@
+                         with marked_timer("old_log_prob", timing_raw, color="blue"):
+                             if __import__("os").environ.get("GO2_PROMPT_PROBE")=="1":
+                                 batch.meta_info["go2_prompt_probe_step"] = self.global_steps
++                            if self.config.algorithm.adv_estimator == "eg-grpo":
++                                from eg_sampling_shadow import attach_turns
++                                attach_turns(batch, self.config)
+                             old_log_prob = self.actor_rollout_wg.compute_log_prob(batch)
+                             batch.meta_info.pop("go2_prompt_probe_step", None)
+                             entropys = old_log_prob.batch["entropys"]
+--- a/work/CW-GRPO/verl/workers/actor/dp_actor.py
++++ b/work/CW-GRPO/verl/workers/actor/dp_actor.py
+@@ -365,6 +365,10 @@
+         use_dynamic_bsz = data.meta_info["use_dynamic_bsz"]
+         has_multi_modal_inputs = "multi_modal_inputs" in data.non_tensor_batch.keys()
+         select_keys = ["responses", "input_ids", "attention_mask", "position_ids"]
++        self.eg_shadow_rows = []
++        if "eg_check_turn" in data.batch.keys():
++            assert micro_batch_size == 1 and not use_dynamic_bsz and self.use_remove_padding
++            select_keys.append("eg_check_turn")
+         non_tensor_select_keys = ["multi_modal_inputs"] if has_multi_modal_inputs else []
+ 
+         data = data.select(batch_keys=select_keys, non_tensor_batch_keys=non_tensor_select_keys)
+@@ -380,7 +384,12 @@
+         for micro_batch in micro_batches:
+             micro_batch = micro_batch.to(get_device_id())
+             model_inputs = {**micro_batch.batch, **micro_batch.non_tensor_batch}
+-            with torch.no_grad():
++            from contextlib import nullcontext
++            observer = nullcontext()
++            if "eg_check_turn" in model_inputs:
++                from eg_sampling_shadow import observe
++                observer = observe(model_inputs, self.eg_shadow_rows)
++            with torch.no_grad(), observer:
+                 entropy, log_probs = self._forward_micro_batch(
+                     model_inputs, temperature=temperature, calculate_entropy=calculate_entropy
+                 )
+--- a/work/CW-GRPO/verl/workers/fsdp_workers.py
++++ b/work/CW-GRPO/verl/workers/fsdp_workers.py
+@@ -996,8 +996,12 @@
+         with self.ulysses_sharding_manager:
+             with adapter_ctx:
+                 output, entropys = self.actor.compute_log_prob(data=data, calculate_entropy=True)
++            fields = {"old_log_probs": output, "entropys": entropys}
++            if "eg_check_turn" in data.batch.keys():
++                fields["eg_check_logp"] = torch.cat(self.actor.eg_shadow_rows)
++                self.actor.eg_shadow_rows = []
+             output = DataProto.from_dict(
+-                tensors={"old_log_probs": output, "entropys": entropys},
++                tensors=fields,
+                 meta_info={"temperature": self.config.rollout.temperature},
+             )
+ 
+--- a/code/head_adapter.py
++++ b/code/head_adapter.py
+@@ -25,6 +25,9 @@
+     assert x.ndim==3 and x.shape[0]==1 and labels.shape==(x.shape[1],) and rows>0
+     def compute_part(h,w,y):
+         logits=F.linear(h,w)
++        if not torch.is_grad_enabled() and os.environ.get("GO2_MODE") == "EG-GRPO":
++            from eg_sampling_shadow import observe_logits
++            observe_logits(logits,y)
+         logits.div_(temp)
+         lp=logprob(logits,y,inplace_backward=False)
+         if entropy is None:
+--- a/code/gate.py
++++ b/code/gate.py
+@@ -3,11 +3,11 @@
+ from pathlib import Path
+ import torch
+ 
+-def diagnostics(batch, audit, tokenizer):
++def diagnostics(batch, audit, tokenizer, right=None):
+     data=batch.batch
+     mask=data['response_mask'].bool()
+     left=data['sampled_inference_log_probs']
+-    right=data['old_log_probs']
++    if right is None:right=data['old_log_probs']
+     delta=(left[mask].double()-right[mask].double()).abs()
+     assert torch.isfinite(delta).all() and delta.numel()
+     mean,p95,maximum=[float(v) for v in (delta.mean(),delta.quantile(.95),delta.max())]
+@@ -31,6 +31,15 @@
+     audit=batch.non_tensor_batch['sampled_rollout_audit'].tolist()
+     report=diagnostics(batch,audit,tokenizer)
+     report['step']=int(step)
++    if os.environ.get("GO2_MODE")=="EG-GRPO":
++        if 'eg_check_turn' not in batch.batch.keys():
++            raise RuntimeError("EG audit missing request boundaries")
++        from eg_sampling_shadow import check_values
++        before=report
++        report=diagnostics(batch,audit,tokenizer,right=batch.batch['eg_check_logp'])
++        report['step']=int(step)
++        report['raw_diagnostics']=before
++        check_values(batch,report)
+     name=dest/f'delta-{step}.json'
+     tmp=name.with_suffix('.tmp')
+     tmp.write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+--- a/code/go2_measure.py
++++ b/code/go2_measure.py
+@@ -69,7 +69,12 @@
+     if probability.shape!=mask.shape or old.shape!=mask.shape:
+         raise ValueError("Training/sampling logprob shapes differ")
+     stats=masked_stats((probability[mask]-old[mask]).abs())
+-    jappend("metrics.jsonl",dict(step=int(step),epoch=time.time(),timings={k:float(v) for k,v in timings.items()},
++    extra={}
++    if os.environ.get("GO2_MODE")=="EG-GRPO":
++        gate=json.loads((Path(os.environ["GO2_CASE"])/f"delta-{step}.json").read_text())
++        extra=dict(raw_logprob=stats,comparison=gate['comparison'])
++        stats=gate['eg_comparison']['all']['aligned']
++    jappend("metrics.jsonl",dict(step=int(step),epoch=time.time(),timings={k:float(v) for k,v in timings.items()},**extra,
+         trajectories=trajectories,generated_tokens=total,mean_rounds=calls/trajectories if trajectories else None,
+         mean_generated_tokens=total/trajectories if trajectories else None,call_count=calls,cap_count=maximum,
+         valid_action_count=valid,nonzero_rewards=nonzero,matched_ids=same,total_ids=total,logprob=stats,
