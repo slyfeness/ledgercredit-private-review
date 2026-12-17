@@ -12,3 +12,4 @@
 |GiGPO|旧策略与行平衡|verl-agent 重算并使用缓存的 old_log_probs，按序列长度均衡|接入中保留该逻辑，未走 CW 单 mini 的 detach 替代路径|同一个旧策略，不能用当前策略冒充历史值。尚未完成 GPU 迁移验收|[代码对照](OLD_POLICY.md) · [补丁](GI_ENGINE.patch)|
 |CW-GRPO|Judge 客户端分段 D|gpt-oss-120b|Judge 模型由 gpt-oss-120b 换成 Qwen3.8-27B 开思考；为避免服务端把 trace 中引用的 <think> 误当成思考边界，改为在客户端按 Judge 自身的思考结束标记切分，提示词和 JSON 解析规则不变|分段与重试可能影响实际得分，不改奖励公式|[同回复逐次验证](CW_D_COMPAT/PAIRED.json)|
 |EG-GRPO|结局 Judge 客户端分段 D|附录 F 判分|与 CW 共用不分段的临时服务和客户端闭标签候选规则，候选由 EG 原版 correct 标签解析器验证|不改变结局提示词、失败重试与剔除规则，未启用证据 Judge|[客户端验证](CW_D_COMPAT/TESTS.json)|
+|CW-GRPO|Judge 恢复时机|上游首次解析成功即返回，共至多 3 次尝试|D 在每次原始回复到达后立即分段，先取首个可解析评分，合法双零也接受。请求失败或当次无可用评分才按上游重试，三次均失败才回落双零|避免服务分段丢失导致本可用的首次评分被后续生成替代。提示词、解析规则、奖励公式和重试上限不变。A/C 回放少调用 46 次，3 份评分不同，其中 2 份乘积变化|[恢复时机核对](CW_JUDGE_TIMING/REPORT.md)|
