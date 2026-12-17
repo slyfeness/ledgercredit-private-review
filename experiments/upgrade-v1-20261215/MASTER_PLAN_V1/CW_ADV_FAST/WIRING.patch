@@ -1,0 +1,27 @@
+--- a/code/wire_hook.py
++++ b/code/wire_hook.py
+@@ -126,10 +126,24 @@
+         fun=prev(key)
+         if getattr(key,"value",key)!="cw-grpo":
+             return fun
++        if os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/bench/"):
++            from cw_adv_fast import compute_cw_grpo_advantage
++            fun = compute_cw_grpo_advantage
+         def captured(*a,**kw):
+             keys=("contribution_tensor","eos_mask","outcome_rewards","index")
+             if int(os.environ.get("GO2_WIRE_JUDGE_STEP","0")) <= 1:
+                 write_json(outdir()/"cw-advantage-input.json",{k:jsonable(kw[k]) for k in keys if k in kw})
++            elif int(os.environ["GO2_WIRE_JUDGE_STEP"]) == 2 and os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/bench/"):
++                # Save the second estimator input without text, identifiers or Judge replies.
++                import torch
++                groups = {}
++                entry = {k: kw[k].detach().cpu() for k in ("outcome_rewards","eos_mask","contribution_tensor","token_level_rewards")}
++                entry["index"] = [groups.setdefault(v,len(groups)) for v in kw["index"]]
++                entry["norm_adv_by_std_in_grpo"] = kw["norm_adv_by_std_in_grpo"]
++                entry["epsilon"] = kw["epsilon"]
++                path = outdir()/"cw-advantage-step2.pt"
++                torch.save(entry,path.with_suffix(".part"))
++                path.with_suffix(".part").replace(path)
+             return fun(*a,**kw)
+         return captured
+     core_algos.get_adv_estimator_fn=get_estimator

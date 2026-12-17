@@ -1,0 +1,25 @@
+--- 7c149aef/compute_cw_grpo_advantage
++++ adapter/compute_cw_grpo_advantage
+@@ -24,11 +24,12 @@
+     with torch.no_grad():
+         for i in range(bsz):
+             # rounds: list of tuples, each tuple contains (start, end, contribution_val)
++            mask_row = eos_mask[i].tolist()
+             rounds = []
+             in_round = False
+             start = None
+             for t in range(seq_len):
+-                if eos_mask[i, t] == 1:
++                if mask_row[t] == 1:
+                     if not in_round:
+                         in_round = True
+                         start = t
+@@ -52,7 +53,7 @@
+             # extract the scalar advantage value
+             grpo_adv = None
+             for t in range(seq_len):
+-                if eos_mask[i, t] == 1:
++                if mask_row[t] == 1:
+                     grpo_adv = advantages[i, t].item()
+                     break
+ 
