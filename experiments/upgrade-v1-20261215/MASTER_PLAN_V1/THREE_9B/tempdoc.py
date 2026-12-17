@@ -12,7 +12,7 @@ table=['# CW Judge 的温度与耗时','','## 原设置','','CW 7c149aef 的 ver
 '|---|---:|---:|---:|---:|---|---:|---:|---:|---:|']
 for name,v in a.items():
     if name=='source':continue
-    key,i=name.split('-')
+    key,i=name.rsplit('-',1)
     length=v['length']
     table.append(f"| {names[key]} | {i} | {v['tasks']} | {v['replies']} | {v['max_overlap']} | {length['p50']:g}/{length['p95']:.1f}/{length['max']} | {v['no_end']} | {v['dup_all']['32']}/{v['dup_all']['128']} | {v['fallback']} | {v['span']:.2f} |")
 table+=['','按生成 token ID 统计。重复指同一回复内出现两段互不重叠且完全相同的连续 token，正常引用也可能命中。有结束标记只表示含该 ID。','',
@@ -25,12 +25,12 @@ def ratio(r):
 if (o/'REPLAY_TEMP.json').exists() and len(read('REPLAY_TEMP.json'))==4:
     r=read('REPLAY_TEMP.json')
     assert sum(v['n'] for v in r.values())==900
-    files+=['REPLAY_TEMP.json','sumTemp.py','cw_replay9.py','run_replay.py']
+    files+=['REPLAY_TEMP.json','sumTemp.py','trace9.py','cw_replay9.py','run_replay.py']
     table+=['','## 同输入重放','','四组 9B 存档的每条 trace 均通过训练记录 SHA-256，沿用原始 llm_judge 函数构造消息。单副本 TP2、显存比例 0.78、MTP 2、并发 128。新配置每项一次，不投票也不回写。T0 与 T1 分别表示原温度 0 和推荐整组参数。比较首答对首答，同时列出与原流程重试后结果的比较。只在双方均解析成功的交集计算一致率。','',
     '| 运行 | 步 | 配置 | 解析成功 | 缺结束标记 | 重复 ≥128 | token 中位/P95/最大 | 最长请求 s | 请求跨度 s | 最后 5% s | 末两次完成间隔 s |',
     '|---|---:|---|---|---:|---:|---|---:|---:|---:|---:|']
     for name,v in r.items():
-        key,i=name.split('-')
+        key,i=name.rsplit('-',1)
         for side in ('T0','T1'):
             z=v[side];l=z['length'];t=z['tail']
             table.append(f"| {key} | {i} | {side} | {rate(z['parsed'],v['n'])} | {z['no_end']} | {z['dup128']} | {l['p50']:g}/{l['p95']:.1f}/{l['max']} | {z['longest']:.2f} | {z['wall']:.2f} | {t['p95_to_end']:.2f} | {t['last_gap']:.2f} |")
@@ -45,6 +45,10 @@ if (o/'REPLAY_TEMP.json').exists() and len(read('REPLAY_TEMP.json'))==4:
     sp=r['cw9four-2']['special']['T1']
     table+=['',f"对原 21,913 token 异常项，T1 输出 {sp['tokens']} token，用时 {sp['sec']:.2f} 秒，含结束标记 {sp.get('end')}，解析状态 {sp['status']}。",'',
     '请求时长包含排队。跨度从本组最早发出到最后一个首答返回，T0 期间还并行发生了重试，T1 没有。T0 取自训练时，T1 为独立重放，调度、前缀缓存和负载未配平。不能把用时差全归给温度，也不能以两份评分的一致率代替准确率。']
+    table+=['','### 推荐设置下缺少结束标记的记录','','| 运行 | 行索引 | 轮索引 | token | finish_reason | 末尾四元组重复率 | 重复 ≥128 | 解析 |','|---|---:|---:|---:|---|---:|---|---|']
+    for case,info in r.items():
+        for m in info['t1_missing']:table.append(f"| {case} | {m['row']} | {m['round']} | {m['tokens']} | {m['finish']} | {m['rep4']:.2%} | {m['rep128']} | {m['status']} |")
+    table+=['','未闭合和长重复不是同一种现象。对新设置只做单次判分，没有进行重试，不能据此报告新设置最终回落率。']
 if (o/'CW_TRANSPORT.json').exists():
     files+=['cw_transport.py','cw-temperature.patch','CW_TRANSPORT.json']
     with (o/'DEVIATION_TABLE.md').open('a') as f:

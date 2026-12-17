@@ -10,7 +10,7 @@ for k,r in runs.items():
     comp=t['old_log_prob']+t.get('ref',0)+t['update_actor']
     v=f"{l['mean']:.0f}/{l['maximum']}" if l else '未取'
     lines.append(f"| {k} | {t['step']:.2f} | {t['gen']/t['step']:.1%} | {comp/t['step']:.1%} | {t['step']/36:.2f} | {max(peaks['sample'])} | {max(peaks['update'])} | {p['allocated']:.2f}/{p['reserved']:.2f} | {v} |")
-lines+=['','100 步按第 2 步乘 100，不含服务冷启动、评测与存档开销的额外变化。CW 训练计时仍用温度 0。EG 表中含结局 Judge，证据为占位；9B 加上另测的 226.78 秒约为 496.20 秒，100 步约 13.78 小时，未经端到端验证。','',
+lines+=['','100 步按第 2 步乘 100，不含服务冷启动、评测与存档开销的额外变化。CW 训练计时仍用温度 0。EG 表中含结局 Judge，证据为占位。4B、9B 分别加上独立测得的 198.94、226.78 秒，得到 421.97、496.20 秒，100 步约 11.72、13.78 小时。两项均为成本估计，未作为真实证据训练。','',
 '训练计时见 [阶段数据](PHASES.json)。按 UTC 对齐每 2 秒的 nvidia-smi 与训练记录，用生成及更新计时窗口估算阶段峰值。PyTorch 数字为训练日志 perf/max_memory_*，可含前一步高水位，不能将保留量等同活跃张量。GiGPO 按每个环境步一行，其他方法按整条轨迹。','',
 '9B 的 80,798–81,110 MiB 高水位均发生在更新，训练进程保留约 76 GiB、分配约 54 GiB。这里有分配器缓存，不能断言 81 GB 全部刚性占用，也不能把它归为采样 KV。将第 2 步每行有效长度全部翻倍，最长 41,288，四个 9B 组合都未越过 65,536。此推算只核对长度，不保证显存够。4,096 行分块限制了单块输出规模，激活、KV、批内同时活跃的序列仍会随长度变化。','',
 '## 逐项判断','',
@@ -19,5 +19,13 @@ lines+=['','100 步按第 2 步乘 100，不含服务冷启动、评测与存档
 '3. 训练。CPU 用实际 core_algos.py 第 918 行和 masked_mean 构造 1、3 个有效 token 的两行。每行 loss 为 1、2。微批 1 的 loss 1.5、梯度权重 0.5/0.5，直接用微批 2 得到 1.75、0.25/0.75。见 [CPU 对照](CPU_SEMANTICS.json)。差异来自分母，不能视为浮点噪声。继续单行去空白。','',
 '4. 分卡。2+2 同时跑仅在两卡实测达到吞吐要求时有意义。只测 GRPO 无法判定 GiGPO 的并行效率。GiGPO 的 rank 内虚拟 16 行组随分卡变化，可能改变 loss 权重，不能直接减卡。','',
 '5. 显存。4B 最大并行数已可覆盖每卡 32 条，9B 的 GRPO 日志显示部分副本最多 27 条，显存比例小测优先看 9B。']
+if (out/'DUAL.json').exists():
+    q=read('DUAL.json');a=q['single'];b=q['dual']
+    lines+=['','## 临时 Judge 并发测试','','相同的 242 份 CW 9B 第 2 步请求，开思考，使用推荐参数和 MTP 2。总并发 128，双副本时各 64。两个独立样本不投票，不写回奖励。','',
+    '| 服务 | 请求跨度 s | 最长请求 s | 解析成功 | 未闭合 | 生成 token | 总吞吐 token/s |','|---|---:|---:|---:|---:|---:|---:|']
+    for k,z in [('TP2',a),('2×TP2',b)]:
+        lines.append(f"| {k} | {z['seconds']:.2f} | {z['longest']:.2f} | {z['status']['ok']}/242 | {z['no_end']} | {z['generated']} | {z['tps']:.1f} |")
+    lines+=['',f"双副本独立重放比单副本少 {a['seconds']-b['seconds']:.2f} 秒。两次抽样的生成量和前缀缓存状态不同。这里没有计入双服务启动、睡眠和唤醒，不能直接替换整步秒数。"]
+    with (out/'additions.txt').open('a') as f:f.write('dualctrl.py\\ndualbench.py\\ndualreport.py\\nDUAL.json\\n')
 (out/'ANALYSIS.md').write_text('\n'.join(lines)+'\n')
 with (out/'additions.txt').open('a') as f:f.write('analysis9.py\nANALYSIS.md\nPHASES.json\nphases.py\nsemprobe.py\nCPU_SEMANTICS.json\n')
