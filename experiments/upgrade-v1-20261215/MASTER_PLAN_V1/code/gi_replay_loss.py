@@ -13,7 +13,7 @@ def run(virt):
     x=old.detach().clone().requires_grad_()
     loss=0.
     for start in range(0,len(data),32):
-        w=weights(m[start:start+32],128)
+        w=weights(m[start:start+32],128,fixed=True)
         for j in range(start,start+32,1 if virt else 16):
             sel=slice(j,j+(1 if virt else 16))
             t,_,_=terms(x[sel],old[sel],a[sel],m[sel],ref[sel],cfg)

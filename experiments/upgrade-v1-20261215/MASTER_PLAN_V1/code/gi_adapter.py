@@ -22,21 +22,24 @@ def collect(cfg,tokenizer,gen,worker,env):
     data=dataset.multi_turn_loop(gen_batch=gen, actor_rollout_wg=worker, envs=env, is_train=True)
     data.batch["step_rewards"]=core_gigpo.compute_step_discounted_returns(batch=data,gamma=cfg.algorithm.gamma)
     assert "multi_modal_inputs" not in data.non_tensor_batch
-    logical=copy.deepcopy(cfg)
-    with open_dict(logical):
-        logical.actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu=16
-        logical.actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu=32
-        logical.actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu=32
-    result=adjust_batch(logical,data)
+    fields=cfg.actor_rollout_ref
+    assert (fields.actor.ppo_micro_batch_size_per_gpu,
+            fields.ref.log_prob_micro_batch_size_per_gpu,
+            fields.rollout.log_prob_micro_batch_size_per_gpu)==(1,1,1)
+    result=adjust_batch(cfg,data,mode="copy")
     return result,record_shape(len(data),len(result),cfg.trainer.n_gpus_per_node*cfg.trainer.nnodes)
-    
+
 def record_shape(n,padded,dp):
-    assert padded==((n+dp*32-1)//(dp*32))*(dp*32)
+    assert dp==4 and padded==((n+dp-1)//dp)*dp and n>0
     rows=padded//dp
     mini=512//dp
-    return dict(real=n, padded=padded, added=padded-n, share=(padded-n)/padded,
-        alternative_physical_pad=(-n)%dp, per_rank=rows,scale_by_mini=[
-        ((min(rows-i,mini)+15)//16)/(mini//16) for i in range(0,rows,mini)])
+    upstream=((n+dp*32-1)//(dp*32))*(dp*32)
+    groups=[(min(rows-i,mini)+15)//16 for i in range(0,rows,mini)]
+    return dict(real=n,padded=padded,added=padded-n,share=(padded-n)/padded,
+       per_rank=rows,virtual_micro=16,group_counts=groups,scale_by_mini=[1.0]*len(groups),
+       fixed_divisor_scale_same_rows=[g/(mini//16) for g in groups],
+       upstream_rows=upstream,upstream_added=upstream-n,upstream_share=(upstream-n)/upstream,
+       upstream_scale=[((min(upstream//dp-i,mini)+15)//16)/(mini//16) for i in range(0,upstream//dp,mini)])
 
 def episode_scores(batch,tokenizer):
     from agent_system.reward_manager.episode import EpisodeRewardManager
@@ -56,9 +59,10 @@ def estimate(batch,cfg):
         enable_similarity=g.enable_similarity,similarity_thresh=g.similarity_thresh)
     return batch,metrics
 
-def weights(mask, mini):
+def weights(mask, mini, fixed=False):
     # Keep the normalization in the upstream code for each virtual group, including the tail.
     assert mini%16==0
     n=mask.sum(dim=-1).double()
-    w=torch.cat([(v+1e-8)/(v.sum()+1e-8)/(mini//16) for v in n.split(16)])
+    denom=mini//16 if fixed else (len(n)+15)//16
+    w=torch.cat([(v+1e-8)/(v.sum()+1e-8)/denom for v in n.split(16)])
     return w.tolist()
