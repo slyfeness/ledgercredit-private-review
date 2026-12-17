@@ -4,8 +4,9 @@
 |---|---|---|---|---|---|
 |GiGPO|adjust_batch|逻辑微批 16 / 32 / 32，四卡将补到 128 的倍数|物理微批全为 1，仅补到 4 的倍数。原版 copy，复制行参与归一化和梯度|官方脚本按大批次设计，我们 16×8 下逐字照搬会改变有效梯度尺度和重复样本占比；用户 12-17 定照官方设置下的实际效果|[上游](https://github.com/langfengQ/verl-agent/blob/20bd331bdbc9026a5668e11362178e10ab7400c8/agent_system/multi_turn_rollout/utils.py#L86) · [接入](code/gi_adapter.py)|
 |GiGPO|梯度累积分母|每卡 128 行 mini 上限，16 行一组，固定除以 8|按原顺序每 16 行一个虚拟组，除以 ceil(本卡当前 mini 行数/16)，尾组参与|官方脚本按大批次设计，我们 16×8 下逐字照搬会改变有效梯度尺度和重复样本占比；用户 12-17 定照官方设置下的实际效果|[上游](https://github.com/langfengQ/verl-agent/blob/20bd331bdbc9026a5668e11362178e10ab7400c8/verl/workers/actor/dp_actor.py#L374) · [两种分母验证](GIGPO_EFFECT_CPU.json)|
-
 |CW-GRPO|变长评分元数据|ray_trainer.py:1226 直接 np.array(v)|只给 judge_results 一维 object 容器，逐行赋原列表|NumPy 2.2.6 遇到每行前缀轮数不同会抛异常。原始值和顺序不变|[重排用例](CW_METADATA_CPU.json) · [补丁](CW_METADATA.patch)|
 |CW-GRPO|Judge|上游外部模型|本地 Qwen3.8-27B 临时 TP2，原本地服务显存比例 0.90 调至 0.78|用户指定本地 Judge，留出同卡的 GPU Flat 空间。可能改变判分|[实际计数](BENCH-01-projection-CW-GRPO-4B.json)|
 |EG-GRPO|结局与运行失败|附录 F 结局由 Judge 判定，未明确 JSON 或格式解析重试上限|本地 Judge，首发失败后最多重试 3 次，仍失败则剔除。保留行、响应掩码及损失权重置零|用户指定。统计和 loss 分母均排除失败行，单样本结局按 CW 约定，三级回退不足 2 条时该步优势为 0|[补丁](EG_OUTCOME.patch) · [用例](EG_CPU.json)|
 |EG-GRPO|证据|真实证据匹配和 search / visit|PLACEHOLDER 证据，只有 search，暂不启用证据 Judge|用户限定流程验证，不能作为完整论文复现或正式比较|[接口](code/eg_outcome.py)|
+|EG-GRPO|检查 A|采样分布与重算对照|保留 top_p=0.95、top_k=20、presence_penalty=1.1|logprob 对照失败，未更新。没有改参数或放宽阈值|[中断读数](EG_STOP.json)|
+|GiGPO|旧策略与行平衡|verl-agent 重算并使用缓存的 old_log_probs，按序列长度均衡|接入中保留该逻辑，未走 CW 单 mini 的 detach 替代路径|同一个旧策略，不能用当前策略冒充历史值。尚未完成 GPU 迁移验收|[代码对照](OLD_POLICY.md) · [补丁](GI_ENGINE.patch)|

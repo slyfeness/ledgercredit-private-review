@@ -36,7 +36,7 @@
      async def _async_rollout_a_request(
 --- a/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
 +++ b/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
-@@ -988,6 +988,9 @@
+@@ -989,6 +989,9 @@
          attention_mask = batch.batch["attention_mask"]
          batch_size = attention_mask.shape[0]
          global_seqlen_lst = batch.batch["attention_mask"].view(batch_size, -1).sum(-1)  # (train_batch_size,)
@@ -46,7 +46,7 @@
          global_seqlen_lst = calculate_workload(global_seqlen_lst)
          world_size = self.actor_rollout_wg.world_size
          if keep_minibatch:
-@@ -1091,7 +1094,10 @@
+@@ -1092,7 +1095,10 @@
                      [str(uuid.uuid4()) for _ in range(len(batch.batch))], dtype=object
                  )
  
@@ -57,7 +57,7 @@
  
                  # pass global_steps to trace
                  gen_batch.meta_info["global_steps"] = self.global_steps
-@@ -1104,7 +1110,11 @@
+@@ -1105,7 +1111,11 @@
                      # generate a batch
                      from retrieval_residency import resident_for_rollout
                      with resident_for_rollout(timing_raw), marked_timer("gen", timing_raw, color="red"):
@@ -70,7 +70,7 @@
                              gen_batch_output = self.actor_rollout_wg.generate_sequences(gen_batch_output)
                          else:
                              gen_batch_output = self.async_rollout_manager.generate_sequences(gen_batch_output)
-@@ -1141,8 +1151,11 @@
+@@ -1142,8 +1152,11 @@
  
                              del rm_scores, gen_baseline_batch, gen_baseline_output
                      # repeat to align with repeated responses in rollout
@@ -84,7 +84,7 @@
  
                      if "response_mask" not in batch.batch.keys():
                          batch.batch["response_mask"] = compute_response_mask(batch)
-@@ -1168,7 +1181,10 @@
+@@ -1173,7 +1186,10 @@
                              reward_tensor = self.rm_wg.compute_rm_score(batch)
                              batch = batch.union(reward_tensor)
  
@@ -95,8 +95,8 @@
 +                        elif self.config.algorithm.adv_estimator == "eg-grpo":
                              if self.config.reward_model.launch_reward_fn_async:
                                  raise ValueError("EG requires precomputed evidence attribution")
-                             if os.environ.get("GO2_FAST_FINAL") == "1":
-@@ -1218,6 +1234,9 @@
+                             from eg_edges import apply_reward as reward
+@@ -1220,6 +1236,9 @@
                              metrics.update(old_log_prob_metrics)
                              old_log_prob.batch.pop("entropys")
                              batch = batch.union(old_log_prob)
@@ -106,7 +106,7 @@
                              if "sampled_inference_log_probs" in batch.batch.keys():
                                  from verl.workers.rollout.sampled_rollout_audit import logprob_diagnostics
                                  metrics.update(logprob_diagnostics(batch))
-@@ -1295,15 +1314,20 @@
+@@ -1306,15 +1325,20 @@
                              "norm_adv_by_std_in_grpo", True
                          )  # GRPO adv normalization factor
  
@@ -138,9 +138,9 @@
                          from fast_final_hooks import capture_first_batch
 --- a/work/CW-GRPO/verl/workers/actor/dp_actor.py
 +++ b/work/CW-GRPO/verl/workers/actor/dp_actor.py
-@@ -453,7 +453,12 @@
- 
-                 self.actor_optimizer.zero_grad()
+@@ -459,7 +459,12 @@
+                     if not eg_scale:
+                         continue
  
 -                for micro_batch in micro_batches:
 +                if os.environ.get("GO2_MODE")=="GiGPO":
@@ -152,7 +152,7 @@
                      micro_batch = micro_batch.to(get_device_id())
                      micro_batch_metrics = {}
                      model_inputs = {**micro_batch.batch, **micro_batch.non_tensor_batch}
-@@ -481,70 +486,77 @@
+@@ -487,76 +492,83 @@
                          from probe_old import record
                          record(log_prob,model_inputs["old_log_probs"],response_mask,"real-update-mini-"+str(batch_idx))
                      # for fully_async_policy recipe
@@ -182,6 +182,12 @@
 -                    # gpg -> verl.trainer.ppo.core_algos.compute_policy_loss_gpg
 -                    # clip_cov -> verl.trainer.ppo.core_algos.compute_policy_loss_clip_cov
 -                    policy_loss_fn = get_policy_loss_fn(loss_mode)
+-                    if os.environ.get("GO2_MODE")=="EG-GRPO":
+-                        assert loss_mode=="eg-grpo" and not self.config.use_kl_loss and entropy_coeff==0
+-                        loss_scale_factor=eg_scale
+-                        if not response_mask.any():
+-                            def policy_loss_fn(**kw):
+-                                return kw["log_prob"].sum()*0, {"actor/pg_clipfrac":0.}
 -
 -                    # Compute policy loss (any function is expected to return 2 values)
 -                    pg_loss, pg_metrics = policy_loss_fn(
@@ -218,6 +224,12 @@
 +                        # gpg -> verl.trainer.ppo.core_algos.compute_policy_loss_gpg
 +                        # clip_cov -> verl.trainer.ppo.core_algos.compute_policy_loss_clip_cov
 +                        policy_loss_fn = get_policy_loss_fn(loss_mode)
++                        if os.environ.get("GO2_MODE")=="EG-GRPO":
++                            assert loss_mode=="eg-grpo" and not self.config.use_kl_loss and entropy_coeff==0
++                            loss_scale_factor=eg_scale
++                            if not response_mask.any():
++                                def policy_loss_fn(**kw):
++                                    return kw["log_prob"].sum()*0, {"actor/pg_clipfrac":0.}
 +
 +                        # Compute policy loss (any function is expected to return 2 values)
 +                        pg_loss, pg_metrics = policy_loss_fn(
