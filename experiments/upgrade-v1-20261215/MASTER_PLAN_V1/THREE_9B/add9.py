@@ -7,6 +7,7 @@ extra=['TWO_CARD_OOM.json','CW2-1-B.json','oom9.py','process_monitor.patch','not
 cases=[('four','CW-GRPO','9B','逐步启停')]
 for f in sorted(p.glob('cycle-*/RUNTIME.json')):
  r=read(f)
+ if r["method"] not in ("CW-GRPO","EG-GRPO"):continue
  cases.append((f.parent.name,r['method'],r['size'],r['label']))
 body=['## 四卡训练与临时 TP2 Judge','','Actor 始终为 4 卡 FSDP。采样结束后检索索引换出，Judge 在其中两卡评分，随后再用 4 卡重算和更新。使用独立调度层，保持采样和奖励规则不变。控制等待按训练进程计时，包含跨节点信号传递、服务启停和显存核实。Judge 列为 CW 请求覆盖的时间段或 EG 结局判定用时。它们已计入整步。','','| 运行 | 步 | 整步 s | 采样 | 旧策略 | 参考 | 更新 | Judge | 等待启动或恢复 | 等待释放 | 优势 | 逐 token 导出 |','|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
 audit=['','| 运行 | 步 | ID 一致数 | 位置错位 | Δlogp 均值/P95/最大 | 优势/回报最大误差 | 掩码多/漏/pad/采样 −1 | 卡 1/2/3/7 峰值 MiB |','|---|---:|---:|---:|---:|---:|---:|---:|']

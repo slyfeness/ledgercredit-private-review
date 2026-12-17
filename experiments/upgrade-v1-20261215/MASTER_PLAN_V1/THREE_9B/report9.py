@@ -8,6 +8,8 @@ add=lines.append
 def fmt(n):return '—' if n is None else f'{n:.2f}'
 add('CW 9B 改用四卡分时，第 2 步为 637.64 秒，比逐步启停 Judge 少 418.72 秒，其中切换等待少 286.61 秒。')
 add('')
+add('见 [CW Judge 温度统计](JUDGE_TEMP.md)和[速度与显存分析](ANALYSIS.md)。表中的 CW 整步均为温度 0 的历史训练记录。')
+add('')
 add((p/'summary.md').read_text())
 add('## 9B 不使用 Judge 的两个方法')
 add('每步 16 题 × 8 条，开启策略思考，单次 10,000、上下文 65,536。parse=native、stop=fixed、setting=per_method。表内采用实际整步，含导出和检索换入换出，首步结束后等待 B 的时间在计时外。Judge 和证据重放另列，不能与已包含这些工作的阶段重复相加。')
