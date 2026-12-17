@@ -1,0 +1,572 @@
+--- a/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
++++ b/work/CW-GRPO/verl/workers/rollout/sglang_rollout/sglang_rollout.py
+@@ -757,6 +757,10 @@
+ 
+         # Update with any additional kwargs
+         request_sampling_params.update(kwargs)
++        if os.environ.get("GO2_MODE")=="GiGPO":
++            from master_stops import dual_stop
++            request_sampling_params.update(stop_token_ids=dual_stop(self.processing_class,request_sampling_params),
++                                           max_new_tokens=self.config.response_length,n=1)
+ 
+         if self._tp_rank == 0:
+             loop = asyncio.get_event_loop()
+@@ -818,6 +822,11 @@
+         response_attention_mask = get_response_mask(
+             response_id=response, eos_token=eos_token_id, dtype=attention_mask.dtype
+         )
++        if os.environ.get("GO2_MODE")=="GiGPO":
++            from gi_adapter import generate_fields
++            native,lengths,sample_mask=generate_fields(output,response,rollout_log_probs)
++            response_attention_mask=sample_mask.to(attention_mask.dtype)
++            rollout_log_probs.masked_fill_(~sample_mask,0.)
+         attention_mask = torch.cat((attention_mask, response_attention_mask), dim=-1)
+ 
+         # all the tp ranks should contain the same data here. data in all ranks are valid
+@@ -834,7 +843,9 @@
+         if self.config.calculate_log_probs:
+             # we will recompute old log prob with actor
+             batch["rollout_log_probs"] = rollout_log_probs
+-
++        if os.environ.get("GO2_MODE")=="GiGPO":
++            batch["native_sample_lengths"]=lengths
++            batch["native_sample_ids"]=native
+         return DataProto(batch=batch, non_tensor_batch=non_tensor_batch)
+ 
+     async def _async_rollout_a_request(
+--- a/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -988,6 +988,9 @@
+         attention_mask = batch.batch["attention_mask"]
+         batch_size = attention_mask.shape[0]
+         global_seqlen_lst = batch.batch["attention_mask"].view(batch_size, -1).sum(-1)  # (train_batch_size,)
++        if __import__("os").environ.get("GO2_MODE")=="GiGPO":
++            from gi_adapter import balance
++            return balance(self,batch,metrics,logging_prefix)
+         global_seqlen_lst = calculate_workload(global_seqlen_lst)
+         world_size = self.actor_rollout_wg.world_size
+         if keep_minibatch:
+@@ -1091,7 +1094,10 @@
+                     [str(uuid.uuid4()) for _ in range(len(batch.batch))], dtype=object
+                 )
+ 
++                source_for_env=batch.non_tensor_batch.get("data_source")
+                 gen_batch = self._get_gen_batch(batch)
++                if os.environ.get("GO2_MODE")=="GiGPO":
++                    gen_batch.non_tensor_batch["data_source"]=source_for_env
+ 
+                 # pass global_steps to trace
+                 gen_batch.meta_info["global_steps"] = self.global_steps
+@@ -1104,7 +1110,11 @@
+                     # generate a batch
+                     from retrieval_residency import resident_for_rollout
+                     with resident_for_rollout(timing_raw), marked_timer("gen", timing_raw, color="red"):
+-                        if not self.async_rollout_mode:
++                        if os.environ.get("GO2_MODE")=="GiGPO":
++                            from gi_adapter import run_env
++                            gen_batch_output=run_env(self,gen_batch)
++                            gen_batch_output.meta_info["timing"]={}
++                        elif not self.async_rollout_mode:
+                             gen_batch_output = self.actor_rollout_wg.generate_sequences(gen_batch_output)
+                         else:
+                             gen_batch_output = self.async_rollout_manager.generate_sequences(gen_batch_output)
+@@ -1141,8 +1151,11 @@
+ 
+                             del rm_scores, gen_baseline_batch, gen_baseline_output
+                     # repeat to align with repeated responses in rollout
+-                    batch = batch.repeat(repeat_times=self.config.actor_rollout_ref.rollout.n, interleave=True)
+-                    batch = batch.union(gen_batch_output)
++                    if __import__("os").environ.get("GO2_MODE")=="GiGPO":
++                        batch=gen_batch_output
++                    else:
++                        batch = batch.repeat(repeat_times=self.config.actor_rollout_ref.rollout.n, interleave=True)
++                        batch = batch.union(gen_batch_output)
+ 
+                     if "response_mask" not in batch.batch.keys():
+                         batch.batch["response_mask"] = compute_response_mask(batch)
+@@ -1168,7 +1181,10 @@
+                             reward_tensor = self.rm_wg.compute_rm_score(batch)
+                             batch = batch.union(reward_tensor)
+ 
+-                        if self.config.algorithm.adv_estimator == "eg-grpo":
++                        if os.environ.get("GO2_MODE")=="GiGPO":
++                            from gi_adapter import episode_scores
++                            reward_tensor,reward_extra_infos_dict=episode_scores(batch,self.tokenizer),{}
++                        elif self.config.algorithm.adv_estimator == "eg-grpo":
+                             if self.config.reward_model.launch_reward_fn_async:
+                                 raise ValueError("EG requires precomputed evidence attribution")
+                             if os.environ.get("GO2_FAST_FINAL") == "1":
+@@ -1218,6 +1234,9 @@
+                             metrics.update(old_log_prob_metrics)
+                             old_log_prob.batch.pop("entropys")
+                             batch = batch.union(old_log_prob)
++                            if os.environ.get("GO2_MODE")=="GiGPO":
++                                from gi_adapter import check
++                                check(batch,self.global_steps)
+                             if "sampled_inference_log_probs" in batch.batch.keys():
+                                 from verl.workers.rollout.sampled_rollout_audit import logprob_diagnostics
+                                 metrics.update(logprob_diagnostics(batch))
+@@ -1295,15 +1314,20 @@
+                             "norm_adv_by_std_in_grpo", True
+                         )  # GRPO adv normalization factor
+ 
+-                        batch = compute_advantage(
+-                            batch,
+-                            adv_estimator=self.config.algorithm.adv_estimator,
+-                            gamma=self.config.algorithm.gamma,
+-                            lam=self.config.algorithm.lam,
+-                            num_repeat=self.config.actor_rollout_ref.rollout.n,
+-                            norm_adv_by_std_in_grpo=norm_adv_by_std_in_grpo,
+-                            config=self.config.algorithm,
+-                        )
++                        if __import__("os").environ.get("GO2_MODE")=="GiGPO":
++                            from gi_adapter import estimate
++                            batch,gi_metrics=estimate(batch,self.config)
++                            metrics.update(gi_metrics)
++                        else:
++                            batch = compute_advantage(
++                                batch,
++                                adv_estimator=self.config.algorithm.adv_estimator,
++                                gamma=self.config.algorithm.gamma,
++                                lam=self.config.algorithm.lam,
++                                num_repeat=self.config.actor_rollout_ref.rollout.n,
++                                norm_adv_by_std_in_grpo=norm_adv_by_std_in_grpo,
++                                config=self.config.algorithm,
++                            )
+ 
+                     if os.environ.get("GO2_FAST_FINAL") == "1":
+                         from fast_final_hooks import capture_first_batch
+--- a/work/CW-GRPO/verl/workers/actor/dp_actor.py
++++ b/work/CW-GRPO/verl/workers/actor/dp_actor.py
+@@ -453,7 +453,12 @@
+ 
+                 self.actor_optimizer.zero_grad()
+ 
+-                for micro_batch in micro_batches:
++                if os.environ.get("GO2_MODE")=="GiGPO":
++                    from gi_adapter import weights,log_accumulation
++                    assert not self.config.use_dynamic_bsz and self.config.ppo_micro_batch_size_per_gpu==1
++                    row_scales=weights(mini_batch.batch["response_mask"],self.config.ppo_mini_batch_size)
++                    log_accumulation(mini_batch.batch["response_mask"],self.config.ppo_mini_batch_size,batch_idx,row_scales)
++                for row_idx,micro_batch in enumerate(micro_batches):
+                     micro_batch = micro_batch.to(get_device_id())
+                     micro_batch_metrics = {}
+                     model_inputs = {**micro_batch.batch, **micro_batch.non_tensor_batch}
+@@ -481,70 +486,77 @@
+                         from probe_old import record
+                         record(log_prob,model_inputs["old_log_probs"],response_mask,"real-update-mini-"+str(batch_idx))
+                     # for fully_async_policy recipe
+-                    if hasattr(self.config, "use_rollout_log_probs") and self.config.use_rollout_log_probs:
+-                        old_log_prob = model_inputs["old_log_probs"]
++                    if __import__("os").environ.get("GO2_MODE")=="GiGPO":
++                        from gi_loss import terms
++                        old_log_prob=model_inputs["old_log_probs"]
++                        loss_scale_factor=row_scales[row_idx]
++                        policy_loss,pg_loss,gi_metrics=terms(log_prob,old_log_prob,advantages,response_mask,model_inputs["ref_log_prob"],self.config,entropy)
++                        micro_batch_metrics.update(gi_metrics)
+                     else:
+-                        if on_policy:
+-                            old_log_prob = log_prob.detach()
++                        if hasattr(self.config, "use_rollout_log_probs") and self.config.use_rollout_log_probs:
++                            old_log_prob = model_inputs["old_log_probs"]
+                         else:
+-                            old_log_prob = model_inputs["old_log_probs"]
+-
+-                    loss_mode = self.config.policy_loss.get("loss_mode", "vanilla")
+-                    # vanilla -> verl.trainer.ppo.core_algos.compute_policy_loss_vanilla
+-
+-                    # Extract pre-computed rollout correction weights if present
+-                    # Weights are computed centrally in trainer and added when algorithm.rollout_is=True
+-                    rollout_is_weights = model_inputs.get("rollout_is_weights", None)
+-
+-                    # gpg -> verl.trainer.ppo.core_algos.compute_policy_loss_gpg
+-                    # clip_cov -> verl.trainer.ppo.core_algos.compute_policy_loss_clip_cov
+-                    policy_loss_fn = get_policy_loss_fn(loss_mode)
+-
+-                    # Compute policy loss (any function is expected to return 2 values)
+-                    pg_loss, pg_metrics = policy_loss_fn(
+-                        old_log_prob=old_log_prob,
+-                        log_prob=log_prob,
+-                        advantages=advantages,
+-                        response_mask=response_mask,
+-                        loss_agg_mode=loss_agg_mode,
+-                        config=self.config,
+-                        rollout_is_weights=rollout_is_weights,
+-                    )
+-                    micro_batch_metrics.update(pg_metrics)
+-
+-                    # Skip if using pure rollout correction mode (metrics already in pg_metrics)
+-                    rollout_log_prob = model_inputs.get("rollout_log_probs", None)
+-                    if loss_mode != "rollout_correction" and rollout_log_prob is not None:
+-                        # Compute metrics using CURRENT policy π_θ vs π_rollout
+-                        # Tracks evolving off-policy gap as π_θ updates during mini-batch training
+-                        from verl.trainer.ppo.rollout_corr_helper import compute_rollout_corr_metrics_from_logprobs
+-
+-                        rollout_corr_metrics = compute_rollout_corr_metrics_from_logprobs(
++                            if on_policy:
++                                old_log_prob = log_prob.detach()
++                            else:
++                                old_log_prob = model_inputs["old_log_probs"]
++
++                        loss_mode = self.config.policy_loss.get("loss_mode", "vanilla")
++                        # vanilla -> verl.trainer.ppo.core_algos.compute_policy_loss_vanilla
++
++                        # Extract pre-computed rollout correction weights if present
++                        # Weights are computed centrally in trainer and added when algorithm.rollout_is=True
++                        rollout_is_weights = model_inputs.get("rollout_is_weights", None)
++
++                        # gpg -> verl.trainer.ppo.core_algos.compute_policy_loss_gpg
++                        # clip_cov -> verl.trainer.ppo.core_algos.compute_policy_loss_clip_cov
++                        policy_loss_fn = get_policy_loss_fn(loss_mode)
++
++                        # Compute policy loss (any function is expected to return 2 values)
++                        pg_loss, pg_metrics = policy_loss_fn(
++                            old_log_prob=old_log_prob,
+                             log_prob=log_prob,
+-                            rollout_log_prob=rollout_log_prob,
++                            advantages=advantages,
+                             response_mask=response_mask,
++                            loss_agg_mode=loss_agg_mode,
++                            config=self.config,
++                            rollout_is_weights=rollout_is_weights,
+                         )
+-                        micro_batch_metrics.update(rollout_corr_metrics)
+-
+-                    if entropy_coeff != 0:
+-                        entropy_loss = agg_loss(loss_mat=entropy, loss_mask=response_mask, loss_agg_mode=loss_agg_mode)
+-
+-                        # compute policy loss
+-                        policy_loss = pg_loss - entropy_loss * entropy_coeff
+-                    else:
+-                        policy_loss = pg_loss
+-
+-                    if self.config.use_kl_loss:
+-                        ref_log_prob = model_inputs["ref_log_prob"]
+-                        # compute kl loss
+-                        kld = kl_penalty(
+-                            logprob=log_prob, ref_logprob=ref_log_prob, kl_penalty=self.config.kl_loss_type
+-                        )
+-                        kl_loss = agg_loss(loss_mat=kld, loss_mask=response_mask, loss_agg_mode=loss_agg_mode)
+-
+-                        policy_loss = policy_loss + kl_loss * self.config.kl_loss_coef
+-                        micro_batch_metrics["actor/kl_loss"] = kl_loss.detach().item() * loss_scale_factor
+-                        micro_batch_metrics["actor/kl_coef"] = self.config.kl_loss_coef
++                        micro_batch_metrics.update(pg_metrics)
++
++                        # Skip if using pure rollout correction mode (metrics already in pg_metrics)
++                        rollout_log_prob = model_inputs.get("rollout_log_probs", None)
++                        if loss_mode != "rollout_correction" and rollout_log_prob is not None:
++                            # Compute metrics using CURRENT policy π_θ vs π_rollout
++                            # Tracks evolving off-policy gap as π_θ updates during mini-batch training
++                            from verl.trainer.ppo.rollout_corr_helper import compute_rollout_corr_metrics_from_logprobs
++
++                            rollout_corr_metrics = compute_rollout_corr_metrics_from_logprobs(
++                                log_prob=log_prob,
++                                rollout_log_prob=rollout_log_prob,
++                                response_mask=response_mask,
++                            )
++                            micro_batch_metrics.update(rollout_corr_metrics)
++
++                        if entropy_coeff != 0:
++                            entropy_loss = agg_loss(loss_mat=entropy, loss_mask=response_mask, loss_agg_mode=loss_agg_mode)
++
++                            # compute policy loss
++                            policy_loss = pg_loss - entropy_loss * entropy_coeff
++                        else:
++                            policy_loss = pg_loss
++
++                        if self.config.use_kl_loss:
++                            ref_log_prob = model_inputs["ref_log_prob"]
++                            # compute kl loss
++                            kld = kl_penalty(
++                                logprob=log_prob, ref_logprob=ref_log_prob, kl_penalty=self.config.kl_loss_type
++                            )
++                            kl_loss = agg_loss(loss_mat=kld, loss_mask=response_mask, loss_agg_mode=loss_agg_mode)
++
++                            policy_loss = policy_loss + kl_loss * self.config.kl_loss_coef
++                            micro_batch_metrics["actor/kl_loss"] = kl_loss.detach().item() * loss_scale_factor
++                            micro_batch_metrics["actor/kl_coef"] = self.config.kl_loss_coef
+ 
+                     if self.config.use_dynamic_bsz:
+                         # relative to the dynamic bsz
+--- a/work/CW-GRPO/verl/utils/config.py
++++ b/work/CW-GRPO/verl/utils/config.py
+@@ -149,7 +149,13 @@
+ 
+     # Actor validation done in ActorConfig.__post_init__ and validate()
+     actor_config = omega_conf_to_dataclass(config.actor_rollout_ref.actor)
+-    actor_config.validate(n_gpus, config.data.train_batch_size, config.actor_rollout_ref.model)
++    if __import__("os").environ.get("GO2_MODE")=="GiGPO":
++        assert config.algorithm.rollout_mode=="gigpo_env" and config.algorithm.adv_estimator=="gigpo"
++        assert config.data.train_batch_size==16 and config.env.rollout.n==8 and config.env.max_steps==4
++        assert n_gpus==4 and actor_config.ppo_mini_batch_size==512
++        actor_config.validate(n_gpus, config.data.train_batch_size*config.env.rollout.n*config.env.max_steps, config.actor_rollout_ref.model)
++    else:
++        actor_config.validate(n_gpus, config.data.train_batch_size, config.actor_rollout_ref.model)
+ 
+     if not config.actor_rollout_ref.actor.use_dynamic_bsz:
+         if use_reference_policy:
+--- a/code/configure.py
++++ b/code/configure.py
+@@ -21,7 +21,7 @@
+ partition=work/("wiring227951" if wire else "speed227951")
+ data=partition/f"train-{repo}.parquet"
+ assert (model/"config.json").is_file() and data.is_file()
+-saved=work/"think10k-cpu/evidence/CONFIG"/f"{name}.argv"
++saved=work/"think10k-cpu/evidence/CONFIG"/("GRPO.argv" if mode=="GiGPO" else f"{name}.argv")
+ opts=dict(line.split("=",1) for line in saved.read_text().splitlines() if line)
+ updates={
+     "data.train_files":str(data), "data.val_files":str(data), "actor_rollout_ref.model.path":str(model),
+@@ -120,6 +120,9 @@
+         updates["data.train_batch_size"]="8"
+         updates["env.rollout.n" if gi else "actor_rollout_ref.rollout.n"]="1"
+ opts.update(updates)
++if mode=="GiGPO":
++    from gi_config import modify
++    modify(opts,root,partition,work)
+ args=[f"{key}={value}" for key,value in opts.items()]
+ config_path=root/"work"/repo/"verl/trainer/config"
+ with initialize_config_dir(config_dir=str(config_path),version_base=None):
+--- a/code/run_case.sh
++++ b/code/run_case.sh
+@@ -49,6 +49,10 @@
+ fi
+ 
+ export PYTHONPATH="$GO2_ROOT/code:$GO2_ROOT/work/$repo:$PYTHONPATH"
++if [[ "$GO2_MODE" == GiGPO ]]; then
++    export PYTHONPATH="$GO2_ROOT/code:$GO2_ROOT/work/CW-GRPO:$w/gigym:$GO2_ROOT/work/verl-agent:$PYTHONPATH"
++    export PYTHONDONTWRITEBYTECODE=1
++fi
+ export WIRE_ATTEMPT="$GO2_CASE" WIRE_MODE="$GO2_MODE"
+ export CUDA_DEVICE_ORDER=PCI_BUS_ID OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 HYDRA_FULL_ERROR=1
+ export RAY_DEDUP_LOGS=0 VLLM_NO_USAGE_STATS=1 WANDB_MODE=disabled
+--- a/work/verl-agent/agent_system/multi_turn_rollout/rollout_loop.py
++++ b/work/verl-agent/agent_system/multi_turn_rollout/rollout_loop.py
+@@ -376,6 +376,12 @@
+                                 prompt=len(batch_input.non_tensor_batch["raw_prompt_ids"][i]), gi=True,
+                                 actions=int(bool(actions[i])), valid=int(valid[i]))
+             next_obs, rewards, dones, infos = envs.step(text_actions)
++            if __import__("os").environ.get("GO2_MODE")=="GiGPO":
++                batch.non_tensor_batch["wire_obs"]=np.array(obs["text"],dtype=object)
++                batch.non_tensor_batch["wire_action"]=np.array(text_actions,dtype=object)
++                batch.non_tensor_batch["wire_round"]=np.array([_step+1]*batch_size,dtype=object)
++                batch.non_tensor_batch["wire_next_obs"]=np.array(next_obs["text"],dtype=object)
++                batch.non_tensor_batch["wire_qid"]=np.array([it["id"] for it in gen_batch.non_tensor_batch["metadata"]],dtype=object)
+ 
+             
+             if len(rewards.shape) == 2:
+--- /dev/null
++++ b/code/gi_adapter.py
+@@ -0,0 +1,146 @@
++"""Use GiGPO's own environments, 1-row-per-action collector and estimator in the CW process."""
++from pathlib import Path
++import ast,copy,os,torch,numpy as np,json
++from functools import lru_cache
++from verl import DataProto
++
++@lru_cache(None)
++def official(rel, fn):
++    # Same Python operator, without importing a second 'verl' into sys.modules.
++    path=Path(os.environ["GO2_ROOT"])/"work/verl-agent/verl"/rel
++    f=next(n for n in ast.parse(path.read_text()).body if isinstance(n,ast.FunctionDef) and n.name==fn)
++    ns=dict(torch=torch,np=np,DataProto=DataProto)
++    exec(compile(ast.Module([f],type_ignores=[]),str(path),'exec'),ns)
++    return ns[fn]
++
++def collect(cfg,tokenizer,gen,worker,env):
++    from agent_system.multi_turn_rollout.rollout_loop import TrajectoryCollector
++    from agent_system.multi_turn_rollout.utils import adjust_batch
++    from gigpo import core_gigpo
++    from omegaconf import open_dict
++    dataset=TrajectoryCollector(cfg,tokenizer,processor=None)
++    data=dataset.multi_turn_loop(gen_batch=gen, actor_rollout_wg=worker, envs=env, is_train=True)
++    data.batch["step_rewards"]=core_gigpo.compute_step_discounted_returns(batch=data,gamma=cfg.algorithm.gamma)
++    assert "multi_modal_inputs" not in data.non_tensor_batch
++    fields=cfg.actor_rollout_ref
++    assert (fields.actor.ppo_micro_batch_size_per_gpu,
++            fields.ref.log_prob_micro_batch_size_per_gpu,
++            fields.rollout.log_prob_micro_batch_size_per_gpu)==(1,1,1)
++    result=adjust_batch(cfg,data,mode="copy")
++    return result,record_shape(len(data),len(result),cfg.trainer.n_gpus_per_node*cfg.trainer.nnodes)
++
++def record_shape(n,padded,dp):
++    assert dp==4 and padded==((n+dp-1)//dp)*dp and n>0
++    rows=padded//dp
++    mini=512//dp
++    upstream=((n+dp*32-1)//(dp*32))*(dp*32)
++    groups=[(min(rows-i,mini)+15)//16 for i in range(0,rows,mini)]
++    return dict(real=n,padded=padded,added=padded-n,share=(padded-n)/padded,
++       per_rank=rows,virtual_micro=16,group_counts=groups,scale_by_mini=[1.0]*len(groups),
++       fixed_divisor_scale_same_rows=[g/(mini//16) for g in groups],
++       upstream_rows=upstream,upstream_added=upstream-n,upstream_share=(upstream-n)/upstream,
++       upstream_scale=[((min(upstream//dp-i,mini)+15)//16)/(mini//16) for i in range(0,upstream//dp,mini)])
++
++def episode_scores(batch,tokenizer):
++    from agent_system.reward_manager.episode import EpisodeRewardManager
++    return EpisodeRewardManager(tokenizer,num_examine=0)(batch)
++
++def estimate(batch,cfg):
++    from gigpo import core_gigpo
++    from wire_hook import capture_gi
++    capture_gi(batch.non_tensor_batch)
++    penalty=official("trainer/ppo/ray_trainer.py","apply_invalid_action_penalty")
++    batch,metrics=penalty(batch,cfg.env.invalid_action_penalty_coef)
++    t,m=batch.batch,batch.non_tensor_batch
++    t["token_level_rewards"]=t["token_level_scores"]
++    g=cfg.algorithm.gigpo
++    t["advantages"],t["returns"]=core_gigpo.compute_gigpo_outcome_advantage(
++        token_level_rewards=t["token_level_rewards"],step_rewards=t["step_rewards"],
++        response_mask=t["response_mask"],anchor_obs=m["anchor_obs"],index=m["uid"],
++        traj_index=m["traj_uid"],step_advantage_w=g.step_advantage_w,mode=g.mode,
++        enable_similarity=g.enable_similarity,similarity_thresh=g.similarity_thresh)
++    return batch,metrics
++
++def weights(mask, mini, fixed=False):
++    # Keep the normalization in the upstream code for each virtual group, including the tail.
++    assert mini%16==0
++    n=mask.sum(dim=-1).double()
++    denom=mini//16 if fixed else (len(n)+15)//16
++    w=torch.cat([(v+1e-8)/(v.sum()+1e-8)/denom for v in n.split(16)])
++    return w.tolist()
++
++import torch
++
++def env_for(trainer):
++    if not hasattr(trainer,"_gi_env"):
++        from agent_system.environments.env_manager import SearchEnvironmentManager
++        from agent_system.environments.env_package.search import build_search_envs, search_projection
++        cf=trainer.config
++        e=build_search_envs(seed=cf.env.seed,env_num=cf.data.train_batch_size,
++                            group_n=cf.env.rollout.n,is_train=True,env_config=cf.env)
++        trainer._gi_env=SearchEnvironmentManager(e,search_projection,cf)
++    return trainer._gi_env
++
++def run_env(trainer, prompts):
++    out,receipt=collect(trainer.config,trainer.tokenizer,prompts,trainer.actor_rollout_wg,env_for(trainer))
++    from go2_measure import jappend
++    jappend("gi-shape.jsonl",dict(step=int(trainer.global_steps),**receipt))
++    if trainer.global_steps >= trainer.total_training_steps:
++        trainer._gi_env.envs.close()
++    return out
++
++def generate_fields(raw,ids,prob):
++    assert len(raw)==ids.shape[0]==prob.shape[0]
++    from verl.workers.rollout.sampled_rollout_audit import read_sampled_logprobs
++    rows=[item["output_ids"] for item in raw]
++    for i,(item,row) in enumerate(zip(raw,rows)):
++        read_sampled_logprobs(item,row)
++        if set(row[:-1]) & {248046,248044}:raise ValueError("interior EOS")
++        if len(row)>10000:raise ValueError("per-call cap")
++    native=torch.nn.utils.rnn.pad_sequence([torch.as_tensor(t,dtype=ids.dtype) for t in rows],
++            batch_first=True,padding_value=248044)
++    native=torch.nn.functional.pad(native,(0,ids.shape[1]-native.shape[1]),value=248044).to(ids.device)
++    lengths=torch.tensor(list(map(len,rows)),device=ids.device)
++    mask=torch.arange(ids.shape[-1],device=ids.device)[None,:]<lengths[:,None]
++    if not torch.equal(native[mask],ids[mask]):raise ValueError("GO2_NUMERIC_STOP mismatched SGLang IDs")
++    return native,lengths,mask
++
++def check(batch,step):
++    from go2_measure import masked_stats,jappend
++    data=batch.batch
++    keep=data["response_mask"].bool()
++    val=masked_stats((data["rollout_log_probs"][keep].double()-data["old_log_probs"][keep].double()).abs())
++    jappend("delta-pre-update.jsonl",{"step":int(step),**val})
++    if not(val["mean"]<=0.03 and val["p95"]<=0.15):
++        raise FloatingPointError("GO2_NUMERIC_STOP GiGPO")
++
++@lru_cache(None)
++def gi_partition():
++    src=Path(os.environ["GO2_ROOT"])/"work/verl-agent/verl/utils/seqlen_balancing.py"
++    scope={}
++    exec(compile(src.read_text(),str(src),"exec"),scope)
++    return scope['get_seqlen_balanced_partitions'],scope['log_seqlen_unbalance']
++
++def balance(trainer,batch,metrics,prefix):
++    select,stats=gi_partition()
++    lengths=batch.batch["attention_mask"].view(len(batch),-1).sum(-1).tolist()
++    dp=trainer.actor_rollout_wg.world_size
++    groups=select(lengths,k_partitions=dp,equal_size=True)
++    idx=torch.tensor([j for group in groups for j in group])
++    batch.reorder(idx)
++    metrics.update(stats(seqlen_list=lengths,partitions=groups,prefix=prefix))
++    from go2_measure import jappend
++    jappend("gi-dp-order.jsonl",dict(step=int(trainer.global_steps),groups=groups))
++
++def log_accumulation(mask,mini,batch_idx,scales):
++    import torch.distributed as dist
++    from go2_measure import jappend
++    n=mask.sum(-1).to('cpu').tolist()
++    rows=len(n)
++    groups=[n[i:i+16] for i in range(0,rows,16)]
++    jappend("gi-accumulation-%d.jsonl"%dist.get_rank(),dict(
++        rank=dist.get_rank(),mini_index=int(batch_idx),rows=rows,
++        group_sizes=[len(g) for g in groups],group_tokens=[int(sum(g)) for g in groups],
++        denominator=len(groups),fixed=mini//16,
++        actual_scale=sum(scales[k]*v/(v+1e-8) for k,v in enumerate(n)),
++        fixed_scale_count=len(groups)/(mini//16)))
+--- /dev/null
++++ b/code/gi_loss.py
+@@ -0,0 +1,33 @@
++"""Call unmodified policy, low-variance KL and masked means from the pinned verl-agent."""
++import ast,os,torch
++from functools import lru_cache
++from pathlib import Path
++from types import SimpleNamespace
++
++@lru_cache(maxsize=1)
++def upstream():
++    root=Path(os.environ["GO2_ROOT"])/"work/verl-agent/verl"
++    def load(path,names,scope):
++        f=root/path
++        nodes=[n for n in ast.parse(f.read_text()).body if isinstance(n,ast.FunctionDef) and n.name in names]
++        assert len(nodes)==len(names)
++        exec(compile(ast.Module(body=nodes,type_ignores=[]),str(f),"exec"),scope)
++        return SimpleNamespace(**{f:scope[f] for f in names})
++    vf=load("utils/torch_functional.py",["masked_mean"],dict(torch=torch))
++    return load("trainer/ppo/core_algos.py",["compute_policy_loss","kl_penalty","agg_loss"],dict(torch=torch,verl_F=vf))
++
++def terms(x,old,adv,mask,ref,config,ent=None):
++    alg=upstream()
++    assert config.loss_agg_mode=="token-mean"
++    pg,clip,approx,lower=alg.compute_policy_loss(
++        old_log_prob=old,log_prob=x,advantages=adv,response_mask=mask,
++        cliprange=config.clip_ratio,cliprange_low=config.clip_ratio_low,
++        cliprange_high=config.clip_ratio_high,clip_ratio_c=config.clip_ratio_c,loss_agg_mode=config.loss_agg_mode)
++    policy=pg
++    if config.entropy_coeff:
++        policy=policy-config.entropy_coeff*alg.agg_loss(ent,mask,config.loss_agg_mode)
++    assert config.use_kl_loss and config.kl_loss_type=="low_var_kl"
++    kl=alg.agg_loss(alg.kl_penalty(x,ref,config.kl_loss_type),mask,config.loss_agg_mode)
++    policy=policy+config.kl_loss_coef*kl
++    return policy,pg,dict(zip(["actor/pg_clipfrac","actor/ppo_kl","actor/pg_clipfrac_lower","actor/kl_loss"],
++                            [clip.detach().item(),approx.detach().item(),lower.detach().item(),kl.detach().item()]))
+--- /dev/null
++++ b/code/gi_config.py
+@@ -0,0 +1,27 @@
++"""Hydra bridge. Retain the GiGPO rollout loop and original data. One actor row for each action."""
++from pathlib import Path
++def modify(opts,root,partition,work):
++    orig=dict(line.split("=",1) for line in (work/"think10k-cpu/evidence/CONFIG/GiGPO.argv").read_text().splitlines() if line)
++    gi=partition/"train-verl-agent.parquet"
++    assert gi.exists()
++    for k,v in orig.items():
++        if k.startswith(("algorithm.gigpo.","env.","actor_rollout_ref.actor.invalid_action_penalty_coef","actor_rollout_ref.actor.use_invalid_action_penalty")):
++            opts["++"+(k.replace("actor_rollout_ref.actor.","env."))]=v
++        elif k in ("algorithm.adv_estimator","algorithm.gamma","actor_rollout_ref.actor.optim.lr_warmup_steps_ratio",
++            "actor_rollout_ref.actor.optim.lr","actor_rollout_ref.actor.ppo_mini_batch_size",
++            "actor_rollout_ref.actor.kl_loss_coef","actor_rollout_ref.actor.kl_loss_type","actor_rollout_ref.actor.entropy_coeff",
++            "data.max_response_length"):
++            opts[k]=v
++    opts["data.train_files"]=str(gi)
++    opts["data.val_files"]=str(gi)
++    opts.update({"data.max_prompt_length":"4096","data.truncation":"left",
++        "actor_rollout_ref.rollout.n":"1","actor_rollout_ref.rollout.multi_turn.enable":"false",
++        "actor_rollout_ref.rollout.calculate_log_probs":"true",
++        "actor_rollout_ref.rollout.multi_turn.tool_config_path":"null",
++        "actor_rollout_ref.rollout.temperature":"1.0","actor_rollout_ref.rollout.top_p":"1.0","actor_rollout_ref.rollout.top_k":"-1",
++        "++env.rollout.n":"8","++env.search.search_url":"http://127.0.0.1:8000/retrieve",
++        "++env.search.log_requests":"false","++env.search.timeout":"60",
++        "++env.resources_per_worker.num_gpus":"0","++env.resources_per_worker.num_cpus":"0.1",
++        "++algorithm.filter_groups.enable":"false","++algorithm.filter_groups.max_num_gen_batches":"10",
++        "++algorithm.rollout_correction":"null","++algorithm.rollout_mode":"gigpo_env"})
++    assert "++env.env_name" in opts and opts["++env.env_name"]=="search"

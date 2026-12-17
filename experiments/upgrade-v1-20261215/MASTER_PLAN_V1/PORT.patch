@@ -1,0 +1,23 @@
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -162,6 +162,9 @@
+             assert reason["read_timeout_log_lines"]>0
+             stage=3 if engine=="cw" else 0
+         elif previous_status["status"]=="environment" and previous_status.get("step") is None and "STEP: No such file or directory" in raw:
++            stage=3 if engine=="cw" else 0
++        elif previous_status["status"]=="environment" and "torch.distributed.DistNetworkError" in raw and "EADDRINUSE" in raw and not (last/"metrics.jsonl").exists():
++            stamp("PORT_RETRY "+name)
+             stage=3 if engine=="cw" else 0
+         elif not tool_failure and previous_status["status"]!="environment_retrieval_timeout":
+             return
+--- a/code/run_case.sh
++++ b/code/run_case.sh
+@@ -57,7 +57,7 @@
+ export RAY_TMPDIR="$localdir" TMPDIR="$localdir" TMP="$localdir" TEMP="$localdir"
+ export TRITON_CACHE_DIR="$localdir/triton" TORCHINDUCTOR_CACHE_DIR="$localdir/inductor"
+ export FLASHINFER_WORKSPACE_BASE="$localdir/flashinfer" SGLANG_CACHE_DIR="$localdir/sglang"
+-export SGLANG_PORT=$((31000 + SLURM_STEP_ID * 64 % 17000))
++export SGLANG_PORT=$((20100 + SLURM_STEP_ID * 16 % 8000))
+ mkdir -p "$TRITON_CACHE_DIR" "$TORCHINDUCTOR_CACHE_DIR"
+ printf '%s\n' "$localdir" >"$GO2_CASE/NODE_LOCAL_CACHE"
+ "$X" "$GO2_ROOT/code/configure.py" "$GO2_MODE" "$size" "$attempt" "$memory_stage" "$gpu_count" >"$GO2_CASE/argv"
