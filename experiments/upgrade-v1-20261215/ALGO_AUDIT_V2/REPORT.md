@@ -37,7 +37,7 @@
 | 论文原文定位 | 上游仓库文件和行号 | 实际运行文件和行号 | 一致性与训练影响 |
 | --- | --- | --- | --- |
 | §3–4.1，搜索结局和 episode 分 | Gi 的 agent_system/environments/env_package/search/third_party/skyrl_gym/envs/search/env.py:49–67、89–95，utils.py:22–96；agent_system/reward_manager/episode.py:50–79 | work/verl-agent 下同路径，同范围 | 搜索步骤奖励 0；抽取有效 answer 结束，EM 对正规化后的别名给 1，否则 0。EpisodeRewardManager 没开长度归一，在每个活跃 step 的最后有效响应 token 写同一个 R。随后可对无效步扣分，写入后的 tensor 不保证各步相同。 |
-| 式 (2)–(3)，episode 相对优势 | Gi 的 gigpo/core_gigpo.py:174–240 | work/verl-agent/gigpo/core_gigpo.py:174–240 | 同一 query uid 池中每个 traj_uid 用第一条出现的行参与均值/std；相同 R 在未扣罚时给各步同一 episode A，扣罚后各行自身的减均值计算可能不同。mean_std_norm 开启，样本 std、eps 1e−6，episode 单样本均值 0/std 1。 |
+| 式 (2)–(3)，episode 相对优势 | Gi 的 gigpo/core_gigpo.py:174–240 | work/verl-agent/gigpo/core_gigpo.py:174–240 | 同一 query uid 池中的所有步行均参与均值和样本 std。调用使用默认 compute_mean_std_cross_steps=True。128 行接线批中，此口径重算最终优势最大差为 0，每轨只取首行的口径最大差为 2.24880；相同 R 在未扣罚时给各步同一 episode A，扣罚后各行自身的减均值计算可能不同。mean_std_norm 开启，样本 std、eps 1e−6，episode 单样本均值 0/std 1。 |
 | 式 (4)–(8)，锚点、折扣和两级聚合 | Gi 的 agent_system/environments/env_manager.py:45–110、rollout_loop.py:75、180；gigpo/core_gigpo.py:72–170、243–321、355–384 | work/verl-agent 下同路径，同范围；cases/GiGPO-4B/attempt-1/RESOLVED_CONFIG.yaml:230–250 | anchor_obs 是当前行动之前的一次环境观测，首步为初始观测，后续为上一次返回。送模型的 text 另拼历史，读取上限 4 步。按题内对锚点聚组；实际 similarity=true、SequenceMatcher≥0.90，按先到代表做贪心归组，允许合并非完全相同文本。γ=.95，ω=1，step 样本 std+1e−6，单例 step 用自身均值得 0。论文式 (4) 用同一环境状态，近似分组是原脚本设置，可改变 step 归一化池。 |
 | §4.2、附录 D，动作产生和惩罚 | Gi 的 search/projection.py:20–89，verl/trainer/ppo/ray_trainer.py:200–224 | work/verl-agent/agent_system/environments/env_package/search/projection.py:20–89，verl/trainer/ppo/ray_trainer.py:200–224、1112–1117、1219–1226 | 原 parser 先裁第一个结束块，优先找首个完整 search，其次 answer；有效性计数看原输入全文。无效步在该行最后响应 token 减 .01；同一行的 step_rewards 也减 .01，此时折扣 G 已算完，因此这笔罚分不向前折扣回传。程序复放发现思考干扰，已按 STANDING_FIX 在解析入口修复，parser 和罚分函数保持逐字节一致。 |
 | 式 (8)–(9)，mask 和损失 | Gi 的 verl/trainer/ppo/core_algos.py:395–493、615–645；agent_system/multi_turn_rollout/rollout_loop.py:348–386 | work/verl-agent/verl/trainer/ppo/core_algos.py:395–493、615–645；verl/workers/actor/dp_actor.py 的 update_policy；rollout_loop.py:348–386 | 一行是一段当前生成，之前的信息为输入观测。step A 与 episode A 依响应 mask 广播，工具返回不计 loss。clip=.2，负优势 dual clip 3，low_var_kl=.001，熵 0，token-mean。式 (9) 表达对动作/步平均，代码沿用原仓库 token 口径。 |
@@ -84,3 +84,5 @@
 原始统计只附聚合与位置凭据，见 [OBSERVATIONS.json](OBSERVATIONS.json)。这些数字来自真实计算或已有回执，不以程序格式或格式成功率替代行为质量。GiGPO 和 CW 修正只改变送给动作 parser 的文本，原生采样 token、loss mask 来源、原 parser、工具名单、EM、罚分及优势代码均保留。CW 把思考前缀接回原始消息记录，避免丢失 Judge 所需的思考。修复后可能发出较少真实搜索并走出不同轨迹，旧测速不能直接把墙钟差归因给去空白。CPU 已用 128 行和 516 轮两批复放验证，GPU 检查 A 随受影响组重测记录。
 
 上游 CW 在末轮 p 非零或成功前缀全零时与论文的式 (3)–(6) 有可核验差异。EG 的真实 claim provider、真实 outcome Judge 与论文监督仍未接入。两点都没有改成其他算法或计分口径。
+
+THINK_HOLD 已撤回思考段过滤。新增的机械统计、自有 vLLM 解析路径和修正数据见 [THINK_HOLD](../SPEED_V2/THINK_HOLD/REPORT.md)。
