@@ -1,4 +1,23 @@
-# 四种方法的独立核对
+# 四种方法独立核对
+
+以下 A–H 按当前运行代码和实际导出更新，文末保留此前判断及其适用时间。[逐项源码与论文表](../ALGO_AUDIT_V2/REPORT.md)保留公式和历史行号。
+
+| 项 | 论文或官方实现 | 本地代码与实测 | 判断与证据 |
+|---|---|---|---|
+| A 思考 | CW 7c149aef 的搜索脚本未关闭 Qwen3 思考。Judge 评估 latest think | code/judge_trace.py:7–8 在 Judge 消息副本补回起始标签，动作解析仍读原始生成。训练输入实测 CW 后续轮 598/598、EG 620/620 均带开启前缀 | [生成段统计](BATCH_CHECK_4B/THINK.json)。模型自己写得短，未发现模板提前关闭 |
+| B 调用格式 | CW 的 SearchTool 提供 search(query_list)，cw_grpo.py:134–144 为 Judge 重建 JSON。EG 附录 A 使用 JSON | Qwen3.5 原生模板的 XML 函数及参数由 sglang_rollout.py:228–234、574、997 的 qwen3_coder 读取 | 接口按模型适配，CW 送 Judge 保留上游 JSON。EG 仍缺 visit，不能声称完全复现 |
+| C 历史 | verl-agent 20bd331b 的 SearchEnvironmentManager、SearchMemory、search_projection | history_length=4、max_steps=4，第 4 步最多有 3 次历史。原生动作提取不剥离思考，历史存动作和检索信息 | [上游文件逐字节比对](GI_55536/UPSTREAM.json)。思考内的标签仍可能影响提取 |
+| D 提示 | run_search.sh 采用 4,096 + left，单步 512 | 55,536 + error，单次 10,000。超限在发送前拦截 | 用户指定偏离。[配置和分布](GI_55536/PROMPTS.json)。没有原版零截断率的实测证明 |
+| E 检索 | CW SearchTool 和 GiGPO env.search.topk 均为 3 | CW 走 tool response。GiGPO 保留 JSON 序列化及 information 包装，search.py:232。共用 Flat 检索 | [转义诊断](GI_PROMPT_DIAG/RETRIEVAL.md)。不改 Unicode 转义 |
+| F 结局 | CW 的 search_r1_like_qa_em.py:23–49、66–128 与 GiGPO 的 skyrl_gym/envs/search/utils.py:22–79 | GRPO naive 与 CW 经 searchR1_nq 分派。GiGPO 环境对拼接历史取最后答案，episode 奖励在各步行归一 | 归一化和 EM 核心相同，答案提取范围及格式回退有别。不能互换 |
+| G EG | [论文式 5–16 与附录 A、D、F](https://arxiv.org/html/2610.25269v1)，无官方仓库 | eg_recipe.py:16–63、65–113 实现首次支持、折扣 0.95、终点 −1 不反传、三级回退、权重 0.5、裁剪 5 和序列均值，无 KL。eg_edges.py:42–72、91–97 处理无效行和全局分母 | [真实批次和边界](BATCH_CHECK_4B/REPORT.md)。M1=4、样本标准差、eps=0 是实现选择。仅占位证据。实测批次结局 Judge 开思考，[后续两种 Judge 已关](EG_JUDGE_OFF/REPORT.md) |
+| H 更新 | CW 原 32 题、mini 8、一次 epoch 为 4 次更新。GiGPO 上游按步行划 mini，不能从轨迹条数唯一推知更新次数 | 本地 GRPO、CW、EG 为 16 题、n=8、mini 8、epoch 1，完整有效批每步 2 次。GiGPO 两步均小于 512 行，每步一次。dp_actor.py:449–475、601 | 前三项按配置与有效批推导。GiGPO 以每卡实际分组记录核对。[两步计时](GI_55536/REPORT.md) |
+
+当前 GiGPO 只补到四卡倍数，折扣后复制，每 16 行一个虚拟组，用实际组数作分母。此前保留固定分母的建议已由用户决定取代。检查 B 的 GiGPO 存档来自 WIRING_DUMP_V1，不覆盖本轮迁移的全部路径。
+
+## 以下为最初审计快照，配置更新以 A–H 为准
+
+### 四种方法的独立核对
 
 采用固定提交的更新路径。相同权重下能省一次读取，不足以证明可以换掉 PPO 分母。GiGPO 必须保留随行重算值，详见 [OLD_POLICY.md](OLD_POLICY.md)。
 

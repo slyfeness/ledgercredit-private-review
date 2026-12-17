@@ -1,0 +1,11 @@
+--- a/code/gi_adapter.py
++++ b/code/gi_adapter.py
+@@ -111,6 +111,8 @@
+     keep=data["response_mask"].bool()
+     val=masked_stats((data["rollout_log_probs"][keep].double()-data["old_log_probs"][keep].double()).abs())
+     jappend("delta-pre-update.jsonl",{"step":int(step),**val})
++    from gi_top20 import top20
++    jappend("gi-top20.jsonl",{"step":int(step),"rows":top20(batch,step)})
+     if not(val["mean"]<=0.03 and val["p95"]<=0.15):
+         raise FloatingPointError("GO2_NUMERIC_STOP GiGPO")
+ 
