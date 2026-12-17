@@ -1,0 +1,67 @@
+--- a/code/eg_outcome.py
++++ b/code/eg_outcome.py
+@@ -53,7 +53,24 @@
+     return body
+ 
+ 
+-def local_client():
++WORKERS = 32
++
++def reply(choice, parser):
++    from judge_d import from_choice, tokenizer
++    ids = choice["token_ids"]
++    tok = tokenizer()
++    if tok.token_to_id("</think>") in ids:
++        return from_choice(choice, parser)[0]
++    if choice["message"].get("reasoning") or choice["message"].get("reasoning_content"):
++        raise RuntimeError("EG Judge unexpectedly split reasoning")
++    if not ids or choice["finish_reason"] != "stop":
++        return ""
++    if ids[-1] in (tok.token_to_id("<|im_end|>"), tok.token_to_id("<|endoftext|>")):
++        ids = ids[:-1]
++    return tok.decode(ids, skip_special_tokens=False)
++
++
++def local_client(parser=parse):
+     base = urlsplit(os.environ["CW_JUDGE_URL"])
+     if (base.scheme != "http" or base.hostname != "127.0.0.1" or
+             base.path.rstrip("/") != "/v1" or base.port in (None, 8000) or
+@@ -62,10 +79,8 @@
+     def request(prompt):
+         payload = {"model": MODEL, "temperature": 0.0,
+                    "messages": [{"role": "user", "content": prompt}]}
+-        use_d=os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/bench/")
+-        if use_d:
+-            payload["return_token_ids"]=True
+-        conn = HTTPConnection("127.0.0.1", base.port, timeout=180)
++        payload.update(return_token_ids=True, chat_template_kwargs={"enable_thinking": False})
++        conn = HTTPConnection("127.0.0.1", base.port, timeout=None)
+         try:
+             conn.request("POST", "/v1/chat/completions", json.dumps(payload).encode(),
+                          {"Content-Type": "application/json"})
+@@ -73,10 +88,7 @@
+             if res.status != 200:
+                 raise HTTPException(str(res.status))
+             response = json.loads(res.read())
+-            if use_d:
+-                from judge_d import from_choice
+-                return from_choice(response["choices"][0], parse)[0]
+-            return response["choices"][0]["message"]["content"]
++            return reply(response["choices"][0], parser)
+         finally:
+             conn.close()
+     return request
+@@ -115,11 +127,11 @@
+         body = final_body(batch, i, tokenizer)
+         return ask(prompt.format(question=question, response=body, correct_answer=gold), request)
+     t = monotonic()
+-    with ThreadPoolExecutor(max_workers=min(len(batch), 32)) as pool:
++    with ThreadPoolExecutor(max_workers=min(len(batch), WORKERS)) as pool:
+         results = list(pool.map(run, range(len(batch))))
+     reasons=[None if s is not None else (e[0] if e[0] in ("timeout","tool_failure") else "judge_unrecoverable") for s,e in results]
+     audit = {"step": int(step), "seconds": monotonic()-t, "prompt_sha256": FIG6_SHA,
+-             "evidence":"PLACEHOLDER", "model":MODEL,
++             "enable_thinking":False, "workers":WORKERS, "read_timeout":None, "evidence":"PLACEHOLDER", "model":MODEL,
+              "attempts": sum(len(e)+int(s is not None) for (s,e),reason in zip(results,reasons) if reason not in ("timeout","tool_failure")),
+              "causes":dict(Counter(filter(None,reasons))),
+              "excluded": [i for i,(s,e) in enumerate(results) if s is None],

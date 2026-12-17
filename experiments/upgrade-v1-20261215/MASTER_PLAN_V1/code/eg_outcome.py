@@ -53,7 +53,24 @@ def final_body(batch, i, tokenizer):
     return body
 
 
-def local_client():
+WORKERS = 32
+
+def reply(choice, parser):
+    from judge_d import from_choice, tokenizer
+    ids = choice["token_ids"]
+    tok = tokenizer()
+    if tok.token_to_id("</think>") in ids:
+        return from_choice(choice, parser)[0]
+    if choice["message"].get("reasoning") or choice["message"].get("reasoning_content"):
+        raise RuntimeError("EG Judge unexpectedly split reasoning")
+    if not ids or choice["finish_reason"] != "stop":
+        return ""
+    if ids[-1] in (tok.token_to_id("<|im_end|>"), tok.token_to_id("<|endoftext|>")):
+        ids = ids[:-1]
+    return tok.decode(ids, skip_special_tokens=False)
+
+
+def local_client(parser=parse):
     base = urlsplit(os.environ["CW_JUDGE_URL"])
     if (base.scheme != "http" or base.hostname != "127.0.0.1" or
             base.path.rstrip("/") != "/v1" or base.port in (None, 8000) or
@@ -62,7 +79,8 @@ def local_client():
     def request(prompt):
         payload = {"model": MODEL, "temperature": 0.0,
                    "messages": [{"role": "user", "content": prompt}]}
-        conn = HTTPConnection("127.0.0.1", base.port, timeout=180)
+        payload.update(return_token_ids=True, chat_template_kwargs={"enable_thinking": False})
+        conn = HTTPConnection("127.0.0.1", base.port, timeout=None)
         try:
             conn.request("POST", "/v1/chat/completions", json.dumps(payload).encode(),
                          {"Content-Type": "application/json"})
@@ -70,7 +88,7 @@ def local_client():
             if res.status != 200:
                 raise HTTPException(str(res.status))
             response = json.loads(res.read())
-            return response["choices"][0]["message"]["content"]
+            return reply(response["choices"][0], parser)
         finally:
             conn.close()
     return request
@@ -109,19 +127,22 @@ def adjudicate(batch, tokenizer, step, dp, request=None):
         body = final_body(batch, i, tokenizer)
         return ask(prompt.format(question=question, response=body, correct_answer=gold), request)
     t = monotonic()
-    with ThreadPoolExecutor(max_workers=min(len(batch), 32)) as pool:
+    with ThreadPoolExecutor(max_workers=min(len(batch), WORKERS)) as pool:
         results = list(pool.map(run, range(len(batch))))
     reasons=[None if s is not None else (e[0] if e[0] in ("timeout","tool_failure") else "judge_unrecoverable") for s,e in results]
     audit = {"step": int(step), "seconds": monotonic()-t, "prompt_sha256": FIG6_SHA,
-             "evidence":"PLACEHOLDER", "model":MODEL,
+             "enable_thinking":False, "workers":WORKERS, "read_timeout":None, "evidence":"PLACEHOLDER", "model":MODEL,
              "attempts": sum(len(e)+int(s is not None) for (s,e),reason in zip(results,reasons) if reason not in ("timeout","tool_failure")),
              "causes":dict(Counter(filter(None,reasons))),
              "excluded": [i for i,(s,e) in enumerate(results) if s is None],
              "rows":[{"row":i,"outcome":s,"errors":e} for i,(s,e) in enumerate(results)]}
     path = Path(os.environ["GO2_CASE"]) / f"eg-outcome-{step}.json"
-    path.write_text(json.dumps(audit, indent=2)+"\n")
+    record_start = monotonic()
     scores = torch.tensor([[s if s is not None else 0.] for s,_ in results], dtype=torch.float32)
     eg_placeholder(batch, scores)
     for a,reason in zip(batch.non_tensor_batch['eg_annotation'],reasons,strict=True):
         a["exclusion"]=reason
+    audit["placeholder_s"]=monotonic()-record_start
+    audit["devices"]=sorted({str(x.device) for x in batch.batch.values() if isinstance(x,torch.Tensor)})
+    path.write_text(json.dumps(audit, indent=2)+"\n")
     return batch
