@@ -1,0 +1,32 @@
+--- a/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
++++ b/work/CW-GRPO/verl/trainer/ppo/ray_trainer.py
+@@ -1264,7 +1264,16 @@
+                         batch.batch["token_level_scores"] = reward_tensor
+ 
+                         if reward_extra_infos_dict:
+-                            batch.non_tensor_batch.update({k: np.array(v) for k, v in reward_extra_infos_dict.items()})
++                            # CW prefixes have a different number of rounds for each trajectory.
++                            # Preserve the original list and its order, even for rectangular batches.
++                            def pack_reward_info(k, v):
++                                if k != "judge_results":
++                                    return np.array(v)
++                                rows = np.empty(len(v), dtype=object)
++                                for idx, row in enumerate(v):
++                                    rows[idx] = row
++                                return rows
++                            batch.non_tensor_batch.update({k: pack_reward_info(k,v) for k,v in reward_extra_infos_dict.items()})
+ 
+                         # compute rewards. apply_kl_penalty if available
+                         if self.config.algorithm.use_kl_in_reward:
+--- a/code/resume.py
++++ b/code/resume.py
+@@ -166,6 +166,9 @@
+         elif previous_status["status"]=="environment" and "torch.distributed.DistNetworkError" in raw and "EADDRINUSE" in raw and not (last/"metrics.jsonl").exists():
+             stamp("PORT_RETRY "+name)
+             stage=3 if engine=="cw" else 0
++        elif previous_status["status"]=="unclassified" and mode=="CW-GRPO" and "np.array(v) for k, v in reward_extra_infos_dict" in raw and "ValueError: setting an array element with a sequence" in raw and not (last/"metrics.jsonl").exists():
++            stamp("RAGGED_METADATA_RETRY "+name)
++            stage=3
+         elif not tool_failure and previous_status["status"]!="environment_retrieval_timeout":
+             return
+     for attempt in range(len(previous)+1,5):

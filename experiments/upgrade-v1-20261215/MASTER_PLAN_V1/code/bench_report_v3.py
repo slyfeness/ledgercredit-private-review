@@ -60,12 +60,23 @@ for t,peak,r in zip(stats,peaks,receipt):
        parse_failures=sum(e['parse_success'].count(False) for e in events),fallback=sum(e['fallback_zero'] for e in events),
        request_errors=sum('request_exception_type' in a for e in events for a in e['attempts']))
   attempts=[a for e in events for a in e['attempts']]
+  responses=[a['response']['choices'][0] for a in attempts if 'response' in a and a['response'].get('choices')]
+  j=t['judge_counts']
+  j['empty_content']=sum(not c['message'].get('content') for c in responses)
+  j['finish']=dict(Counter(c.get('finish_reason') for c in responses))
+  j['parser_returned_none']=j['parse_failures']
+  j['response_without_parser_result']=len(attempts)-j['request_errors']-sum(len(e['parse_success']) for e in events)
+  j['parse_failures']+=j['response_without_parser_result']
+  j['fallback_by_round']=dict(Counter(e['round_index'] for e in events if e['fallback_zero']))
+  j['rows_with_fallback']=len(set(e['reward_batch_row'] for e in events if e['fallback_zero']))
   if attempts:
    t['judge_counts']['wall_seconds']=max(x['start']+x['seconds'] for x in attempts)-min(x['start'] for x in attempts)
   print(t['judge_counts'])
  print(t['step'],t['timings']['step'],t['logprob'],peak,t['within_update'])
 errors=Counter()
+unknown=0
 for line in (d/'train.raw').open(errors="replace"):
+ if "Generated tool name is unavailable in the configured tool map" in line:unknown+=1
  if "Error: 'query_list'" in line:
   try:v=ast.literal_eval(line.split('Received parameters: ',1)[1]).get('query_list')
   except:errors['cannot_read']+=1;continue
@@ -77,5 +88,11 @@ out=dict(profile=sys.argv[1],method=sys.argv[2],parse='native',stop='fixed',sett
          result=json.loads((d/'STATUS.json').read_text()),stats=stats,
          retrieval=get('retrieval-residency.jsonl'),eos=end,tool_arg_error=errors,
          export=json.loads((d/'DUMP_DONE.json').read_text()) if (d/'DUMP_DONE.json').exists() else None)
+if not sys.argv[2].startswith('GiGPO-'):
+ parsed=[x for x in turns if x.get('kind')=='parsed']
+ usable=sum(x['usable'] for x in parsed)
+ recognized=sum(x['recognized'] for x in parsed)
+ out['call_totals']=dict(recognized=recognized,named=usable+unknown,usable=usable,unregistered=unknown,unregistered_share=unknown/(usable+unknown) if usable+unknown else None,decode_failed=recognized-usable-unknown)
+ print('tool names',out['call_totals'])
 target=Path('staging/master_plan_v1')/('BENCH-'+sys.argv[1]+'-'+sys.argv[2]+'.json')
 target.write_text(json.dumps(out,indent=2,allow_nan=False)+'\n')
