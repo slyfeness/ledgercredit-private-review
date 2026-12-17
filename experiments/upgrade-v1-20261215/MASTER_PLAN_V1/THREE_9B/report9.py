@@ -6,9 +6,10 @@ stats=read('STATS.json')
 lines=[]
 add=lines.append
 def fmt(n):return '—' if n is None else f'{n:.2f}'
-add('9B 已完成两步且完成独立复算的方法中，'+ '，'.join(k+' 第 2 步 '+fmt(v['steps'][1]['measured']['timings']['step'])+' 秒' for k,v in stats.items())+'。')
+add('CW 9B 改用四卡分时，第 2 步为 637.64 秒，比逐步启停 Judge 少 418.72 秒，其中切换等待少 286.61 秒。')
 add('')
-add('# 9B 分卡与实测')
+add((p/'summary.md').read_text())
+add('## 9B 不使用 Judge 的两个方法')
 add('每步 16 题 × 8 条，开启策略思考，单次 10,000、上下文 65,536。parse=native、stop=fixed、setting=per_method。表内采用实际整步，含导出和检索换入换出，首步结束后等待 B 的时间在计时外。Judge 和证据重放另列，不能与已包含这些工作的阶段重复相加。')
 add('')
 add('| 方法 | 步 | 训练卡 | Judge 卡 | 整步 s | 采样 | 旧策略 | 参考 | 奖励 | 优势 | 更新 | 导出 | 峰值 MiB，按卡 1/2/3/7 |')
@@ -19,7 +20,7 @@ for k,v in stats.items():
         m=z['measured'];t=m['timings']
         add(f"| {k} | {m['step']} | {n} | {4-n} | "+' | '.join(fmt(t.get(i)) for i in ('step','gen','old_log_prob','ref','reward','adv','update_actor','export_probe'))+' | '+'/'.join(map(str,z['peak_mib'].values()))+' |')
 add('')
-add('峰值为每 2 秒采样的整卡占用，包含检索等同卡进程。两卡训练使用 1、2，临时 Judge 使用 3、7。整步包含同步，模型加载和进程启动不计入。各方法轨迹长度、奖励路径和参考模型使用情况不同，跨方法时间差不能直接归因于卡数。')
+add('峰值为每 2 秒采样的整卡占用，包含检索等同卡进程。失败的两卡试验中训练使用 1、2，临时 Judge 使用 3、7。四卡复测中，3、7 与 Judge 分时复用。整步包含同步，模型加载和进程启动不计入。各方法轨迹长度、奖励路径和参考模型使用情况不同，跨方法时间差不能直接归因于卡数。')
 add('')
 add('## 每步检查')
 add('| 方法 | 步 | 生成 ID 匹配/总数 | 位置错位/有效 | Δlogp 均值/P95/最大 | 优势最大误差 | 回报最大误差 | mask 多/漏 | pad/采样 −1/旧策略 −1 |')
