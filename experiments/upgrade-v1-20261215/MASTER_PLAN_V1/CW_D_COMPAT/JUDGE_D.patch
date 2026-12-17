@@ -1,0 +1,105 @@
+--- a/code/services.sh
++++ b/code/services.sh
+@@ -43,5 +43,9 @@
+     assert args[args.index("--gpu-memory-utilization")+1]=="0.90"
+     args[args.index("--gpu-memory-utilization")+1]="0.78"
+     print("TP2 temporary Judge utilization=0.78. GPU Flat reserves 9.05 GiB per card.",flush=True)
++    pos=args.index("--reasoning-parser")
++    assert args[pos+1]=="qwen3"
++    del args[pos:pos+2]
++    print("CW/EG temporary Judge D: server reasoning parser disabled",flush=True)
+ os.execv(args[0],args)
+ PY
+--- a/code/wire_hook.py
++++ b/code/wire_hook.py
+@@ -73,13 +73,26 @@
+         import time
+         start=time.time()
+         try:
++            use_d=os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/bench/")
++            if use_d:
++                kw["extra_body"]=dict(kw.get("extra_body") or {},return_token_ids=True)
+             ans=create(*a,**kw)
+         except Exception as exc:
+             if hasattr(_local,"attempts"):
+                 _local.attempts.append({"request_exception_type":type(exc).__name__,"status_code":getattr(exc,"status_code",None),"start":start,"seconds":time.time()-start})
+             raise
++        saved=ans.model_dump(mode="json")
++        event={"response":saved,"start":start,"seconds":time.time()-start}
+         if hasattr(_local,"attempts"):
+-            _local.attempts.append({"response":ans.model_dump(mode="json"),"start":start,"seconds":time.time()-start})
++            _local.attempts.append(event)
++        if use_d:
++            from judge_d import from_choice
++            text,meta=from_choice(saved["choices"][0],parse)
++            event["D"]=meta
++            # Leave the response and audit record untouched. Give the original
++            # llm_judge an independent response with only the final body.
++            ans=ans.model_copy(deep=True)
++            ans.choices[0].message.content=text
+         return ans
+     api.create=call
+     parse=original.__globals__["_parse_round_response"]
+--- a/code/eg_outcome.py
++++ b/code/eg_outcome.py
+@@ -62,6 +62,9 @@
+     def request(prompt):
+         payload = {"model": MODEL, "temperature": 0.0,
+                    "messages": [{"role": "user", "content": prompt}]}
++        use_d=os.environ.get("GO2_FAST_PROFILE","").startswith("master-v1/bench/")
++        if use_d:
++            payload["return_token_ids"]=True
+         conn = HTTPConnection("127.0.0.1", base.port, timeout=180)
+         try:
+             conn.request("POST", "/v1/chat/completions", json.dumps(payload).encode(),
+@@ -70,6 +73,9 @@
+             if res.status != 200:
+                 raise HTTPException(str(res.status))
+             response = json.loads(res.read())
++            if use_d:
++                from judge_d import from_choice
++                return from_choice(response["choices"][0], parse)[0]
+             return response["choices"][0]["message"]["content"]
+         finally:
+             conn.close()
+--- /dev/null
++++ b/code/judge_d.py
+@@ -0,0 +1,38 @@
++"""Qwen Judge transport only. Preserve the official prompt, parsers and retry policies."""
++import os
++from functools import lru_cache
++
++@lru_cache(maxsize=1)
++def tokenizer():
++    from tokenizers import Tokenizer
++    from pathlib import Path
++    home=Path(os.environ.get("b","/file_storage01/home/weiyu/lanyi"))
++    return Tokenizer.from_file(str(home/"models/Qwen3.8-27B/tokenizer.json"))
++
++def answer(ids,finish,parse,tok=None):
++    if not ids or finish!="stop":return "",{"status":"incomplete"}
++    if tok is None:tok=tokenizer()
++    if ids[-1] in {tok.token_to_id('<|im_end|>'),tok.token_to_id('<|endoftext|>')}:ids=ids[:-1]
++    end=tok.token_to_id('</think>')
++    cuts=[i for i,x in enumerate(ids) if x==end]
++    info={"ends":len(cuts)}
++    candidates=[]
++    for pos in cuts:
++        text=tok.decode(ids[pos+1:],skip_special_tokens=False)
++        result=parse(text)
++        if result is not None:candidates.append((pos,result,text))
++    info["valid"]=len(candidates)
++    if not candidates:return "",dict(info,status="unparsed")
++    if any(hit[1]!=candidates[0][1] for hit in candidates[1:]):
++        return "",dict(info,status="conflict")
++    # Same parsed object, including analysis if present. Minimize the preamble.
++    pos,_,body=candidates[-1]
++    return body,dict(info,status="ok",cut=pos)
++
++def from_choice(choice,parse):
++    message=choice["message"]
++    if message.get("reasoning") or message.get("reasoning_content"):
++        raise RuntimeError("Judge service unexpectedly split reasoning")
++    ids=choice["token_ids"]
++    if not ids:raise RuntimeError("Missing raw Judge token IDs")
++    return answer(ids,choice["finish_reason"],parse)

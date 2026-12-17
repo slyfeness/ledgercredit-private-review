@@ -10,3 +10,5 @@
 |EG-GRPO|证据|真实证据匹配和 search / visit|PLACEHOLDER 证据，只有 search，暂不启用证据 Judge|用户限定流程验证，不能作为完整论文复现或正式比较|[接口](code/eg_outcome.py)|
 |EG-GRPO|检查 A|采样分布与重算对照|保留 top_p=0.95、top_k=20、presence_penalty=1.1|logprob 对照失败，未更新。没有改参数或放宽阈值|[中断读数](EG_STOP.json)|
 |GiGPO|旧策略与行平衡|verl-agent 重算并使用缓存的 old_log_probs，按序列长度均衡|接入中保留该逻辑，未走 CW 单 mini 的 detach 替代路径|同一个旧策略，不能用当前策略冒充历史值。尚未完成 GPU 迁移验收|[代码对照](OLD_POLICY.md) · [补丁](GI_ENGINE.patch)|
+|CW-GRPO|Judge 客户端分段 D|gpt-oss-120b|Judge 模型由 gpt-oss-120b 换成 Qwen3.8-27B 开思考；为避免服务端把 trace 中引用的 <think> 误当成思考边界，改为在客户端按 Judge 自身的思考结束标记切分，提示词和 JSON 解析规则不变|分段与重试可能影响实际得分，不改奖励公式|[同回复逐次验证](CW_D_COMPAT/PAIRED.json)|
+|EG-GRPO|结局 Judge 客户端分段 D|附录 F 判分|与 CW 共用不分段的临时服务和客户端闭标签候选规则，候选由 EG 原版 correct 标签解析器验证|不改变结局提示词、失败重试与剔除规则，未启用证据 Judge|[客户端验证](CW_D_COMPAT/TESTS.json)|
