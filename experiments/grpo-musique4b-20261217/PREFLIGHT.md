@@ -1,6 +1,6 @@
 # MuSiQue · GRPO 4B 开跑前核对
 
-已保留旧流水线，按题豁免后 1,664 个标准答案及 732 个别名误拦 0，原 16 个并列候选全部拦截。此页只记录预检。
+已保留旧流水线，按题豁免后 1,664 个标准答案及 732 个别名误拦 0，原 16 个并列候选全部拦截。第 0 步验证同时记录原版 EM 和 27B，比较后先暂停，未决定奖励前不采样训练题。
 
 ## 训练池与判分
 
@@ -29,14 +29,14 @@
 | 采样 | 开思考，T=1，top_p=1，top_k=−1，10 轮 | 唯一轮数变化为 20，记录到达第 10、20 轮的比例。原生解析，双停止符，单次 10,000，总 65,536 |
 | 检索 | Wiki‑18，E5-base-v2，GPU Flat 分片，Top‑3 | 工具配置字节一致。查询编码最长 256，无单篇 512 截断。沿用原语料完整段落和索引换入换出。未引入 BCP 多副本、并行 FAISS 或提前返回错误 |
 | 判分 | EM | 27B 双 TP2 分时，关思考、温度 0、一次判定，判完休眠。保留答案抽取和原标签惩罚。EM 仅记录 |
-| 步数 | 2，关闭验证与保存 | 100，第 0 步先验，之后每 10 步验证 64×4，按 32 题分两批。每 20 步保存，保留最新优化器 |
+| 步数 | 2，关闭验证与保存 | 计划 100，第 0 步先验并暂停，放行后每 10 步验证 64×4，按 32 题分两批。每 20 步保存，保留最新优化器 |
 | 数据 | 截取的 32 题 | 相同预处理模板，按上表生成，种子 42，传入 MuSiQue 原 ID。原始题目、判分与轨迹只留在集群 |
 
 监控按步写入 monitor.jsonl，训练和验证单列。交卷数为零时条件正确率留空。每题成本按该题全部采样合计，另给单轨迹均值。10 步移动平均在第 10 步首次给出。每 10 步生成累计图，每次验证保留题号和各步 0–4 命中数。归档 BCP 128 条离线复放，结束原因全部对齐，奖励张量逐位相同。图与跨步表通过模拟数据测试。检查 A 和 B 的实训数值待本次运行。
 
 ## 文件与哈希
 
-Wiki‑18 与 Flat 使用 12 月 11 日冻结清单。索引下表采用原清单哈希，本轮重算尚在进行，启动前必须一致。其余路径为本轮读数，脚本如无独立的历史哈希，仅列当前值，不推断逐字一致。
+Wiki‑18 与 Flat 使用 12 月 11 日冻结清单。索引已在本轮重算一致。其余路径为本轮读数，脚本如无独立的历史哈希，仅列当前值，不推断逐字一致。
 
 | 路径 | SHA-256 |
 |---|---|
@@ -58,8 +58,8 @@ Wiki‑18 与 Flat 使用 12 月 11 日冻结清单。索引下表采用原清�
 | /file_storage01/home/weiyu/lanyi/data/searchr1_wiki18_e5/e5_Flat.index | 69c98463fdb41fc08737d88513c597725f311c44f7ba6dca4b05d8c7c658d166 |
 | /file_storage01/home/weiyu/lanyi/data/musique_ans_v1.0/musique_ans_v1.0_train.jsonl | 83a75b1e11e4e9bb8f8308e72ac40ca617ae4431b3a0d955b61cab259248490a |
 | /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/preflight/RESOLVED_CONFIG.yaml | 542e6349e1660521e6960199e9814850b2f7c61b2ffe61635f122aeb1aa00d7e |
-| /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/judges.py | 7c90c1f62752fff5534ae786af89aea3bf4be2a51f426c4d53c2a6b64f8adced |
-| /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/control.py | b913286dec72044051b889514dfe515df155b782ddaf653ea4101e9529829007 |
+| /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/judges.py | ebc4b47ded157825c43e3358d0c04884400717686138b59ba8e28915e82ac4c7 |
+| /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/control.py | 9e640d859ce66fb206dff94607777b9f32fcce0410e40f4697514f0cef919699 |
 | /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/configure.py | a0d170272c88f60af3203bb4787009307807bae3625a7f34e740d4b8c603032c |
 | /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/actual.sh | ce0b5e37bb8ff2eaba21dc21e3a68dddf1ba32402e20ae5ead446d8473813b05 |
 | /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/train.sh | dc437b594f57604708fae538b9aedb884f18cbb3dbbc5684efb25797f35d67b3 |
@@ -67,8 +67,10 @@ Wiki‑18 与 Flat 使用 12 月 11 日冻结清单。索引下表采用原清�
 | /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/search.yaml | c5edaa988886c89c0f0404cf33b5b21713c02b655d73a06baf884e97e1f4d940 |
 | /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/observe.py | 66725f40ed775a450cf247b272521fe616d70798e85bdf940a96113d3eea4853 |
 | /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/bcp_monitor.py | 426ba9e6c0f8a7edd0b927843418b5074d442858c7acac71acd545f10297d391 |
-| /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/bcp_panel.py | 1cf94882c69da5a0b34cda6f6892c5acd6e3b60d7869a1b6b9fac67701c54b85 |
+| /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/bcp_panel.py | 9c0ff66127a26426bc463aad87424e224127df207677aacf521376f7179e7a27 |
 | /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/monitor_safety.py | a79f7ae889c61b1781da22d129a579603726f1b48a10c344ac4822a3ac56d252 |
 | /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/split.json | e52d962e4d4ab54d1545a5db5d7a43649b750a2946da3d00dd79ed702cbc7563 |
 | /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/train.parquet | 8cb58123b02064e54fcc7eb8d5d5a2f8c39a1527f5cc65426c4cc20c4a9fc124 |
 | /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/val.parquet | 1c9262ea04708fe139ac251b206641d1529ae986838c87a22d120df0d836bc5b |
+| /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/after_val0.py | 0975a73864803dae746d129bba427bfae9daeb6463628db791bbba605f8fe3d0 |
+| /file_storage01/home/weiyu/lanyi/projects/ledger-grpo-pilot/grpo-musique4b-20261217/verl/trainer/ppo/ray_trainer.py | 1699c2cdb2877ef581fc8f4b5fbadfd9757c26bac90e16e6472ccd70432675c3 |
