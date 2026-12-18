@@ -1,8 +1,10 @@
 # CW Judge 的温度与耗时
 
+用户最终决定保留温度 0。CW Judge 继续使用本地 Qwen3.8-27B 开思考，沿用 D 解析及原重试规则。客户端只指定 `temperature=0.0`，不覆盖 top_p、top_k 或其他采样参数。 [回退补丁](cw-temperature.patch) · [离线请求核验](CW_TRANSPORT.json) · [温度 1 历史补丁](https://github.com/slyfeness/ledgercredit-private-review/blob/2545a744880cbc0abda0127167cc8cc81bef9965/experiments/upgrade-v1-20261215/MASTER_PLAN_V1/THREE_9B/cw-temperature.patch)
+
 ## 原设置
 
-CW 7c149aef 的 verl/workers/reward_manager/llm_judge.py 第 138 行指定温度 0。训练的 RESOLVED_CONFIG.yaml 将 max_llm_judge_workers 解析为 128，实际重叠请求峰值 128。未指定 max_tokens，也没有额外思考预算。每个任务可因解析失败重试，最终回落与模型实际给出零分分开计数。所有统计来自本地 27B Judge，使用 D 解析。
+CW 7c149aef 的 verl/workers/reward_manager/llm_judge.py 上游第 136 行、本地第 138 行指定温度 0。训练的 RESOLVED_CONFIG.yaml 将 max_llm_judge_workers 解析为 128，实际重叠请求峰值 128。未指定 max_tokens，也没有额外思考预算。每个任务可因解析失败重试，最终回落与模型实际给出零分分开计数。所有统计来自本地 27B Judge，使用 D 解析。
 
 | 运行 | 步 | 任务 | 含重试回复 | 峰值并发 | 回复 token 中位/P95/最大 | 缺结束标记 | 重复 ≥32 / ≥128 | 最终回落 | 含重试跨度 s |
 |---|---:|---:|---:|---:|---|---:|---:|---:|---:|
@@ -65,5 +67,3 @@ EG 的结局与证据请求均保持 temperature=0、enable_thinking=false，见
 | cycle-cw9-1 | 91 | 0 | 550 | stop | 4.06% | False | unparsed |
 
 本轮最长请求位于 cycle-cw9 第 2 步、行索引 21、轮索引 1，18,667 token、523.05 秒，正常闭合且 D 解析成功。末尾 200 token 的重复四元组比例 1.52%，未见 128 token 非重叠重复。原设置同一输入为 5,014 token、261.96 秒。未闭合和长重复需分别统计。对新设置只做单次判分，没有进行重试，不能据此报告新设置最终回落率。
-
-新设置仅作用于后续 CW 评分请求。训练和历史表均保留原温度。见[客户端补丁](cw-temperature.patch)。

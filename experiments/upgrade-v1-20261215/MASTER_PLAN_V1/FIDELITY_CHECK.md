@@ -4,6 +4,7 @@
 
 | 项 | 论文或官方实现 | 本地代码与实测 | 判断与证据 |
 |---|---|---|---|
+| CW Judge 温度 | [CW 7c149aef 第 136 行](https://github.com/zsxmwjz/CW-GRPO/blob/7c149aefbec844f5a374f6d0b3a0e09ac6b92994/verl/workers/reward_manager/llm_judge.py#L130-L137) 指定 `temperature=0.0` | 本地 llm_judge.py 第 132–139 行的请求块与上游第 130–137 行逐字节一致。用户最终决定保留温度 0。CW Judge 继续使用本地 Qwen3.8-27B 开思考，沿用 D 解析及原重试规则。客户端只指定 `temperature=0.0`，不覆盖 top_p、top_k 或其他采样参数。 | 900 份同输入首答对照中，温度 0 与 Qwen 推荐参数组（温度 1.0）的解析率分别为 864/900（96.00%）和 850/900（94.44%），未闭合思考 1 和 4 份，四批评分跨度合计 1,443.73 和 1,542.68 秒。推荐组更慢，未采用。两组调度和缓存条件不同，耗时差不能单独归因于温度。 [核验记录](THREE_9B/CW_TRANSPORT.json) · [对照](THREE_9B/JUDGE_TEMP.md) |
 | A 思考 | CW 7c149aef 的搜索脚本未关闭 Qwen3 思考。Judge 评估 latest think | code/judge_trace.py:7–8 在 Judge 消息副本补回起始标签，动作解析仍读原始生成。训练输入实测 CW 后续轮 598/598、EG 620/620 均带开启前缀 | [生成段统计](BATCH_CHECK_4B/THINK.json)。模型自己写得短，未发现模板提前关闭 |
 | B 调用格式 | CW 的 SearchTool 提供 search(query_list)，cw_grpo.py:134–144 为 Judge 重建 JSON。EG 附录 A 使用 JSON | Qwen3.5 原生模板的 XML 函数及参数由 sglang_rollout.py:228–234、574、997 的 qwen3_coder 读取 | 接口按模型适配，CW 送 Judge 保留上游 JSON。EG 仍缺 visit，不能声称完全复现 |
 | C 历史 | verl-agent 20bd331b 的 SearchEnvironmentManager、SearchMemory、search_projection | history_length=4、max_steps=4，第 4 步最多有 3 次历史。原生动作提取不剥离思考，历史存动作和检索信息 | [上游文件逐字节比对](GI_55536/UPSTREAM.json)。思考内的标签仍可能影响提取 |

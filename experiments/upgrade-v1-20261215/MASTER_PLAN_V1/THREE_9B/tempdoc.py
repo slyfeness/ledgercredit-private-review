@@ -7,7 +7,7 @@ def read(k):return json.loads((o/k).read_text())
 a=read('CW_T0.json')
 files=['tempdoc.py','CW_T0.json','JUDGE_TEMP.md','jstats.py']
 names={'CW9':'9B 休眠','CW9cold':'9B 逐步启停','CW4':'4B 休眠'}
-table=['# CW Judge 的温度与耗时','','## 原设置','','CW 7c149aef 的 verl/workers/reward_manager/llm_judge.py 第 138 行指定温度 0。训练的 RESOLVED_CONFIG.yaml 将 max_llm_judge_workers 解析为 128，实际重叠请求峰值 128。未指定 max_tokens，也没有额外思考预算。每个任务可因解析失败重试，最终回落与模型实际给出零分分开计数。所有统计来自本地 27B Judge，使用 D 解析。','',
+table=['# CW Judge 的温度与耗时','','## 原设置','','CW 7c149aef 的 verl/workers/reward_manager/llm_judge.py 上游第 136 行、本地第 138 行指定温度 0。训练的 RESOLVED_CONFIG.yaml 将 max_llm_judge_workers 解析为 128，实际重叠请求峰值 128。未指定 max_tokens，也没有额外思考预算。每个任务可因解析失败重试，最终回落与模型实际给出零分分开计数。所有统计来自本地 27B Judge，使用 D 解析。','',
 '| 运行 | 步 | 任务 | 含重试回复 | 峰值并发 | 回复 token 中位/P95/最大 | 缺结束标记 | 重复 ≥32 / ≥128 | 最终回落 | 含重试跨度 s |',
 '|---|---:|---:|---:|---:|---|---:|---:|---:|---:|']
 for name,v in a.items():
@@ -50,10 +50,13 @@ if (o/'REPLAY_TEMP.json').exists() and len(read('REPLAY_TEMP.json'))==4:
         for m in info['t1_missing']:table.append(f"| {case} | {m['row']} | {m['round']} | {m['tokens']} | {m['finish']} | {m['rep4']:.2%} | {m['rep128']} | {m['status']} |")
     table+=['','本轮最长请求位于 cycle-cw9 第 2 步、行索引 21、轮索引 1，18,667 token、523.05 秒，正常闭合且 D 解析成功。末尾 200 token 的重复四元组比例 1.52%，未见 128 token 非重叠重复。原设置同一输入为 5,014 token、261.96 秒。未闭合和长重复需分别统计。对新设置只做单次判分，没有进行重试，不能据此报告新设置最终回落率。']
 if (o/'CW_TRANSPORT.json').exists():
+    assert read('CW_TRANSPORT.json')['sampling']=={'temperature':0.0}
     files+=['cw_transport.py','cw-temperature.patch','CW_TRANSPORT.json']
-    with (o/'DEVIATION_TABLE.md').open('a') as f:
-        f.write('\n## CW Judge 采样设置\n\n| 范围 | 原值 | 新值 | 理由和验证 |\n|---|---|---|---|\n| CW-GRPO 评分客户端 | 官方 gpt-oss-120b，temperature=0。本地原测试 Qwen3.8-27B 同为 0 | 本地 Qwen3.8-27B 开思考，temperature=1、top_p=0.95、top_k=20、min_p=0、presence_penalty=0、repetition_penalty=1 | 按用户决定对齐模型卡，降低贪心重复风险。仅见一次显著重复，因果未证实。采样分布改变，可能改变 p。原正则、D 切分、重试逻辑与算法文件不变。见[首答对照](JUDGE_TEMP.md)和[客户端核验](CW_TRANSPORT.json) |\n')
-    table+=['','新设置仅作用于后续 CW 评分请求。训练和历史表均保留原温度。见[客户端补丁](cw-temperature.patch)。']
+    table[2:2]=['用户最终决定保留温度 0。CW Judge 继续使用本地 Qwen3.8-27B 开思考，沿用 D 解析及原重试规则。客户端只指定 `temperature=0.0`，不覆盖 top_p、top_k 或其他采样参数。 [回退补丁](cw-temperature.patch) · [离线请求核验](CW_TRANSPORT.json) · [温度 1 历史补丁](https://github.com/slyfeness/ledgercredit-private-review/blob/2545a744880cbc0abda0127167cc8cc81bef9965/experiments/upgrade-v1-20261215/MASTER_PLAN_V1/THREE_9B/cw-temperature.patch)','']
 (o/'JUDGE_TEMP.md').write_text('\n'.join(table)+'\n')
-with (o/'notes.md').open('a') as f:f.write('\n[CW 温度、重复与评分重放](JUDGE_TEMP.md)\n')
-with (o/'additions.txt').open('a') as f:f.write('\n'.join(files)+'\n')
+for name,entries in [('notes.md',['[CW 温度、重复与评分重放](JUDGE_TEMP.md)']),('additions.txt',files)]:
+    target=o/name
+    found=target.read_text().splitlines()
+    missing=[e for e in entries if e not in found]
+    if missing:
+        with target.open('a') as f:f.write('\n'.join(missing)+'\n')

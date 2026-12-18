@@ -2,6 +2,7 @@
 
 |方法|项目|上游固定版本|本轮|原因|证据|
 |---|---|---|---|---|---|
+|CW-GRPO|Judge 采样|[CW 7c149aef 第 136 行](https://github.com/zsxmwjz/CW-GRPO/blob/7c149aefbec844f5a374f6d0b3a0e09ac6b92994/verl/workers/reward_manager/llm_judge.py#L130-L137) 指定 `temperature=0.0`|用户最终决定保留温度 0。CW Judge 继续使用本地 Qwen3.8-27B 开思考，沿用 D 解析及原重试规则。客户端只指定 `temperature=0.0`，不覆盖 top_p、top_k 或其他采样参数。|900 份同输入首答对照中，温度 0 与 Qwen 推荐参数组（温度 1.0）的解析率分别为 864/900（96.00%）和 850/900（94.44%），未闭合思考 1 和 4 份，四批评分跨度合计 1,443.73 和 1,542.68 秒。推荐组更慢，未采用。两组调度和缓存条件不同，耗时差不能单独归因于温度。|[首答对照](THREE_9B/JUDGE_TEMP.md) · [字节核验](THREE_9B/CW_TRANSPORT.json)|
 |GiGPO|adjust_batch|逻辑微批 16 / 32 / 32，四卡将补到 128 的倍数|物理微批全为 1，仅补到 4 的倍数。原版 copy，复制行参与归一化和梯度|官方脚本按大批次设计，我们 16×8 下逐字照搬会改变有效梯度尺度和重复样本占比；用户 12-17 定照官方设置下的实际效果|[上游](https://github.com/langfengQ/verl-agent/blob/20bd331bdbc9026a5668e11362178e10ab7400c8/agent_system/multi_turn_rollout/utils.py#L86) · [接入](code/gi_adapter.py)|
 |GiGPO|梯度累积分母|每卡 128 行 mini 上限，16 行一组，固定除以 8|按原顺序每 16 行一个虚拟组，除以 ceil(本卡当前 mini 行数/16)，尾组参与|官方脚本按大批次设计，我们 16×8 下逐字照搬会改变有效梯度尺度和重复样本占比；用户 12-17 定照官方设置下的实际效果|[上游](https://github.com/langfengQ/verl-agent/blob/20bd331bdbc9026a5668e11362178e10ab7400c8/verl/workers/actor/dp_actor.py#L374) · [两种分母验证](GIGPO_EFFECT_CPU.json)|
 |CW-GRPO|变长评分元数据|ray_trainer.py:1226 直接 np.array(v)|只给 judge_results 一维 object 容器，逐行赋原列表|NumPy 2.2.6 遇到每行前缀轮数不同会抛异常。原始值和顺序不变|[重排用例](CW_METADATA_CPU.json) · [补丁](CW_METADATA.patch)|

@@ -38,7 +38,7 @@ EG 9B 初次运行中，独立调度目录缺少原始图 6 模板，采样后�
 
 | 范围 | 原值 | 新值 | 理由和验证 |
 |---|---|---|---|
-| CW-GRPO 评分客户端 | 官方 gpt-oss-120b，temperature=0。本地原测试 Qwen3.8-27B 同为 0 | 本地 Qwen3.8-27B 开思考，temperature=1、top_p=0.95、top_k=20、min_p=0、presence_penalty=0、repetition_penalty=1 | 按用户决定对齐模型卡，降低贪心重复风险。仅见一次显著重复，因果未证实。采样分布改变，可能改变 p。原正则、D 切分、重试逻辑与算法文件不变。见[首答对照](JUDGE_TEMP.md)和[客户端核验](CW_TRANSPORT.json) |
+| CW-GRPO 评分客户端 | [CW 7c149aef 第 136 行](https://github.com/zsxmwjz/CW-GRPO/blob/7c149aefbec844f5a374f6d0b3a0e09ac6b92994/verl/workers/reward_manager/llm_judge.py#L130-L137) 指定 `temperature=0.0` | 用户最终决定保留温度 0。CW Judge 继续使用本地 Qwen3.8-27B 开思考，沿用 D 解析及原重试规则。客户端只指定 `temperature=0.0`，不覆盖 top_p、top_k 或其他采样参数。 | 900 份同输入首答对照中，温度 0 与 Qwen 推荐参数组（温度 1.0）的解析率分别为 864/900（96.00%）和 850/900（94.44%），未闭合思考 1 和 4 份，四批评分跨度合计 1,443.73 和 1,542.68 秒。推荐组更慢，未采用。两组调度和缓存条件不同，耗时差不能单独归因于温度。 [首答对照](JUDGE_TEMP.md) · [客户端核验](CW_TRANSPORT.json) |
 
 ## CW 9B 双副本补测
 
