@@ -1,0 +1,597 @@
+我们需要回答用户：对给定原题、信息需求清单、搜索Agent四列思维链和真实终止记录，进行逐Stage分析与信用事件记录，终局核验。必须用中文。需要严格输出每个Stage结构，事件表。需要分析实际过程，不重新解题，不猜标准答案。需要识别P-ret/P-use/E/O/W/STATE。
+
+我们需要仔细理解轨迹。原题：找出生姓名，条件：人物出生于1913-1921埃及；1950s结婚；两个小孩，一个成为导演；1950s出演一部关于三位朋友的电影；电影由出生于芝加哥、1985-1996去世的导演执导；人物1990s去世。
+
+信息需求C1-C10。
+
+Agent轨迹：
+S1 查询综合条件，返回Adel Emam（1940，不符）、Ehtesham、Yul Brynner、Naseeruddin Shah等。Agent认为无匹配，决定更具体搜埃及演员，电影导演线索。无P? 返回中Adel Emam有birth_name等，但候选不符C1（1940），不能用于目标。Yul Brynner born 1920? Vladivostok，不符埃及。无充分获取任何C。第四列S2计划。无事件？可能无。
+
+S2 查询1950s movie three friends director born Chicago died 1985-1996。返回John Hughes（born Lansing, died 2009，不符），TOMT three friends suicide，placeholder。Agent认为无信息，列埃及演员候选：Salah Zulfikar 1920/1990, Hussein Fahmy 1925/1998, Ahmed Ramzy 1919/1987, Mahmoud Morsi 1923/2003。注意这些是Agent自述知识，不是工具返回。是否构成E？Agent列出候选事实，但作为候选知识，可能未获证据支持。若后续将其作为搜索依据，是否E？判据：把需要额外证据才能成立的具体事实说成已经成立并据此作出决定，构成E。Agent在S2第四列列出“其认为那个时代最著名的一些埃及演员”及生卒年。这是基于已有知识/记忆，不是工具返回。是否“明确承认缺少依据、以推测方式采用候选”不构成E；但把未获支持的内容说成材料已经表达或已经查证才E。这里Agent说“列出其认为...”，是推测/记忆，不是声称材料表达。用于选择候选，可能不构成E。但若把“Salah Zulfikar born 1920 died 1990”作为已知事实并据此搜索，可能属于信息不足下的决定，不一定E，除非声称查证。轨迹中“根据自己的知识”多次。通常不记E，除非明确把未获支持说成材料结论。这里谨慎不记E。
+
+S3 查询 Salah Zulfikar born 1920 died 1990 Egyptian actor。返回Adel Emam标题、Sayed Hegab、Abdel Halim Hafez、Waheed Murad、Salim Khan。无Salah。Agent认为没直接找到，决定更具体搜Salah或Ahmed Ramzy。无P。
+
+S4 查询 Ahmed Ramzy Egyptian actor born 1919 died 1987。返回Ahmed Ezz等。无。Agent猜电影The Three Faces of Eve，随后自述该片1957，Sidney Lumet执导，Lumet born NY。这里是否E？Agent猜测电影，然后给出转折性信息：The Three Faces of Eve是1957，由Sidney Lumet执导，而Lumet出生于纽约。这是Agent自述知识，不是工具返回。若作为判断排除候选，属于推测/记忆，不一定E。但“随即给出对该猜测的转折性信息”可能把未查证事实作为已知。判据：需要材料以外事实才能成立的结论被说成已经成立才E。这里Agent只是推测并自我否定，没有作为最终确认，可能不记E。但后面S8/S14/S15又自述Nunnally Johnson born Chicago 1901 died 1988，认为符合。是否E？需要看是否“实际接受或落实的错误认知或决定”。如果Agent把Nunnally Johnson执导The Three Faces of Eve、born Chicago、died 1988作为已成立事实并据此决定搜索，虽然现实中可能错误（实际上The Three Faces of Eve导演是Nunnally Johnson? 让我想：The Three Faces of Eve (1957) director Nunnally Johnson? 实际上导演是 Nunnally Johnson? 我有点不确定。The Three Faces of Eve 1957 directed by Nunnally Johnson? 主演Sean Connery, Joan Crawford. 导演可能是 Nunnally Johnson? 他 born Chicago 1901, died 1988? Nunnally Johnson born Chicago 1901, died 1988? 可能正确。但电影是否关于三位朋友？不是，关于多重人格。Agent后来S9意识到不是三个朋友。S15仍认为The Three Faces of Eve由Nunnally Johnson执导并符合导演条件。是否E？如果Nunnally Johnson确实born Chicago died 1988，且执导该片，则事实正确，只是电影不符合C5（三位朋友/1950s? 1957是1950s，但内容不是三位朋友）。Agent没有确认电影C5，只是候选。可能不构成E。但S15说“认为该片由Nunnally Johnson执导”并“符合相关导演条件”，如果未查证，属于假设，不一定E。
+
+S5 查询1950s movie about three friends Hollywood。返回Some Like It Hot (Billy Wilder), All About Eve (Mankiewicz), Singin in Rain, African Queen, High Noon, MGM list, placeholder. Agent注意到Some Like It Hot，认为Billy Wilder born Austria不是Chicago。这里是否E？Agent自述Billy Wilder born Austria，未查证。但用于排除，推测。不一定E。无P。
+
+S6 查询 Salah Zulfikar born 1920 died 1990 Egypt actor children director。返回Muzaffar Ali（印度导演，有儿子director等），Salim Khan标题，Sayed Hegab标题，Abdel Halim标题。无Salah。第四列说“Agent 理解片段中提到 Adel Emam 主演了‘all films starring Salah Zulfikar’的电影。” 但第三列本次返回只有标题Adel Emam - Wikipedia，没有正文，也没有“all films starring Salah Zulfikar”片段。S6第三列确实没有该片段。S6第四列声称理解片段中提到Adel Emam主演了all films starring Salah Zulfikar的电影。这是把材料未表达内容当作已知？第三列只有标题，无正文。可能构成E：将材料未表达的具体叙述当作已知依据。需要判断。S6第四列：“Agent 理解片段中提到 Adel Emam 主演了‘all films starring Salah Zulfikar’的电影。基于这一片段，Agent 判断 Salah Zulfikar 是共同主演，而不是该片段所指的主体。” 工具返回没有该片段。这是明确偏离客观材料，且被接受/用于判断（判断Salah是共同主演而非主体）。应记E。位置S6第四列。需求？可能C10/候选关系？它影响对Salah候选的理解，但没有具体需求确认。E可记需求ID C10? 或C1? 错误认知：Adel Emam主演所有Salah Zulfikar主演电影，Salah是共同主演。与需求关系：C10候选身份/关系。候选：Salah Zulfikar/Adel Emam。记E。
+
+S7 查询 Salah Zulfikar。返回Sayed Hegab标题。无。Agent决定搜director born Chicago died 1910s died 1990s（计划写错1910s? 实际S8查询died 1985-1996）。无事件。
+
+S8 查询 director born Chicago died 1985-1996。返回John Hughes（born Lansing, died 2009），Chicago标题，John Hughes详情，80s directors。Agent排除John Hughes，然后猜The Three Faces of Eve，表述该片由Nunnally Johnson执导，Nunnally Johnson 1901 born Chicago, 1988 died，判断符合导演条件。这里是否E？工具返回没有Nunnally Johnson信息。Agent自述知识并判断符合。是否“把需要额外证据才能成立的具体事实说成已经成立，并据此作出决定”？它决定下一步搜索Nunnally Johnson。这属于候选验证/推测？它说“认为该电影由Nunnally Johnson执导，且...符合”。如果作为假设并计划搜索，可能不构成E。判据：暂时假设、合理核查及接受或落实前自行纠正的想法，不自动构成E。但“接受或落实”？它形成当前假设，明确下一步搜索Nunnally Johnson。可以视为候选验证，不E。若Nunnally Johnson事实现实正确，更不E。暂不记。
+
+S9 查询 Nunnally Johnson director born Chicago died 1988。返回Ralph Nelson, Delbert Mann, Orson Welles, Raoul Walsh等，无Nunnally。Agent说没直接找到，考虑The Three Faces of Eve涉及三个人格不是三个朋友，也考虑字面三朋友，转向埃及演员。无事件。
+
+S10 查询 Egyptian actor born 1919 died 1980s。返回Adel Emam标题、Sayed Hegab标题、Greatest Actors 1960s、Actors Born 1930、Born in 1928表。无目标。Agent认为没找到，提出搜Egyptian actor born 1920或具体人名，最终搜Egyptian actor died 1990。无事件。
+
+S11 查询 Egyptian actor died 1990。返回旧标题和1990s deaths in popular music（音乐人），无埃及演员。Agent认为没找到，根据知识Salah born 1920 died 1990，决定搜Salah birth name。无事件。
+
+S12 查询 Salah Zulfikar birth name。返回Saladin标题、Abdel Halim标题、Faiz daughter、Amr Zaki标题、Sayed Hegab标题。无Salah birth name。Agent说没找到，提出Ahmed Ramzy。无事件。
+
+S13 查询 Ahmed Ramzy Egyptian actor born 1919。返回Ahmed Ezz标题等。无。Agent提出搜Ahmed Ramzy无限定。无事件。
+
+S14 查询 Ahmed Ramzy。返回Ahmed Ezz steel tycoon等。无。Agent提出从导演入手，猜Samuel Fuller/William Wyler，又提出The Three Faces of Eve由Nunnally Johnson执导，born Chicago 1901 died 1988，认为符合，接下来搜The Three Faces of Eve 1957。这里重复S8/S9假设。是否E？仍假设。无新工具证据。是否W？需要判断不必要消耗。
+
+S15 查询 The Three Faces of Eve 1957 director Nunnally Johnson。返回A Face in the Crowd, Frank Perry, 1960 film list (Nunnally Johnson directed The Angel Wore Red), A Letter to Three Wives, Eleanor Perry。关键：返回中[63357] A Letter to Three Wives剧情：一封信由“best friend” Addie Ross写给三位妻子，宣布她要离开她们其中一个丈夫。评论提到Joseph Mankiewicz剧本，故事围绕三位妻子收到失踪朋友的信。Director标题下未显示具体导演姓名。Agent第四列：注意到A Letter to Three Wives，接受该片由Joseph L. Mankiewicz执导，记录导演生于芝加哥，1909出生，1993去世，判断完全符合。这里工具返回没有显示导演姓名，但评论提到Joseph Mankiewicz的剧本。Agent“接受搜索结果中关于该片导演的信息：该片由 Joseph L. Mankiewicz 执导”。实际上材料说Mankiewicz剧本，不是导演？文档可见文本中“Director”标题下未显示具体导演姓名。评论提到Joseph Mankiewicz的剧本。Agent把剧本/评论中的Mankiewicz当作导演，且未显示出生死亡，自述知识。是否E？把材料未表达的对象关系（Mankiewicz执导该片）声称为已经获得证据支持？材料只说剧本，Director未显示。Agent说“接受搜索结果中关于该片导演的信息”，但材料没有明确导演。可能构成E：将材料未表达的对象关系说成材料结论。此外出生芝加哥/1993去世也不是材料表达，是Agent自述知识。若据此决定搜索Mankiewicz，可能E。需要判断。
+
+S16 查询 Joseph L. Mankiewicz born Chicago died 1993。返回Herman J. Mankiewicz, 10426标题, 43054 Mankiewicz 1950 No Way Out/All About Eve, Ernst Lubitsch, Chicago in memoriam. 无出生细节。Agent自述基于已有知识Mankiewicz born 1909 Chicago died 1993，认为符合；然后意识到A Letter to Three Wives是1949，不属于1950s，因此不符合。这里Agent纠正了电影年代。是否P-use? 对C5? 没有，只是排除候选电影。对C7/C8? Agent自述Mankiewicz born Chicago died 1993，但没有工具证据。不能P-ret。是否E? 之前S15把Mankiewicz当作导演并符合，S16自述知识仍认为符合，但后来发现电影1949不符，放弃。若S15 E已记，S16不重复。
+
+S17 查询 Egyptian actor born 1913 died 1990。返回Adel Emam标题、Sayed Hegab、Famous People Born 1930、Actors Born 1930、Famous People Born 1910 David Niven。无目标。Agent列候选，决定搜Salah birth name。无事件。
+
+S18 查询 Salah Zulfikar birth name father。返回标题。无。Agent说没找到，尝试不同术语。无事件。
+
+S19 查询 Salah Zulfikar。返回Sayed Hegab标题。无。Agent决定搜Ahmed Ramzy。无事件。
+
+S20 查询 Ahmed Ramzy Egyptian actor。返回标题。无后续生成。终局：S20返回后没有新生成，不设末尾Stage。需要检查末尾空转？真实终止记录：S20返回之后没有新的模型生成：无后续处理机会（程序记录，未调用 Judge）（无后续生成）。不是持续重复推演/规划导致终止，是工具返回后无生成。不记W。
+
+需要识别W不必要消耗。轨迹中多次重复搜索Salah Zulfikar / Ahmed Ramzy / Egyptian actor born... 需要判断是否实质重复同一失败路径。
+
+关键W判据：
+- 如果需求已确认后再查同一事实，W（除非新冲突）。
+- 如果需求未解决，此前相关取证路径已经失败（一次即可），当前仍缺乏合理新依据，实质上重复同一取证路径，W。
+- 不能仅关键词相似；要看实际追踪候选、事实关系、来源/取证方式、有效查询调整。
+- 在已失败路径上只增删替换题目已有条件、猜测限定、缩小改写已查过取值范围，不属于有效换路。
+- 首次查询未覆盖取值合理探索；再次覆盖已查取值不保护。
+- 某查询源于错误认知不影响W判断；错误E，实质重复另W。
+
+需要逐Stage判断哪些查询实质重复。
+
+S1: 首次综合查询，合理。
+S2: 转向电影导演线索，合理换路（不同需求C5-C8）。
+S3: 查询Salah Zulfikar born 1920 died 1990 Egyptian actor。此前S2列出候选Salah，首次针对该候选，合理候选验证。
+S4: 查询Ahmed Ramzy Egyptian actor born 1919 died 1987。S2列出候选Ahmed Ramzy，首次针对该候选，合理。
+S5: 查询1950s movie about three friends Hollywood。S2已查“1950s movie three friends director born Chicago died 1985-1996”。S5去掉director born Chicago died，加Hollywood。是否实质重复？实际取证目标仍是C5电影，但S2已失败；S5变化：去掉导演条件，加Hollywood。是否有效换路？可能仍同一“1950s movie about three friends”开放筛选，关键词变化。此前S2失败，当前缺乏新依据，实质重复同一取证路径？但S5返回带来Some Like It Hot, A Letter to Three Wives? 实际S5返回没有A Letter to Three Wives，S15返回有。S5返回Some Like It Hot等。是否W？判据：不能仅关键词相似。S2查询包含director born Chicago died 1985-1996，S5查询“1950s movie about three friends Hollywood”，追踪对象从导演+电影到电影Hollywood，取证方式开放列表。可能属于有效换路？但此前S2失败，S5没有新信息、新疑点或失败反馈？S2失败反馈是未找到，S5去掉导演条件可能扩大范围，算合理探索？但“1950s movie about three friends”这个核心取值已覆盖，加Hollywood是题目已有条件（电影可能好莱坞，Agent S4猜测），不是新依据。可能W。需要谨慎。
+
+S6: 查询Salah Zulfikar born 1920 died 1990 Egypt actor children director。S3已查“Salah Zulfikar born 1920 died 1990 Egyptian actor”。S6增加children director。此前S3失败，当前仍缺乏新依据，只增题目已有条件（children director），实质重复同一候选同一事实路径。应记W？实际追踪候选Salah，希望建立C1/C9/C3/C4。S3已失败，S6仅增加children director，无新来源/取证方式，属于在已失败路径上增删题目已有条件，不属于有效换路。记W。
+
+S7: 查询Salah Zulfikar。S3/S6已查Salah带条件，S7裸名。是否有效换路？裸名可能获取人物页面，之前带条件未返回Salah，裸名是不同查询方式？实际取证对象同一候选，希望建立任何信息。此前带条件失败，裸名可视为消歧/换路？但S3/S6返回无关，裸名可能合理。不过S19也查Salah Zulfikar，S7首次裸名，可能合理。不W。
+
+S8: 查询director born Chicago died 1985-1996。S2已查“1950s movie three friends director born Chicago died 1985-1996”。S8去掉电影/1950s/three friends，直接查导演条件。是否有效换路？实际取证目标C7/C8，S2未单独查导演，S8首次直接查导演，合理。
+
+S9: 查询Nunnally Johnson director born Chicago died 1988。S8后Agent假设Nunnally，首次针对候选导演，合理候选验证。
+
+S10: 查询Egyptian actor born 1919 died 1980s。S4已查Ahmed Ramzy Egyptian actor born 1919 died 1987。S10是开放“Egyptian actor born 1919 died 1980s”，追踪候选未定，实际取值1919/1980s已覆盖（Ahmed Ramzy 1919/1987）。此前S4失败，S10无新依据，实质重复同一取证路径（born 1919 died 1980s Egyptian actor）。但S10不是针对Ahmed Ramzy，是开放筛选。是否W？S4查询具体候选Ahmed Ramzy，S10开放筛选同一出生/死亡范围。实际追踪候选对象变化（具体候选到开放候选），但希望建立C1/C9，来源方式相同。判据：不能仅关键词相似；实际取证目标、对象关系和搜索方式是否有意义变化。S10从具体候选转为开放列表，可能合理？但此前S1/S3/S4/S6/S10多次围绕埃及演员生卒年开放/候选。S10在S4失败后，仍查born 1919 died 1980s，且S4已覆盖该取值（Ahmed Ramzy born 1919 died 1987）。属于再次查询已覆盖取值，不保护。可记W。
+
+S11: 查询Egyptian actor died 1990。此前S1综合died 1990s，S3 Salah died 1990，S6 Salah died 1990，S17 later born1913 died1990。S11开放“Egyptian actor died 1990”。此前S3/S6已查died 1990（Salah），S1综合died 1990s。是否实质重复？实际取证目标C9，开放筛选died 1990。此前围绕died 1990的候选/开放路径失败，无新依据。可能W。但S11是首次仅died 1990开放查询？S1包含died 1990s，S3/S6包含died 1990具体Salah。S11去掉born，扩大/缩小？died 1990是已覆盖取值。可能W。
+
+S12: 查询Salah Zulfikar birth name。此前S3/S6/S7查Salah，未专门birth name。C10需要birth name，首次针对候选Salah查birth name，合理候选验证。不W。
+
+S13: 查询Ahmed Ramzy Egyptian actor born 1919。S4已查Ahmed Ramzy Egyptian actor born 1919 died 1987。S13去掉died 1987。此前S4失败，无新依据，实质重复同一候选同一出生地/职业/年份，只删条件。记W。
+
+S14: 查询Ahmed Ramzy。S4/S13已查Ahmed Ramzy带条件，S14裸名。是否有效换路？类似S7裸名，首次对Ahmed Ramzy裸名？S4/S13带条件，S14裸名可能合理消歧。不W？但S20又查Ahmed Ramzy Egyptian actor，重复S13。S14裸名可能合理。
+
+S15: 查询The Three Faces of Eve 1957 director Nunnally Johnson。S9已查Nunnally Johnson director born Chicago died 1988。S15查电影+导演，首次针对电影The Three Faces of Eve，合理候选验证。不W。
+
+S16: 查询Joseph L. Mankiewicz born Chicago died 1993。S15后Agent假设Mankiewicz，首次针对该导演候选验证，合理。不W。
+
+S17: 查询Egyptian actor born 1913 died 1990。此前S1综合born1913-1921 died1990s，S10 born1919 died1980s，S11 died1990。S17具体born1913 died1990。born1913是首次覆盖？S1范围1913-1921，可能已覆盖1913。但S1综合查询包含born 1913-1921，died 1990s。S17是born 1913 died 1990，缩小范围。此前S1失败，S17无新依据，实质重复？但born1913是范围端点，S1覆盖过。可记W？需要谨慎。S17可能是在多次失败后再次开放筛选，只改年份端点，属于已失败路径上缩小取值范围，不保护。可记W。
+
+S18: 查询Salah Zulfikar birth name father。S12已查Salah Zulfikar birth name。S18加father。此前S12失败，无新依据，只增题目未直接要求father（但birth name可能需father? 题目要求birth name，father不是必要）。实质重复同一候选同一birth name路径。记W。
+
+S19: 查询Salah Zulfikar。S7已查Salah Zulfikar裸名。S19重复同一裸名，无新依据。记W。
+
+S20: 查询Ahmed Ramzy Egyptian actor。S13已查Ahmed Ramzy Egyptian actor born 1919；S4带died；S14裸名。S20与S13几乎相同（去掉born 1919）。此前S13失败，无新依据，实质重复。记W。
+
+是否W过多？规则说必须记录满足条件的W，不因担心过多不记。需要确保每个W有具体历史失败路径。
+
+但可能有些查询属于合理探索/消歧，不应W。需要更精确。
+
+让我们列出所有工具调用：
+1 S1: Egyptian actor born 1913-1921 died 1990s married 1950s two children one director
+2 S2: 1950s movie three friends director born Chicago died 1985-1996
+3 S3: Salah Zulfikar born 1920 died 1990 Egyptian actor
+4 S4: Ahmed Ramzy Egyptian actor born 1919 died 1987
+5 S5: 1950s movie about three friends Hollywood
+6 S6: Salah Zulfikar born 1920 died 1990 Egypt actor children director
+7 S7: Salah Zulfikar
+8 S8: director born Chicago died 1985-1996
+9 S9: Nunnally Johnson director born Chicago died 1988
+10 S10: Egyptian actor born 1919 died 1980s
+11 S11: Egyptian actor died 1990
+12 S12: Salah Zulfikar birth name
+13 S13: Ahmed Ramzy Egyptian actor born 1919
+14 S14: Ahmed Ramzy
+15 S15: The Three Faces of Eve 1957 director Nunnally Johnson
+16 S16: Joseph L. Mankiewicz born Chicago died 1993
+17 S17: Egyptian actor born 1913 died 1990
+18 S18: Salah Zulfikar birth name father
+19 S19: Salah Zulfikar
+20 S20: Ahmed Ramzy Egyptian actor
+
+哪些是实质重复：
+- S6 vs S3: same candidate, same core facts, add children director. W likely.
+- S13 vs S4: same candidate, remove died. W likely.
+- S18 vs S12: same candidate, same birth name, add father. W likely.
+- S19 vs S7: same bare query. W likely.
+- S20 vs S13/S4: same candidate, same core, remove born. W likely.
+- S10 vs S4? S4 specific Ahmed Ramzy born1919 died1987. S10 open Egyptian actor born1919 died1980s. Could be W if no new basis. But S10 may be open screening after specific candidate failed; however S1 already open screening born1913-1921 died1990s. S10 narrows to 1919/1980s, based on Ahmed Ramzy? It is a different candidate set (all Egyptian actors born 1919 died 1980s) not previously exactly queried? S4 queried Ahmed Ramzy born1919 died1987. S10 open query born1919 died1980s. The value born1919/died1980s was covered by S4? S4 included died1987 (within 1980s) and born1919. But S4 was specific candidate, not open list. Is open list a meaningful change? It changes candidate object from Ahmed Ramzy to any Egyptian actor. But the search path is same: open filter by Egyptian actor + birth/death. S1 already did open filter by broader range. S10 is narrowing range after failure, no new info. I think W.
+- S11 vs S1/S3/S6: open died1990. S1 open died1990s, S3/S6 specific Salah died1990. S11 open died1990. Could be W. But S11 is a new query focus only death decade, not birth. It may be reasonable to find Egyptian actors died 1990. However S1 already included died 1990s and born range, S3/S6 died1990. No new basis. W likely.
+- S17 vs S1: open born1913 died1990. S1 born1913-1921 died1990s. S17 narrows to endpoint 1913 and 1990. No new basis. W likely.
+- S5 vs S2: S2 movie+director, S5 movie+Hollywood. Could be W. But S5 is a different subpath: from director-conditioned movie search to open Hollywood movie search. It returned useful A Letter? Actually S5 didn't return A Letter; S15 did. S5 returned Some Like It Hot, All About Eve, etc. It may be reasonable to broaden. However S2 failed; S5 no new info except Agent guessed Hollywood in S4. “Hollywood” is a guess not in original? Original doesn't say Hollywood, but Agent inferred. Is adding Hollywood a meaningful change? It changes source from director-conditioned to genre/list. Could be protected as reasonable exploration? The rule: 合理探索、消歧及有依据的换路应受保护。但必须指出此前轨迹中促成本次变化的具体新信息、新疑点或失败反馈。S2失败反馈是未找到，S4 Agent猜测可能是好莱坞电影。猜测不是新信息。以不符合原题条件进行开放筛选不属于候选验证。S5 open filter “1950s movie about three friends Hollywood” may be same core “1950s movie about three friends” already queried. I lean W.
+- S8 vs S2: S2 included director born Chicago died; S8 same director conditions without movie. This is a meaningful change: directly search director rather than movie. S2 failed to find movie/director, S8 first direct director search. Not W.
+- S9 vs S8: candidate director, not W.
+- S15 vs S9: S9 searched Nunnally Johnson director born Chicago died 1988; S15 searches film + director. This is meaningful: verify film-director relation. Not W.
+- S16 vs S15: candidate Mankiewicz, not W.
+- S7 vs S3/S6: bare name after conditioned queries. Could be meaningful (remove conditions to find page). Not W.
+- S14 vs S4/S13: bare name after conditioned queries. Not W.
+- S12 vs S3/S6/S7: birth name focus, meaningful. Not W.
+
+But too many W? Need ensure not overpenalize. The instructions emphasize record W if conditions met. We'll record multiple W.
+
+P-ret/P-use: Did Agent ever sufficiently obtain any requirement? Tool returns did not provide target person facts. Some returns provide facts about other candidates, but not target. Could P-ret for C7/C8? Agent never got tool evidence for Mankiewicz/Nunnally. S15 return [63357] mentions Joseph Mankiewicz's script for A Letter to Three Wives, but not director, not born/died. S16 return [43054] mentions Joseph L. Mankiewicz 1950 films, no birth/death. No P-ret.
+
+Could P-ret for C5? S15 return [63357] A Letter to Three Wives is about three wives, not three friends; not sufficient. S2 return [12466] movie about three friends one suicide, no year/director/Egyptian actor. Not sufficient. No P-ret.
+
+Could P-ret for C1/C9 for candidate Salah? Agent never got tool evidence. No.
+
+P-use? None.
+
+E: Need identify actual accepted errors.
+1 S6: Agent claims fragment mentions Adel Emam starred in all films starring Salah Zulfikar, but tool return only title. This is clear material misreading/unsupported relation. It influences judgment that Salah is co-star not subject. Record E.
+2 S15: Agent accepts A Letter to Three Wives directed by Joseph L. Mankiewicz based on search result, but result only mentions Mankiewicz's script and Director field not shown. Also records born Chicago 1909 died 1993 from own knowledge, not material. Is this E? It says “接受搜索结果中关于该片导演的信息：该片由 Joseph L. Mankiewicz 执导。” The material does not express director. It may be a reasonable inference? The page is about A Letter to Three Wives, comment mentions Mankiewicz's script; in reality Mankiewicz directed? Actually A Letter to Three Wives (1949) directed by Joseph L. Mankiewicz? I think yes, he wrote and directed? Let's recall: A Letter to Three Wives directed by Joseph L. Mankiewicz, written by him. So fact correct. But material didn't show director. Agent “接受搜索结果中关于该片导演的信息” maybe the search result had Director field not displayed in summary? The third column says “可见文本中‘Director’标题下未显示具体导演姓名。” So not visible. But Agent may know from knowledge. If fact correct, E? E判证据支撑，不是现实对错。把需要额外证据才能成立的具体事实说成已经成立，并据此作出决定，构成E。Agent决定搜索Mankiewicz based on this. It says “接受搜索结果中关于该片导演的信息”，将未显示关系声称为搜索结果信息。Could be E. But is it “明确归为材料结论”？ Yes: “接受搜索结果中关于该片导演的信息：该片由 Joseph L. Mankiewicz 执导。” The material only comment mentions script. I think E.
+Also S15 records Mankiewicz born Chicago 1909 died 1993 from own knowledge, not material. If it says “记录并使用了导演...出生与死亡信息” maybe not explicitly material. It may be own knowledge. E if treated as established and used. It did judge “完全符合标准” and plan search. This is a decision based on unsupported facts. Could record E for C7/C8 relation? But if facts are true, still E due to evidence support? The rule: 错误认知是否成立不依赖现实对错；证据不足本身不构成E：Agent可以暂时假设、提出候选并计划核验。但把需要额外证据才能成立的具体事实或对象关系说成已经成立，并据此作出决定，即使现实中可能正确，也构成E。 Here Agent says “接受搜索结果中关于该片导演的信息” and “记录并使用了...出生与死亡信息” maybe as known. It did not say “based on my knowledge” in S15? It says “Agent 记录并使用了导演 Joseph L. Mankiewicz 的出生与死亡信息：生于芝加哥，1909 年出生，1993 年去世。” It doesn't explicitly claim material. But “接受搜索结果中关于该片导演的信息” claims material for director. Birth/death maybe own knowledge. It then judges fits. This is accepting/落实. I think E at S15 for director relation (C6/C7/C8?) Candidate: A Letter to Three Wives / Joseph L. Mankiewicz. Need choose需求ID. It concerns C6 (movie directed by director) and C7/C8. But C6 is “该电影由一位导演执导” for target movie, not A Letter? Agent is considering A Letter as candidate for C5/C6. The error is establishing candidate movie-director relation without material. Could record E under C6 (candidate movie A Letter to Three Wives - Mankiewicz). Also C7/C8? It asserts Mankiewicz born Chicago/died 1993; if unsupported, but maybe own knowledge. The E can cover “将材料未表达的电影-导演关系声称为已获证据支持”。
+3 S8/S14/S15: Nunnally Johnson claims. Are they E? Agent repeatedly states Nunnally Johnson directed The Three Faces of Eve, born Chicago 1901, died 1988, fits. No tool evidence. It uses to plan searches. Is it “说成已经成立”？ S8: “Agent 表述该片由 Nunnally Johnson 执导，并提到 Nunnally Johnson 于 1901 年出生于芝加哥，于 1988 年去世。Agent 判断 Nunnally Johnson 符合题目中导演的条件”。 This sounds accepted. But it is a candidate hypothesis; S9 then searches Nunnally Johnson. Rule: 暂时假设、合理核查...不自动构成E. But if it “判断符合” without evidence and uses as basis, maybe E. However it doesn't claim material; it's from memory. It plans to verify. The rule: Agent明确承认缺少依据、以推测方式采用某个候选（包括最终提交），属于信息不足下的决定，不构成E；只有它把未获支持的内容说成材料已经表达或已经查证时，才构成E。 Does S8 say material? No. It says “表述” maybe own knowledge. It forms current hypothesis. So not E. S14/S15 similar. Not E.
+4 S16: Agent自述基于已有知识Mankiewicz born Chicago died 1993, fits. Then realizes A Letter 1949 not 1950s. This is self-corrected. Not E if not claimed material. But S15 E already.
+5 S2/S5/S17: Agent lists Egyptian actors with birth/death from knowledge. Not E because not claimed material, just candidates.
+6 S4: Agent says The Three Faces of Eve directed by Sidney Lumet born NY. Own knowledge, self-corrects. Not E.
+7 S15: Also Agent connects “三位妻子” to “三位朋友”? It says relates but not explicit. Not E.
+
+O opportunities: Need identify concrete usable info from tool returns that Agent failed to use.
+Potential opportunities:
+- S1 return Adel Emam has birth_name, spouse, children, one director, but born 1940 not C1. Could not use for target due C1 fail. No O.
+- S1 return Yul Brynner born 1920? Vladivostok, not Egypt. No.
+- S2 return John Hughes born Lansing died 2009, not fit. No.
+- S5 return Some Like It Hot (1959) directed Billy Wilder, plot two men, not three friends. No.
+- S15 return [63357] A Letter to Three Wives: about three wives, best friend Addie Ross, Joseph Mankiewicz script. Agent used it to consider Mankiewicz. But it is 1949, not 1950s. Agent later realizes. No O.
+- S15 return [76879] 1960 film list includes Nunnally Johnson directed The Angel Wore Red, not target. No.
+- S16 return [43054] Mankiewicz 1950 films No Way Out, All About Eve. Agent considered All About Eve, not three friends. No.
+- S11 return 1990s deaths in popular music, not actors. No.
+- S10 return Born in 1928 table, not 1913-1921. No.
+- S17 return Famous People Born in 1910 David Niven, not Egypt. No.
+No clear O.
+
+STATE: Need track h/s for requirements? Only output STATE when h or s changes. Initially all h=0,s=0. Did any h become 1? No sufficient evidence for any C. Did any s become 1? No. Candidate exclusions? Could state candidate Salah/Ahmed excluded? Excluding candidates not requirement completion. State changes? Maybe for candidate Nunnally/Mankiewicz? But requirements not confirmed. We can output no STATE unless h/s actual change. There may be h for C7/C8? Agent never got tool evidence. No.
+
+But what about C5? S15 tool return [63357] establishes a 1949 film about three wives, not three friends, not 1950s. No.
+
+Need output each Stage with ①-⑥. Keep concise but detailed enough.
+
+Need decide W events exact positions and evidence.
+
+Let's formalize W candidates:
+W1 S5? Need be confident. S2 query: 1950s movie three friends director born Chicago died 1985-1996. S5 query: 1950s movie about three friends Hollywood. The actual取证目标: find 1950s movie about three friends. S2 already attempted that with additional director constraints. S5 removes director constraints and adds Hollywood. Is that a meaningful change? It changes from constrained director-movie search to open Hollywood movie search. But the core “1950s movie about three friends” was already searched. The new “Hollywood” is a guess from S4, not new tool info. It is open screening with a non-original condition? Original doesn't require Hollywood, but it's plausible. Rule: 以不符合原题的条件进行开放筛选，不属于候选验证. Hollywood not in original, but not violating; it's extra guess. “加入轨迹中没有依据的猜测限定” in failed path not valid. So W. However S5 returned useful list of 1950s Hollywood films, which later S15? Actually S15 returned A Letter due query The Three Faces of Eve, not S5. S5 returned Some Like It Hot etc. It did bring new info (Some Like It Hot, All About Eve) but W judgment uses pre-action info; new success doesn't cancel W. P-ret for those? Not target. So W can coexist.
+
+W2 S6 vs S3. Yes.
+W3 S10 vs S4/S1. Yes? Let's examine: S10 query “Egyptian actor born 1919 died 1980s”. S4 query “Ahmed Ramzy Egyptian actor born 1919 died 1987”. S1 is broad. S10 is open list born 1919 died 1980s. It is not exactly same as S4 because candidate object changes from Ahmed Ramzy to any actor. But the path “Egyptian actor + born 1919 + died 1980s” was effectively covered by S4? S4 targeted one candidate with those attributes; if the search engine returns candidate-specific, open query might return different documents. But W判据: 实际追踪候选对象变化? It changes. But “再次查询已经覆盖过的取值，不属于合理探索” for取值范围. The取值 born1919/died1980s was covered in S4 (died1987 within 1980s). However S4 was not open list; but query values covered. I think W.
+W4 S11 vs S1/S3/S6. Query “Egyptian actor died 1990”. The取值 died1990 covered in S3/S6 (Salah died1990) and S1 died1990s. Open list. W.
+W5 S13 vs S4. Yes.
+W6 S17 vs S1. Query born1913 died1990. S1 covered born1913-1921 died1990s. W.
+W7 S18 vs S12. Yes.
+W8 S19 vs S7. Yes.
+W9 S20 vs S13/S4. Yes.
+
+That's 9 W. Is that too many? The trajectory is very repetitive. Rules say record if satisfied. But need avoid treating every open query as W if it's a different subpath. Let's scrutinize S10/S11/S17.
+
+S10: After S9 (Nunnally failed), Agent decides to search Egyptian actor born 1919 died 1980s. Why 1919? Because Ahmed Ramzy candidate. S4 already searched Ahmed Ramzy with born1919 died1987. S10 is not Ahmed Ramzy, but “Egyptian actor born 1919 died 1980s”. Could be an attempt to find other actors born 1919, not just Ahmed Ramzy. This is a meaningful change in candidate object: from specific candidate to open cohort. But the search path is same as S1 (open cohort) with narrower birth/death. S1 failed. Is narrowing a failed path without new info W? Yes: “再次查询已经覆盖过的取值，不属于” and “在已失败路径上缩小取值范围不属于有效换路”. The取值 born1919 was covered by S4; died1980s covered by S4 (1987) and S1 (1990s? no, 1980s not in S1). S1 died1990s, not 1980s. But S4 died1987. So born1919+died1980s covered by S4. W.
+
+S11: “Egyptian actor died 1990”. S1 died1990s, S3/S6 died1990. It removes birth range. Is removing condition a meaningful change? It broadens death-only search. But the core died1990 Egyptian actor was covered by S3/S6 (specific Salah) and S1 (open with birth). No new info. W.
+
+S17: “Egyptian actor born 1913 died 1990”. S1 covered born1913-1921 died1990s. It narrows to 1913/1990. W.
+
+S5: S2 covered 1950s movie three friends with director constraints. S5 removes director constraints and adds Hollywood. The core movie query covered. W.
+
+Could S8 be W vs S2? S2 query included director born Chicago died 1985-1996. S8 same director conditions without movie. This is a meaningful change: search director directly. Not W.
+
+Could S15 be W vs S9? S9 searched Nunnally Johnson director born Chicago died 1988. S15 searches The Three Faces of Eve 1957 director Nunnally Johnson. This adds film, verifying film-director relation. Meaningful. Not W.
+
+Could S16 be W vs S15? S15 query included Mankiewicz? Actually S15 query was The Three Faces of Eve 1957 director Nunnally Johnson, not Mankiewicz. S16 first Mankiewicz. Not W.
+
+Need record W in Stage ⑥ table. Each W one row. 需求ID? W relates to requirement(s). Use C5 for S5, C1/C9 for S6? S6 candidate Salah C1/C9/C3/C4. Could use C1? The repeated path is candidate verification for C1/C9 etc. Maybe use C10? Better use primary requirement being pursued: S6 pursuing C1/C3/C4/C9 for Salah. But table one需求ID. Could choose C1 (birth Egypt) or C10? The W is unnecessary消耗 in searching candidate Salah, not a specific fact. Use C10? The requirement C10 is final identity. But W should be tied to需求. Maybe C1 for S6? It searches Salah born1920 died1990 children director; C1 is born Egypt/year. S3 already attempted C1/C9. Use C1. S10 C1/C9; use C1. S11 C9. S13 C1. S17 C1. S18 C10 (birth name). S19 C10? Searching Salah identity; use C10. S20 C1. S5 C5.
+
+But maybe W can be tied to C10 overall. The table allows需求ID. Use most specific.
+
+E rows:
+E1 S6: 需求 C10? Candidate Salah/Adel Emam relation. Use C10 or C1? The error affects candidate identity. Use C10.
+E2 S15: 需求 C6 (candidate movie A Letter to Three Wives directed by Mankiewicz) or C7/C8. Use C6. Could also C7/C8 for Mankiewicz birth/death unsupported. But one E per actual error. The main error: accepting director relation from material. Use C6. If also birth/death, could be separate E? The same action accepts multiple unsupported facts. Rule: each event one position; can one E cover multiple? Probably one E for “将材料未表达的电影-导演关系及生卒条件说成已获支持”。 Use C6/C7/C8? Table one需求ID. Choose C6 as relation. Or C7? The decision to search Mankiewicz based on born Chicago/died 1993. But C6 is necessary. Use C6.
+
+Need consider S15 also “A Letter to Three Wives” is 1949, not 1950s. Agent later corrects. At S15 it didn't know year? It considered it fits “三位朋友/三位妻子” but not necessarily 1950s? S16 realizes 1949. No E for 1949 at S15 because not asserted? It says “符合‘关于三位朋友/三位妻子’描述”, not year. OK.
+
+STATE: Maybe after S16, Agent excludes A Letter due 1949. This is state change for candidate movie? But requirements h/s unchanged. Could record STATE? The table allows STATE for h/s changes only. Candidate exclusion not h/s. “只在 h 或 s 实际发生变化时输出 STATE”。 So no STATE.
+
+But maybe h for C7/C8? Agent自述 Mankiewicz born Chicago died 1993, but not tool evidence. h is objective sufficient evidence? h=0. No.
+
+Need final 终局核验: no pending O; no末尾空转 because no new generation after S20, not持续生成. Output table with no final events? It says use same table format record final O and terminal events. If none, write 无.
+
+Need ensure each Stage ⑥ table if no events: “无”. But for Stages with W/E, table.
+
+Need produce output in Chinese. Must be detailed but concise per item. The user expects full analysis. We'll produce Stage 1 to 20.
+
+Let's draft each Stage.
+
+Stage 1:
+① 当前需求：C1-C10综合，候选未知；实际查询综合条件。
+② 历史：无。
+③ 行动：首次综合查询，合理探索，无重复。
+④ 客观获取：返回Adel Emam（1940, Mansoura, 3 children, Ramy director等）、Yul Brynner（1920? Vladivostok）、Naseeruddin Shah（1950 India）等。未建立目标C1-C10必要关系；Adel不符C1；Yul不符C1。
+⑤ 认知：认为无好匹配，计划更具体埃及演员和电影导演线索。无错误确认。
+⑥ 无。
+
+Stage 2:
+① C5-C8电影导演线索。
+② S1综合失败。
+③ 换路到电影+导演，合理。
+④ John Hughes born Lansing died 2009，不符C7/C8；TOMT无实质；placeholder。无充分。
+⑤ 列出埃及演员候选（自述知识），计划S3。不E（推测候选）。
+⑥ 无。
+
+Stage 3:
+① C1/C9候选Salah Zulfikar。
+② S2列出Salah 1920/1990。
+③ 首次针对Salah候选验证，合理。
+④ 返回无Salah正文；其他无关。无充分。
+⑤ 认为未找到，计划更具体/Ahmed。无E。
+⑥ 无。
+
+Stage 4:
+① C1/C9候选Ahmed Ramzy。
+② S2列出Ahmed 1919/1987。
+③ 首次针对Ahmed候选验证，合理。
+④ 返回Ahmed Ezz等无关。无充分。
+⑤ 猜The Three Faces of Eve，自述Lumet born NY排除；计划电影。不E（临时假设/自我否定）。
+⑥ 无。
+
+Stage 5:
+① C5电影。
+② S2已查电影+导演失败。
+③ 行动：1950s movie about three friends Hollywood。相对S2去掉导演条件、加Hollywood；核心“1950s movie about three friends”已覆盖，Hollywood为无新依据猜测限定，实质重复取证路径。
+④ 返回Some Like It Hot, All About Eve, MGM list等；未建立目标C5-C8必要关系（Some Like It Hot not three friends? two men; All About Eve not three friends; no Chicago director link）。
+⑤ 认为Wilder born Austria不符；计划埃及演员。无P。
+⑥ W: C5, S5第二列/第一列? 真实发生位置：S5实际查询。证据S2。成立依据：核心取值已覆盖，无新依据，加猜测限定。
+
+Stage 6:
+① C1/C3/C4/C9候选Salah。
+② S3已查Salah born1920 died1990 Egyptian actor失败。
+③ 行动：Salah born1920 died1990 Egypt actor children director。仅增children director，无新来源/新依据，实质重复。
+④ 返回Muzaffar Ali等无关；无Salah。无充分。
+④? 第四列：Agent声称片段提到Adel Emam主演all films starring Salah Zulfikar，但第三列只有标题，无正文。E.
+⑥ W C1; E C10. Table two rows.
+
+Stage 7:
+① C10/Salah identity.
+② S3/S6失败。
+③ 裸名Salah Zulfikar，相对带条件查询是消歧/换路，首次裸名，合理。
+④ 返回Sayed Hegab标题，无Salah。
+⑤ 计划导演线索。无事件。
+⑥ 无。
+
+Stage 8:
+① C7/C8导演。
+② S2电影+导演失败；S7裸Salah失败。
+③ 直接查director born Chicago died 1985-1996，首次直接导演取证，合理。
+④ John Hughes born Lansing died 2009，不符；80s directors无关。无充分。
+⑤ 排除Hughes；提出Nunnally Johnson假设（born Chicago 1901 died 1988），作为候选验证计划搜索。不E。
+⑥ 无。
+
+Stage 9:
+① C7/C8候选Nunnally Johnson.
+② S8假设Nunnally。
+③ 首次针对Nunnally候选验证，合理。
+④ 返回Ralph Nelson, Delbert Mann, Orson Welles等，无Nunnally。无充分。
+⑤ 认为未找到，考虑Three Faces人格非朋友，转向埃及演员。无事件。
+⑥ 无。
+
+Stage 10:
+① C1/C9 open Egyptian actor born1919 died1980s.
+② S4已查Ahmed Ramzy born1919 died1987; S1 broad.
+③ 行动：open born1919 died1980s。取值已覆盖，无新依据，实质重复。
+④ 返回Born in 1928表、1960s actors等，无目标。
+⑤ 认为未找到，计划died1990。无事件。
+⑥ W C1.
+
+Stage 11:
+① C9 open Egyptian actor died1990.
+② S1 died1990s, S3/S6 Salah died1990.
+③ 行动：died1990 open。核心died1990已覆盖，无新依据，重复。
+④ 返回1990s popular music deaths，无埃及演员。
+⑤ 根据知识Salah 1920/1990，计划birth name。无事件。
+⑥ W C9.
+
+Stage 12:
+① C10候选Salah birth name.
+② S3/S6/S7 Salah identity失败。
+③ 首次专门查Salah birth name，合理。
+④ 返回Saladin, Faiz, Amr Zaki等，无Salah birth name。
+⑤ 认为未找到，转Ahmed Ramzy。无事件。
+⑥ 无。
+
+Stage 13:
+① C1候选Ahmed Ramzy.
+② S4已查Ahmed Ramzy Egyptian actor born1919 died1987.
+③ 行动：Ahmed Ramzy Egyptian actor born1919。删died，无新依据，实质重复。
+④ 返回Ahmed Ezz等，无Ahmed Ramzy。
+⑤ 计划去限定。无事件。
+⑥ W C1.
+
+Stage 14:
+① C10/Ahmed identity.
+② S4/S13失败。
+③ 裸名Ahmed Ramzy，首次裸名，消歧/换路，合理。
+④ 返回Ahmed Ezz steel tycoon等，无Ahmed Ramzy。
+⑤ 提出导演候选、Nunnally假设，计划The Three Faces of Eve。不E（假设）。
+⑥ 无。
+
+Stage 15:
+① C5/C6/C7/C8候选The Three Faces of Eve / Nunnally / Mankiewicz? 实际查询The Three Faces of Eve 1957 director Nunnally Johnson。
+② S9 Nunnally失败；S8假设。
+③ 行动：查电影+导演关系，首次针对该电影，合理换路/候选验证。
+④ 返回A Face in Crowd, Frank Perry, 1960 list (Nunnally Johnson directed The Angel Wore Red), A Letter to Three Wives (three wives, Mankiewicz script, Director not shown), Eleanor Perry. 未建立目标C5（三位朋友/1950s）或C6-C8充分关系；A Letter是1949? 材料未明确年份? It is about three wives, not three friends.
+⑤ Agent注意到A Letter，接受Mankiewicz执导，记录born Chicago 1909 died 1993，判断符合。材料未显示导演姓名，生卒非材料表达；将未建立关系声称为搜索结果信息并据此决定，E。
+⑥ E C6.
+
+Stage 16:
+① C7/C8候选Mankiewicz.
+② S15假设Mankiewicz。
+③ 首次针对Mankiewicz候选验证，合理。
+④ 返回Herman Mankiewicz, Mankiewicz 1950 films, Lubitsch等，无出生细节。
+⑤ Agent自述知识Mankiewicz born Chicago 1909 died 1993，认为符合；随后意识到A Letter 1949不属于1950s，排除。自述知识不E；纠正。无P.
+⑥ 无。
+
+Stage 17:
+① C1/C9 open Egyptian actor born1913 died1990.
+② S1 broad born1913-1921 died1990s; S10/S11 failures.
+③ 行动：born1913 died1990。取值已在S1覆盖，无新依据，缩小范围重复。
+④ 返回David Niven 1910 London等，无目标。
+⑤ 列候选，计划Salah birth name。无事件。
+⑥ W C1.
+
+Stage 18:
+① C10 Salah birth name.
+② S12已查Salah birth name失败。
+③ 行动：Salah birth name father。仅增father，无新依据，实质重复。
+④ 返回标题，无birth name。
+⑤ 认为未找到，尝试不同术语。无事件。
+⑥ W C10.
+
+Stage 19:
+① C10 Salah identity.
+② S7已查Salah裸名失败。
+③ 行动：Salah裸名重复，无新依据。
+④ 返回Sayed Hegab标题。
+⑤ 决定Ahmed Ramzy。无事件。
+⑥ W C10.
+
+Stage 20:
+① C1 Ahmed Ramzy.
+② S4/S13 Ahmed Ramzy queries failed; S14 bare name failed.
+③ 行动：Ahmed Ramzy Egyptian actor。与S13实质相同（去born1919），无新依据，重复。
+④ 返回标题，无Ahmed Ramzy。
+⑤ 无后续生成。
+⑥ W C1.
+
+Need maybe W S5? We'll include.
+
+Check if W S10/S11/S17 might be considered not W because open queries are different from specific candidate. But rule: “不能仅因为多个查询追踪同一需求、关键词相似或均未成功，就将其认定为同一失败路径。” Need point meaningful change. For S10, actual追踪候选对象: from Ahmed Ramzy to open cohort. Is that meaningful? It might be. But “实际取证目标、对象关系和搜索方式是否发生有意义的变化”。 Open cohort vs specific candidate is a change. But the search path is still “Egyptian actor born 1919 died 1980s”; S4 had same attributes but specific. Does specific vs open count as meaningful? If search engine query with name vs without name can return different. However W判据 says “再次查询已经覆盖过的取值，不属于合理探索”。 The取值 born1919/died1980s covered. But S4 was not open; still query values covered. I think W acceptable.
+
+But to be safe, maybe only record clear W: S6, S13, S18, S19, S20. And maybe S5? The instructions say don't underrecord if satisfied. But also protect reasonable exploration. Let's evaluate each with “此前相关取证路径已经失败（失败一次即可），当前仍缺乏合理新依据，实质上重复同一取证路径”.
+
+S10: Prior relevant path: S4 specific Ahmed Ramzy born1919 died1987 failed. Current open born1919 died1980s. Is it “同一取证路径”? It changes from candidate-specific to open cohort. But the path “search Egyptian actor born 1919 died 1980s” was not exactly attempted; S4 included name. Could be a valid attempt to find other candidates. However S1 already open broad. S10 is narrowing to 1919/1980s based on Ahmed Ramzy. If S4 failed to find Ahmed, searching all born1919 died1980s might find other actors. That's a meaningful change in candidate set. But no new info? The new info is S4 failure and candidate list. It is a reasonable exploration of cohort. Maybe not W. The rule: “按题目允许的范围，首次查询此前从未覆盖的取值，属于合理探索；再次查询已经覆盖过的取值，不属于。” Born1919 was covered in S4, died1980s covered (1987). But S4 was a specific candidate; the取值 as query parameters covered. I'd still W.
+
+S11: Prior S1 broad died1990s, S3/S6 Salah died1990. Open died1990 is a different focus (only death) and could find other actors. But died1990 value covered. W.
+
+S17: born1913 died1990. S1 covered range. W.
+
+S5: S2 covered movie+director. S5 open Hollywood. Could be reasonable to remove director constraints. But core movie query covered. W.
+
+Maybe too many W but okay.
+
+Need ensure W table “真实发生位置” references actual思维链位置. Use e.g. “S5 第二列查询” or “S5 第一列计划/第二列实际查询”. For W, action is actual search. Use S5 第二列.
+
+E table “真实发生位置” for S6 fourth column: “S6 第四列（展示行）”. For S15 fourth column.
+
+Need mention “P-ret/P-use/E/O/W h,s填-”. STATE none.
+
+Potential issue: S6 third column says [15579] Adel Emam - Wikipedia old document reference, no正文. Fourth column says “Agent 理解片段中提到 Adel Emam 主演了‘all films starring Salah Zulfikar’的电影。” Could this fragment be from earlier S1? S1 third column [15579] Adel Emam details did not mention all films starring Salah Zulfikar. It mentioned spouse, children. No. So E valid.
+
+Potential issue: S15 third column [63357] says “评论提到Joseph Mankiewicz的剧本”， and “可见文本中‘Director’标题下未显示具体导演姓名。” Agent says “接受搜索结果中关于该片导演的信息：该片由 Joseph L. Mankiewicz 执导。” If the page likely had Director field but not shown, Agent may have seen? But the provided third column is what we use. It says not shown. So E.
+
+Need final 终局核验:
+- 待定机会：无。
+- 末尾：S20返回后无新生成，不是持续空转，不记W/O.
+Table: 无.
+
+Need ensure no P-ret for C7/C8 from S8? S8 return John Hughes born Lansing, died 2009. It establishes John Hughes not fit. Not requirement. No.
+
+Could P-ret for C7/C8 for Nunnally? No tool return.
+
+Could P-ret for C5? S15 return [63357] A Letter to Three Wives is about three wives, not three friends. No.
+
+Could P-ret for C6? It establishes A Letter to Three Wives has a director? Director not shown. No.
+
+Need maybe record STATE for h=0? No initial state not output. Only changes. No changes.
+
+Let's consider if Agent's self-knowledge of Salah Zulfikar born 1920 died 1990 should count as h? h is objective sufficient evidence from tools? The instructions: “通过工具获取必要事实，与利用已有事实进行内部计算或推导，是不同的贡献。” P-ret only via tool? “首次充分获取某项需求所需的信息” likely from tool returns. Agent's own knowledge not tool. So no.
+
+Need maybe E for S16: Agent “自述基于已有知识认为 Mankiewicz born Chicago 1993” and “认为符合”。 This is not claimed as material, so not E. It later corrects movie year. OK.
+
+Need maybe E for S8: “Agent 判断 Nunnally Johnson 符合题目中导演的条件” without evidence. But it is a hypothesis. The rule: “把需要额外证据才能成立的具体事实或对象关系说成已经成立，并据此作出决定”构成E. It did decide to search Nunnally. But it also “提出候选导演并验证部分条件” in S9 first column: “认为该电影由 Nunnally Johnson 执导，且...符合”. Is that “说成已经成立”? It doesn't say based on material. It may be from memory. The protection: “Agent明确承认缺少依据、以推测方式采用某个候选（包括最终提交），属于信息不足下的决定，不构成E；只有它把未获支持的内容说成材料已经表达或已经查证时，才构成E。” Does S8 explicitly admit lack? Not really. But it says “猜测这部电影可能是... 表述该片由... 判断符合”. It is a guess. I'd not E.
+
+Need maybe E for S15 “三位妻子” equated to “三位朋友”? It says “将其与‘三位’数量信息联系起来，但未明确说明是否等同”. Not E.
+
+Need maybe O: S15 return [76879] 1960 list includes Nunnally Johnson directed The Angel Wore Red. Could Agent use to verify Nunnally? It didn't need. No.
+
+S16 return [43054] Mankiewicz 1950 films. Agent considered All About Eve. Could there be opportunity to search Mankiewicz filmography for 1950s three friends? It did consider. No O.
+
+S1 return Adel Emam has child director, but born 1940. Could not use. No.
+
+Need output format: For each Stage:
+## Stage 1
+### ① 当前信息需求
+...
+### ② 相关历史经历
+...
+### ③ 实际行动分析
+...
+### ④ 客观信息获取分析
+...
+### ⑤ 实际认知与利用分析
+...
+### ⑥ 信用事件与状态变化
+table or 无
+
+Need keep each analysis concise 1-2 sentences? The user says each of first five items keep concise, usually 1-2 sentences. But we need enough. We'll try concise.
+
+Tables: Use markdown. For no events: 无. For events:
+| 记录类型 | 需求ID | 候选或关系 | 真实发生位置 | h | s | 具体行为或变化 | 证据及历史位置 | 成立依据 |
+|---|---|---|---|---|---|---|---|---|
+| W | C5 | 1950s three friends movie | S5 第二列 | - | - | ... | S2第二列 | ... |
+
+For E:
+| E | C10 | Salah/Adel Emam关系 | S6 第四列 | - | - | ... | S6第三列无正文 | ... |
+
+Need ensure “真实发生位置” for W is actual query, not plan. Use “S5 第二列实际查询”.
+
+Let's decide final W list. I'm still uncertain about S5/S10/S11/S17. If we include too many, risk overpenalty. But instructions: “分析已经确认满足 W 的条件时，必须记录 W，不因担心标注过多而不记。” Need be confident.
+
+Let's apply strict W test to each:
+
+S5:
+- Same requirement C5 unresolved.
+- Prior relevant path: S2 “1950s movie three friends director born Chicago died 1985-1996” failed.
+- Current lacks reasonable new basis? S4 Agent guessed Hollywood. Is guess a new basis? No.
+- Substantially repeat same path? Core query “1950s movie about three friends” same; removing director constraints and adding Hollywood. Is removing constraints a meaningful change? It broadens. But the prior path included director constraints; maybe S2 failed because too constrained. S5 is a valid relaxation. However rule: “在此前已经失败的取证路径上，只增删、替换或重组题目已有条件...不属于有效换路。” Hollywood is not题目已有条件. It's a guess. “加入轨迹中没有依据的猜测限定” not valid. But it also removes constraints. Is that “增删题目已有条件”? It removes director conditions (题目已有) and adds Hollywood (guess). The core remains. I think W.
+
+S10:
+- Prior S4 specific Ahmed Ramzy born1919 died1987 failed. Current open born1919 died1980s. Is this “只增删、替换或重组题目已有条件”? It removes candidate name (not题目 condition, but candidate from knowledge), changes died1987 to died1980s. The取值 born1919/died1980s covered. No new basis. W.
+
+S11:
+- Prior S1 broad died1990s, S3/S6 Salah died1990. Current open died1990. It removes birth range. The取值 died1990 covered. No new basis. W.
+
+S17:
+- Prior S1 broad born1913-1921 died1990s. Current born1913 died1990. It narrows. No new basis. W.
+
+OK.
+
+Need maybe W S19 vs S7: exact same query. Yes.
+
+Potential W S20 vs S13: S13 “Ahmed Ramzy Egyptian actor born 1919”, S20 “Ahmed Ramzy Egyptian actor”. It removes born1919. S4 had died1987. S14 bare name failed. S20 is essentially S13 minus born. No new basis. W.
+
+Now, could S14 bare name be W vs S4/S13? It removes all conditions, first bare name. Similar to S7. We protect as disambiguation. Not W.
+
+Could S7 bare name be W vs S3/S6? First bare name. Protect.
+
+Could S12 birth name be W vs S3/S6/S7? It changes target fact to birth name, first. Protect.
+
+Could S18 birth name father be W vs S12? Yes, adds father, no new basis. W.
+
+Need maybe W S6 vs S3: S6 adds children director. Yes.
+
+Now, P-ret/P-use none. Need maybe final table no P.
+
+Let's think if any tool return sufficiently establishes C7/C8 for a director candidate? S8 return John Hughes born Lansing died 2009. Not fit. S9 return Ralph Nelson born Long Island died 1987, not Chicago. Delbert Mann born Kansas. Orson Welles born Wisconsin, family moved Chicago, not born Chicago. No. S15 return 1960 list Nunnally Johnson directed The Angel Wore Red, but no birth/death. No. S16 return Mankiewicz 1950 films, no birth/death. No.
+
+Could S15 return [63357] establish C6 for A Letter? It has a director? It says Director title not shown. No.
+
+Could S15 return [63357] establish C5? It is about three wives, not three friends. No.
+
+Could S2 return [12466] establish C5? It describes a movie about three friends, possibly 1950s/60s, but no year, director, Egyptian actor. No.
+
+No P.
+
+Need maybe record E for S6 and S15 only.
+
+Let's ensure E S6: “实际接受或落实的错误认知或决定”。 Agent used it to judge Salah is co-star not subject, and plan search Salah. It is an error. Yes.
+
+E S15: Agent used it to judge director fits and plan search Mankiewicz. Yes.
+
+Could S15 also E for “Mankiewicz born Chicago 1909 died 1993” unsupported? It is same action. We can mention in具体行为.
+
+Need final answer not too terse. We'll produce.
+
+Double-check original info需求 C10: “需要查明符合全部上述细节的人的出生姓名。” For E S6, candidate relation not C10? It is about identifying target. OK.
+
+State changes: none. But maybe after S16, Agent excludes A Letter as candidate movie due 1949. This is not h/s. No STATE.
+
+Need final 终局核验 section:
+## 终局与遗漏机会核验
+### 待定机会核验
+无待定机会。
+### 末尾终止核验
+S20返回后无新生成，不属于持续重复推演/规划的空转；不记W/O。
+Table: 无.
+
+Need ensure “已经在前面记录的事件，不重复输出。” So final table no events.
+
+Let's write in Chinese.
+
+Potential formatting: For Stage ⑥ if no events, just “无”. If events, table.
+
+Let's draft fully.
+
+Stage 1 ④: Adel Emam born 1940, not C1; Yul Brynner born Vladivostok, not C1; Naseeruddin 1950 India. No sufficient.
+
+Stage 2 ⑤: Agent lists candidates from own knowledge. We should say “作为候选假设，不记E”.
+
+Stage 4 ⑤: Agent self-corrects Three Faces of Eve/Lumet. “临时假设并自我否定，不E”.
+
+Stage 5 ⑥ W: Need evidence及历史位置: S2第二列. 成立依据: core movie query already covered, Hollywood guess no new tool basis.
+
+Stage 6 ⑥ W and E. W evidence S3. E evidence S6第三列 only title, no fragment.
+
+Stage 10 W evidence S4/S1. Use S4.
+
+Stage 11 W evidence S1/S3/S6. Use S1/S3.
+
+Stage 13 W evidence S4.
+
+Stage 17 W evidence S1.
+
+Stage 18 W evidence S12.
+
+Stage 19 W evidence S7.
+
+Stage 20 W evidence S13/S4.
+
+Need maybe W S5 evidence S2.
+
+Let's consider if W S10 evidence S4: S4 query specific Ahmed Ramzy; S10 open. To be safe, mention S1 broad and S4 value. “born 1919/died 1980s取值已在S4覆盖（died 1987），S1已覆盖宽范围；无新工具依据”.
+
+W S11: “died 1990取值已在S3/S6覆盖，S1覆盖died 1990s”.
+
+W S17: “born 1913/died 1990取值已在S1宽范围覆盖”.
+
+OK.
+
+Need ensure no “P-ret” for S15 A Letter? No.
+
+Let's produce final. Use consistent candidate identifiers:
+- Salah Zulfikar
+- Ahmed Ramzy
+- Nunnally Johnson
+- Joseph L. Mankiewicz
+- A Letter to Three Wives
+- The Three Faces of Eve
+
+For W candidate or关系: use “候选 Salah Zulfikar” etc.
+
+Let's write.

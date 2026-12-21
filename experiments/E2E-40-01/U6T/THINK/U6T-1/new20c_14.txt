@@ -1,0 +1,33 @@
+We need answer user's request. Need parse original question and output JSON only with needs. User Chinese asks: Read full original problem, split into information conditions needed to answer, and final required info. Each need independent fact/event/relation. Preserve all valid info, constraints, relations. Do not solve, plan, guess. Each need one Chinese sentence + English quote from original. Output JSON only.
+
+Original: "What is the sum of the year Sir Carol Reed, director of "The Third Man", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?"
+
+Need split into needs:
+- The year Sir Carol Reed, director of "The Third Man", was knighted.
+- The number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack.
+- Final: sum of those two numbers.
+
+Need ensure each need independent. Could include director of The Third Man as condition? The first need includes Sir Carol Reed, director of The Third Man, was knighted. The second includes number strings on a zither typically associated with Viennese tuning, as played by Anton Karas for film's soundtrack. Final sum.
+
+Need English quotes direct. For C1 quote: "the year Sir Carol Reed, director of \"The Third Man\", was knighted" maybe from original. Need exact? Original: What is the sum of the year Sir Carol Reed, director of "The Third Man", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?
+
+Can quote substring: "the year Sir Carol Reed, director of \"The Third Man\", was knighted". It is direct excerpt. For C2: "the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack". For C3 final: "the sum of the year Sir Carol Reed, director of \"The Third Man\", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack" or "What is the sum of ...". Need complete final required info. Could quote entire original? It's direct. But if C1/C2 are substrings, C3 could quote entire original. But instruction: final required info complete, not repeat same target? It says not repeat listing same target, nor repeat info already fully included by other needs. But final sum is not fully included by C1/C2? It includes them. However "sum of ..." is final. It repeats C1/C2 content. Is that allowed? They ask split into conditions and final required info. Need include final. "不重复列出同一目标，也不重复列出已被其他需求完整包含的信息。" Means don't repeat same target, don't repeat info already fully contained by other needs. But final sum necessarily contains the two components. Yet it's the final target. We can phrase C3: "最终要求计算上述两个数值的总和。" quote maybe "What is the sum of ...". It repeats but final target. Could avoid duplicating by quote "What is the sum of the year ... and the number ..."? It's the original. Maybe acceptable.
+
+Need output JSON only. Ensure valid JSON escaping quotes. Use Chinese text.
+
+Potential issue: "Sir Carol Reed" includes title Sir, but question asks year knighted. Need year. "director of The Third Man" is identifying relation. Should it be separate need? It's a condition within C1. The instruction says same fact/event relation time place object constraints keep together, not split. So C1 includes director. Good.
+
+Second: "zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack" constraints. Keep together.
+
+Could there be need: Anton Karas played for film's soundtrack? It's included as constraint for zither. Not separate.
+
+Need maybe "The Third Man" film? It is in C1 and C2's "film's soundtrack" refers to The Third Man? Original: "as played by Anton Karas for the film's soundtrack" likely The Third Man. Need preserve relation? C2 includes film's soundtrack but not explicit The Third Man? It says film's soundtrack, antecedent from C1? To preserve all valid info and relations, maybe C2 should mention "for the film's soundtrack" as in original. The film is The Third Man from context. But quote doesn't include The Third Man in C2. If we need independent fact, maybe: "Anton Karas 为电影《第三人》原声带演奏的、通常与维也纳调音相关的齐特琴的弦数。" But quote would need include? Original only "as played by Anton Karas for the film's soundtrack". The film's soundtrack refers to The Third Man from earlier. We can in Chinese clarify? Instruction: faithful preserve original info, not add. But can refer to "该电影" maybe. Need English quote direct. If Chinese says 《第三人》, is that adding? It's implicit. Better: "Anton Karas 为电影原声带演奏的、通常与维也纳调音相关的齐特琴的弦数。" Quote: "the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack". That preserves.
+
+Final C3: "需要计算上述年份与弦数的总和。" quote: "What is the sum of the year ... and the number ..."? If quote entire original, it's direct. But maybe too repetitive. Could quote "What is the sum of" only? Not complete final target? The final target is sum of the two quantities. Need quote corresponding English original. Could quote entire original to be safe.
+
+Need JSON:
+{"needs":[{"id":"C1","text":"需要查明导演电影《第三人》的 Sir Carol Reed 被封为爵士的年份。","quote":"the year Sir Carol Reed, director of \"The Third Man\", was knighted"},{"id":"C2","text":"需要查明 Anton Karas 为电影原声带演奏的、通常与维也纳调音相关的齐特琴的弦数。","quote":"the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack"},{"id":"C3","text":"最终要求计算上述年份与弦数的总和。","quote":"What is the sum of the year Sir Carol Reed, director of \"The Third Man\", was knighted, and the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack?"}]}
+
+Check quotes exact: Original has "The Third Man" with double quotes. In JSON escape. C1 quote: starts at "the year" after "of "? Original: "What is the sum of the year Sir Carol Reed, director of "The Third Man", was knighted, and..." So substring "the year Sir Carol Reed, director of \"The Third Man\", was knighted" exact. C2 quote exact: "the number of strings on a zither typically associated with Viennese tuning, as played by Anton Karas for the film's soundtrack" yes. C3 quote entire original exact with question mark. Good.
+
+Need only JSON no markdown. Ensure no trailing. final.

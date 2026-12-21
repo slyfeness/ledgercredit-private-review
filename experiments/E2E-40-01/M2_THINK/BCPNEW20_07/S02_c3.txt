@@ -1,0 +1,138 @@
+我们需要回答用户任务：第三列：搜索得到了什么。需要从当前搜索返回的5篇文档中提取与原题解答过程有关的信息，逐篇阅读，分点列出，保留具体名称、时间、数值、关系、限定条件，附文档编号。不要判断正确性、充分性、首次出现或被采用。输出格式：- [文档编号] 具体信息。若没有则无相关信息。
+
+我们需要仔细分析原始问题和信息需求：
+原始问题：两个不同年份、2010年代报告的病例；覆盖两人共同的特定疾病。第一个病例报告于一个国家，该国在其建立时是世界上其主导宗教的最大国家。该个体有半年不同部位疼痛，逐渐加重，导致行走和肩部活动困难。另一个病例个体主诉身体上部疼痛和肿胀，两个月前做过采集组织样本检测疾病的手术。年幼时出现僵硬，四年后出现肿胀。问两个病例均报告患有的疾病科学名称。
+
+当前片段是第2 Stage 第2次搜索调用返回5篇：62294 Myositis；58418 Medical tourism among Indonesians；4198 FOP case report；59922 FOP case report；21010 Stiff Person Syndrome。
+
+需要提取与原题解答有关的信息。我们要保留候选疾病、病例特征、国家线索、时间、手术、僵硬肿胀等。
+
+逐篇：
+文档62294 Myositis：
+- Myositis是自身免疫病，肌肉炎症，慢性，IIM，约5万美国患者。
+- 类型包括polymyositis, dermatomyositis, IBM/sIBM, antisynthetase syndrome, necrotizing autoimmune myopathy/IMNM。
+- 可导致疲劳和肌无力，影响全身。
+与原题可能相关：候选疾病？但病例描述更像FOP。不过需保留。
+
+文档58418 Medical tourism among Indonesians：
+- 印度尼西亚是医疗旅游来源国，宗教和社会文化因素等。可能提供国家线索？第一个病例国家？印尼主导宗教伊斯兰教？印尼建立时是否世界最大伊斯兰国家？不确定。文档只说印尼医疗旅游，宗教因素。可能相关线索：Indonesia, religious factors。要忠实提取。
+- 文档日期2023，BMC Health Services Research volume 24 article 49 (2024)。包含25篇。
+是否与原问题相关？可能第一个病例国家是印尼？需要保留：印尼人医疗旅游，宗教和社会文化因素是促进因素。
+
+文档4198 FOP case report：
+标题：Difficult diagnosis and genetic analysis of fibrodysplasia ossificans progressiva: a case report。作者，日期2017-09-29，BMC Medical Genetics volume 19 Article 30 (2018)。
+- FOP是超罕见致残性遗传性骨骼畸形和进行性异位骨化，由ACVR1/ALK2杂合激活突变导致。
+- 病例：16岁男性，biopsy site pain and swelling for two months。体检严重僵硬和身体多个骨性肿块，双侧拇趾外翻畸形和巨趾。影像广泛异位骨化。实验室除碱性磷酸酶外正常。发现de novo heterozygous mutation c.617G>A; p.R206H in ACVR1/ALK2。
+- FOP MIM #135100，常染色体显性，先天性大脚趾畸形和进行性异位骨化。进行性异位骨化始于第一个十年，发作性，自发或创伤后。骨形成导致脊柱严重强直（片段截断）。
+这与第二个病例非常匹配：疼痛和肿胀在上部？biopsy site two months；年幼僵硬，四年后肿胀？这里16岁，biopsy site two months，严重僵硬。可能候选疾病FOP。
+
+文档59922 FOP case report：
+标题：Fibrodysplasia ossificans progressiva (stone man syndrome): a case report。作者 Zakir Ali Shah等，日期2019-12-01，J Med Case Rep 2019 Dec 1;13:364。
+- 作者单位：Department of Trauma and Orthopedic, Rashid Hospital, Dubai, United Arab Emirates。
+- 只有片段，未显示病例细节。但标题和来源相关：FOP stone man syndrome case report。可能第一个病例国家UAE？阿联酋主导宗教伊斯兰教？建立时世界最大？不确定。需要保留：报告来自阿联酋迪拜Rashid Hospital；病例报告FOP stone man syndrome。
+
+文档21010 Stiff Person Syndrome：
+- SPS是罕见获得性神经疾病，进行性肌肉僵硬和反复疼痛性肌肉痉挛；僵硬波动，可与痉挛发生；可触发；未治疗可进展到行走困难和影响日常活动。
+- 原因不明，可能自身免疫，常与其他自身免疫病如甲状腺病、糖尿病、恶性贫血、白癜风相关。
+- 多数女性；疾病谱从单区域到广泛快速进展，包括脑、脑干、脊髓。
+- 别名Moersch-Woltman syndrome, stiff-man syndrome, SMS, SPS。
+- 发布年份包括1987...2010,2017,2023。
+与原题：僵硬、疼痛、行走困难？可能候选。
+
+需要“完整保留相关信息，不遗漏重要内容”。要分点，每点附文档编号。不要分类、分析、需求归属或总结。可以直接列。
+
+需要注意：文档编号是用户给出的“文档 62294”等。输出格式 [文档编号]。
+
+要提取“与原题解答过程有关的信息”。是否要包括所有文档中所有细节？要求逐篇阅读，将具有解题价值的信息分点列出。既要保留能直接回答问题的信息，也要保留候选对象属性、关系、限制条件及后续搜索线索。不判断。可能应列出较多点，但避免无关导航文本。文档59922中大量PMC导航无关，不列。文档58418中方法细节可能不太相关，但宗教因素、印尼国家可能后续线索，可列。文档62294中myositis类型可能候选，列。文档21010中SPS症状列。
+
+需要忠实原文，不补充。比如“第一个病例报告于一个国家...”文档没有直接说国家，不能补充。但可列文档59922作者单位在阿联酋，可能国家线索。文档58418印尼医疗旅游，可能国家线索。
+
+要保留具体名称、时间、数值、关系及限定条件。
+
+让我们逐篇提取：
+
+文档62294:
+- [62294] Myositis（肌炎）是自身免疫病，以肌肉炎症为特征；也可影响全身，不仅肌肉。
+- [62294] 特发性炎性肌病（IIM）通常称myositis，是慢性肌肉炎症疾病；美国约50,000人患病（估计）。
+- [62294] 狼疮、硬皮病或血管炎患者可伴肌肉炎症作为继发特征。
+- [62294] 原发性myositis不同形式包括polymyositis、dermatomyositis、inclusion body myositis (IBM) and sporadic inclusion body myositis (sIBM)、antisynthetase syndrome (ASyS)、necrotizing autoimmune myopathy (NAM) or immune-mediated necrotizing myopathy (IMNM)。
+- [62294] 肌肉炎症由免疫系统白细胞错误攻击健康肌纤维，可损伤或破坏肌纤维，影响肌肉功能，导致疲劳和肌无力。
+- [62294] 风险因素包括中年、女性、Sub-Saharan African descent。
+这些是否都必要？可能保留主要。
+
+文档58418:
+- [58418] 文章标题“Medical tourism among Indonesians: a scoping review”，BMC Health Services Research volume 24, Article number: 49 (2024)，published 2023-10-25? 文档date 2023-10-25，但正文volume 2024。可列。
+- [58418] 印度尼西亚被报告为低、中、高阶层患者向其邻国医疗旅游的主要来源国。
+- [58418] 促进印尼人医疗旅游的因素包括：健康服务、医疗专业、以人为中心护理；地区相邻、交通和健康机构；医疗费用可负担；宗教和社会文化因素；患者对印尼医生不信任。
+- [58418] 结论：需要改善印尼卫生系统；通过政策等途径可能增加满意度和信任，减少印尼人医疗旅游。
+这些可能后续搜索国家线索。
+
+文档4198:
+- [4198] 标题“Difficult diagnosis and genetic analysis of fibrodysplasia ossificans progressiva: a case report”，作者Shengjie Tian; Jianhua Zhu; Yaogang Lu，日期2017-09-29，BMC Medical Genetics volume 19, Article number: 30 (2018)。
+- [4198] FOP是超罕见、致残性遗传性骨骼畸形和进行性异位骨化疾病，由ACVR1/ALK2（activin A receptor, type I/activin-like kinase 2）杂合激活突变引起。
+- [4198] 病例为16岁男性患者，biopsy site疼痛和肿胀持续两个月。
+- [4198] 体检显示严重僵硬和身体多个骨性肿块；双侧拇趾有hallux valgus畸形和macrodactyly。
+- [4198] 影像检查显示广泛异位骨化。
+- [4198] 实验室血液检查除碱性磷酸酶外正常。
+- [4198] 基因测序发现ACVR1/ALK2 de novo杂合突变 c.617G > A; p.R206H。
+- [4198] FOP（MIM #135100）是极端罕见、致残性常染色体显性遗传病，特征为先天性大脚趾畸形和进行性异位骨化。
+- [4198] FOP中进行性异位骨化始于第一个十年，呈发作性，自发或继发于创伤；骨形成随后导致脊柱严重强直（片段显示到“ankylosis of the spine,”）。
+- [4198] 结论：FOP虽罕见且常误诊，遗传分析可提供确定确认，帮助避免误诊和误治。
+
+文档59922:
+- [59922] 标题“Fibrodysplasia ossificans progressiva (stone man syndrome): a case report”，作者Zakir Ali Shah; Sascha Rausch; Uzma Arif; Bilal El Yafawi，日期2019-12-01。
+- [59922] 来源为J Med Case Rep. 2019 Dec 1;13:364. doi: 10.1186/s13256-019-2297-z，PMC页面。
+- [59922] 作者单位包括Department of Trauma and Orthopedic, Rashid Hospital, Dubai, United Arab Emirates；另一作者单位未完整显示。
+- [59922] 页面包含FOP（stone man syndrome）病例报告标题、作者、期刊信息；当前片段未显示病例具体症状、国家报告或病程细节。
+是否列“未显示”？可以，但要求忠实原文。可以列“当前片段未显示...”。但也许不需要。列“当前片段未显示病例细节”可能有助于后续。
+
+文档21010:
+- [21010] Stiff Person Syndrome (SPS)是罕见获得性神经疾病，最常导致进行性肌肉僵硬（rigidity）和反复疼痛性肌肉痉挛。
+- [21010] 肌肉僵硬常波动，通常与肌肉痉挛同时发生；痉挛可随机或由突然噪音、轻微身体接触、寒冷等触发。
+- [21010] 若未治疗，SPS可能进展导致行走困难并显著影响日常活动。
+- [21010] 确切原因不明，被认为是自身免疫疾病，有时与其他自身免疫病如甲状腺疾病、糖尿病、恶性贫血（b12缺乏）、白癜风一起发生。
+- [21010] 多数患者为女性；SPS被视为疾病谱，从仅涉及身体一个区域到广泛快速进展形式，包括脑、脑干和脊髓。
+- [21010] 曾用名/别名包括Moersch-Woltman syndrome、stiff-man syndrome、SMS、SPS。
+- [21010] 页面列出Years published: 1987, 1989, 1991, 1996, 1997, 1998, 1999, 2000, 2001, 2004, 2010, 2017, 2023；最后更新7/11/2023。
+
+是否要提取“2010年代报告”的线索？文档4198日期2017/2018，文档59922 2019，都是2010年代。文档21010 published years includes 2010,2017,2023 but not case. 文档62294 2024 not. 文档58418 2023/2024 not.
+
+可能还要提取“biopsy site”对应“采集组织样本检测疾病的手术操作”？文档4198说biopsy site pain and swelling for two months. 要保留。
+
+“身体上部疼痛和肿胀”文档4198未明确upper part，只biopsy site。不能补充。
+
+“年幼时僵硬，四年后肿胀”文档4198未明确，只16岁、biopsy two months、严重僵硬。不能补充。
+
+“第一个病例国家主导宗教最大国家”文档59922 UAE可能相关，文档58418 Indonesia可能相关。保留单位国家。
+
+需要输出直接分点，不需要分类。可以用中文。
+
+注意不要评价行为价值。不要说“可能”太多？可以客观列“文档显示...”。但“可能帮助后续搜索的线索”可以通过保留国家、疾病候选体现。不要判断正确性。可以说“文档59922作者单位位于阿联酋迪拜”。不要说“第一个病例国家可能是阿联酋”。
+
+要完整保留相关信息。是否要列文档58418的方法数据库？可能不太相关。但“具有解题价值”有限。可以列主要。
+
+Potential final:
+- [62294] Myositis... 
+...
+
+Need ensure each bullet has doc number. Could group by doc but still bullet. The user says 直接分点输出相关信息即可. We can have multiple bullets per doc.
+
+Let's craft with enough detail but not too verbose. Ensure no unsupported info.
+
+Double-check document 58418: date 2023-10-25 but BMC volume 24 Article 49 (2024). It says Published: (blank?) “BMC Health Services Research volume 24, Article number: 49 (2024)”. We can list both as shown.
+
+Document 4198: “biopsy site” likely biopsy. The original C5 says procedure involving collection of tissue samples to test for disease performed two months earlier. Doc says “pain and swelling in the biopsy site for two months.” That's relevant.
+
+Document 59922: only title and author affiliation. Need not list PMC boilerplate. But maybe “J Med Case Rep. 2019 Dec 1;13:364” is relevant for 2010s report.
+
+Document 21010: “Years published” maybe not directly. But list.
+
+Could there be another disease: FOP is likely answer. But task only extraction.
+
+Need not output “无相关信息”.
+
+Let's ensure no analysis in final. Just bullets.
+
+Potential issue: The instruction says “第三列：搜索得到了什么” and output format. We should only output bullets. No headings.
+
+Let's produce final.

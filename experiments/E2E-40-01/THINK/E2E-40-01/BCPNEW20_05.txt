@@ -1,0 +1,226 @@
+我们需要回答用户：要求对给定原题、信息需求清单、四列思维链和终局进行逐 Stage 分析与信用事件记录。必须用中文输出，严格结构。需要分析 S1, S2, S3, Final/终局。
+
+任务核心：识别 P-ret, P-use, E, O, W。不要给每个 Stage 分类，但需输出每个 Stage 的前五项分析和事件表。
+
+先理解题目：找土耳其 1990 后 2005 前电视剧名称和发行年份。线索：女主角出演 1980 后 1990 前舞台剧；舞台剧名称词根与电视剧第一词意义相近；类型之一是喜剧；曾在两个不同电视台播出；原始语言名称。
+
+Agent 轨迹：
+S1 查询土耳其 1991-2004 喜剧电视剧等，返回 Çılgın Bediş 维基，包括 genre comedy, channels Kanal D/Show, first aired 1996, lead Yonca Evcimik, Turkish original name. 第四列理解：候选 Çılgın Bediş 符合时间、喜剧、两频道、女主角 Yonca Evcimik；还需验证舞台剧和词根。
+S2 查询 Yonca Evcimik tiyatro oyunu 1980-1990，返回其传记：1985-1988 在 Devekuşu Kabare Tiyatrosu 出演 Yasaklar, Aşk Olsun, Geceler, Reklamlar, Deliler 等。第四列：认为 Deliler 符合，词根 deli 与 Çılgın 相近。
+S3 查询 Yonca Evcimik Deliler oyunu 1985-1988，返回同样传记和剧集资料。第四列：认为全部条件满足，正式作答 Çılgın Bediş，发行年份 1996-2001。终局重复。
+
+需要判断信息需求：
+C1: 电视剧名称和发行年份，1990后2005前。S1 返回名称 Çılgın Bediş, first_aired 1996, last 2001。是否充分？题目要 release year。S1 已建立名称、首播年份 1996、结束 2001，土耳其，1990后2005前。C1 可以 P-ret 在 S1。P-use? Agent S1 第四列已正确利用确认候选符合时间，但整个候选未最终？局部 C1 已确认。应记录 P-use C1 S1 第四列。
+C2: 女主角出演 1980后1990前舞台剧。S1 建立女主角 Yonca Evcimik，但尚未建立她出演舞台剧。S2 返回 1985-1988 出演 Deliler 等舞台剧。C2 充分获取 S2。P-use S2 第四列：Agent 正确确认。
+C3: 舞台剧名称词根与电视剧第一词意义相近。S2 返回 Deliler，Agent 理解 Deliler 词根 deli = crazy, Çılgın = crazy。需要判断是否充分。C3 需要“词根意义相近”。材料没有直接说明词根，但 Deliler 是土耳其语，deli 是词根，复数 deliler；Çılgın 是 crazy。Agent 利用语言常识。是否构成 P-ret? 通过工具获取了 Deliler 名称和 Çılgın 名称；词义/词根关系是内部推导，不是工具返回。规则：仅通过已有事实推导出的结果，可以具备充分依据，但不额外产生独立 P-ret。P-use? 如果 Agent 正确利用充分依据完成确认。S2 第四列首次正确利用 Deliler 与 Çılgın 意义相近确认 C3。需要 P-use C3 S2。是否 E? 把材料未表达的词根说成材料结论？Agent 说“认为 Deliler 的词根与 deli 相关”，这是语言常识推导，不是声称材料表达。可接受。
+C4: 类型喜剧。S1 返回 genre Comedy。P-ret C4 S1，P-use S1。
+C5: 两个不同电视台。S1 返回 Kanal D, Show。P-ret C5 S1，P-use S1。
+C6: 原始语言名称。S1 返回 language Turkish, title Çılgın Bediş, 英文 Crazy Bediş。Agent 在 S3/Final 明确认定原始语言名称。C6 的 P-ret? 工具返回语言 Turkish 和标题，足以。首次充分获取 S1。P-use? Agent S1 第四列没有明确说原始语言，但记录土耳其剧；S3 正式作答明确。规则：如果需求内容是目标身份或最终答案本身，只有其他必要条件已有据确认、足以锁定答案，或 Agent 正式提交时，才结算对应 P。C6 是名称原始语言，属于最终答案组成部分？可能 P-use 在 S3 正式作答。P-ret 可在 S1，因为材料已建立名称为土耳其语。P-use 在 S3 或 Final? 第四列 S3 包含正式作答，认定 Çılgın Bediş 是原始语言名称。终局正式作答也认定。应记录 P-use C6 S3 第四列/正式作答。P-ret C6 S1 第三列。
+
+需要判断 S3 是否 W：S3 查询 Yonca Evcimik Deliler oyunu 1985-1988。此前 S2 已经返回传记明确 1985-1988 出演 Deliler。需求 C2/C3 是否已经得到有据确认？S2 已足够确认 C2（她出演 Deliler 1985-1988）和 C3（词根相近）。Agent S2 第四列已认定符合，并提出后续搜索方向：更具体核实 Deliler 细节或关联。S3 再次查询同一事实。根据 W 判据：如果需求已经得到有据确认——已有材料确实足以建立该需求，Agent 也已经认定它成立——此后再次查询或推演同一事实，记录 W。唯一例外：确认之后出现新的冲突证据或具体疑点。S2 没有冲突，只是“更具体核实”。所以 S3 是 W。是否也 P-ret? S3 返回旧证据，无新贡献。同一位置可以同时 W 和 P-ret 如果碰巧新信息，但这里无新信息。所以 S3 W。
+
+是否 E? 需要检查错误认知。S1 第三列有正文称 “From 1999 until 1996, Kanal D aired the series” 明显日期错误，但 Agent 未采用该错误，采用正确 1996-1999。无 E。
+S2 中 Deliler 词根 deli 与 Çılgın 相近。是否把未建立关系说成已成立？C3 要求意义相近，deli 和 çılgın 都是 crazy，合理常识。不是 E。
+S3/Final 说发行年份 1996-2001。题目问 release year，可能应给 1996。Agent 给 1996-2001 并说明首播 1996。是否错误？不一定，可能可接受。不判 E。
+是否有 O? 待核验机会：S1 已经几乎满足所有条件，唯一缺口 C2/C3。S2 解决。没有遗漏。S3 是 W 不是 O。终局正常提交，无末尾空转。
+
+需要输出逐 Stage。
+
+Stage 1:
+① 当前信息需求：实际追踪 C1-C6 初始筛选，候选未知；计划搜 1991-2004 土耳其喜剧电视剧。
+② 历史：无。
+③ 行动：合理首次开放筛选，符合原题时间、喜剧、土耳其。
+④ 客观获取：返回 Çılgın Bediş 资料：土耳其、语言 Turkish、首播 1996 结束 2001、genre comedy、channels Kanal D/Show、lead Yonca Evcimik、原始名称。首次充分支持 C1, C4, C5, C6 获取；C2 部分（lead actress 身份）；C3 无（无舞台剧）。
+⑤ 认知：Agent 正确采用候选，确认时间、喜剧、两频道、女主角，识别首词 Çılgın；尚未确认舞台剧。无 E。机会：需查 Yonca 舞台剧，后续 S2 处理。
+⑥ 事件：P-ret C1, C4, C5, C6? P-use C1, C4, C5? C6 P-use 可能推迟到正式提交。需要决定。
+规则：P-use 首次正确利用充分依据完成某项需求确认。C6 需求“需要以原始语言提供其名称”。S1 第四列没有明确确认原始语言，但知道语言 Turkish 和名称。是否算完成确认？它没有明确说答案以原始语言提供，但候选名称是土耳其语。为了稳妥，P-use C6 在 S3 正式作答。P-ret C6 S1。
+C1 P-use S1: Agent 已认定名称和年份符合。是。
+C4/C5 P-use S1: 是。
+STATE? 可以记录 h/s 变化。但事件表可只记录 P。是否要 STATE? 规则：只在 h 或 s 实际变化时输出 STATE。P-ret/P-use 本身已经表示变化？表格要求记录类型可以是 P-ret, P-use, E, O, W, STATE。可能 P 事件足够，不需要 STATE。但“真实状态变化”也可用 STATE。示例不确定。最好对每个 P 记录事件，不额外 STATE，除非独立状态变化（如候选排除）。但 h/s 列 P 填 -。STATE 可不用。
+
+Stage 2:
+① 追踪 C2/C3，候选 Yonca Evcimik 和 1980-1990 舞台剧，待建立她出演舞台剧及名称词根与 Çılgın 相近。
+② 历史：S1 已确认 Çılgın Bediş、lead Yonca、首词 Çılgın crazy。
+③ 行动：合理换路/继续，从剧到演员舞台剧，首次查演员舞台剧，不是重复。
+④ 客观获取：返回 Yonca 传记，1985-1988 在 Devekuşu 出演 Deliler 等。首次充分支持 C2。C3 需要 Deliler 名称与 Çılgın 词义，工具给出 Deliler，词义是推导。C3 获取? 规则：通过工具获取必要事实与内部推导不同。C3 必要事实：舞台剧名称 Deliler（工具）+ 词根意义相近（推导）。是否 P-ret C3? 如果需求包含推导，P-ret 只针对通过工具获取必要事实？“仅通过已有事实推导出的结果，可以具备充分依据，但不额外产生独立 P-ret。” 所以 C3 不额外 P-ret，但 P-use 可以。C2 P-ret S2。
+⑤ 认知：Agent 正确确认 C2，提出 Deliler 与 Çılgın 相近并确认 C3。无 E。待核验机会：S3 可能 W，但当时 S2 已足够，S3 再查。
+⑥ 事件：P-ret C2 S2 第三列；P-use C2 S2 第四列；P-use C3 S2 第四列。是否 P-ret C3? 不。
+
+Stage 3:
+① 追踪 C2/C3 更具体核实 Deliler 与 Yonca 关联；实际查询 Deliler。
+② 历史：S2 已充分确认 C2/C3，Agent 已认定成立。
+③ 行动：在已确认需求上再次查询同一事实，无新冲突/疑点，实质重复，W。
+④ 客观获取：返回旧证据，无新必要事实。
+⑤ 认知：Agent 汇总所有条件，正式作答。正确利用已有充分依据完成 C6 确认（原始语言名称）以及最终答案。无 E。
+⑥ 事件：W S3 第二列/调用1；P-use C6 S3 第四列/正式作答。是否 P-use C1? 已 S1。C2/C3 已 S2。
+是否记录正式提交导致 C1? 不重复。
+
+终局：
+核验机会：无 O。末尾正常提交，无空转。事件表：无。
+
+需要注意：P-ret C6 在 S1 是否合理？C6 是“需要以原始语言提供名称”。工具返回 language Turkish 和 title。是。P-use C6 在 S3。
+
+需要确保每个事件只对应一个真实发生位置。P-ret 证据到达位置：S1 第三列；S2 第三列。P-use 发生位置：S1 第四列；S2 第四列；S3 第四列/正式作答。W 位置：S3 第二列（实际搜索）或 S3 整体？真实发生位置引用思维链位置：S3 工具调用 1。可以写“S3 第二列：工具调用 1”。
+
+需要输出表格，记录类型、需求ID、候选或关系、真实发生位置、h、s、具体行为或变化、证据及历史位置、成立依据。P/E/O/W h/s 填 -。
+
+候选标识一致：候选电视剧“Çılgın Bediş”；候选演员“Yonca Evcimik”；候选舞台剧“Deliler”。
+
+需要分析“相关历史经历”不能使用当前之后信息。
+
+考虑 C1 “发行年份”：S1 材料 first_aired 1996, last 2001。Agent S1 说介于 1991-2004，具体首播 1996 结束 2001。是否足以确认 C1？需要名称和发行年份。名称有，发行年份可取 1996。它没有明确说发行年份是 1996，而是 1996-2001。但 S3/Final 明确 release year 1996-2001。C1 P-use 也许应在 S3 正式作答，因为首次明确给出发行年份答案。S1 第四列：Agent 将播出时间理解为 1991-2004，具体首播 1996，结束 2001。它已确认时间条件，但“发行年份”没有单列。是否算完成 C1 局部确认？C1 是名称和发行年份。S1 已建立名称和首播年份，Agent 也采用。我认为 P-use C1 可在 S1，因为已正确利用充分依据确认候选名称及时间范围。若保守，P-use C1 在 S3 正式作答。但规则：后续搜索或最终提交再次使用同一事实，不重复结算 P-use。首次正确利用充分依据完成确认。S1 第四列已经“认为该剧似乎符合多个题目条件”，包括时间。可算。
+
+C6 P-use 在 S3 更明确。
+
+是否 C3 P-use S2 是否充分？需要“root word of play's name and series' first word are close in meaning”。Deliler 词根 deli；Çılgın 词根? çılgın。意义相近。Agent 明确建立。是。
+
+是否 S3 W 与 P-use C6 同时？可以，不同需求/行为。W 是重复查询 C2/C3；P-use C6 是最终确认。同一 Stage 可多个事件。
+
+是否 S3 查询 Deliler 有“合理新依据”？S2 第四列提出“更具体地核实，搜索关于 Deliler 的更多细节，或 Yonca Evcimik 与该剧之间的关联”。这是否构成具体疑点？它没有说材料不足，只是“更具体”。判据：确认之后出现新的冲突证据或新的具体疑点，使原确认不再可靠。S2 已明确 1985-1988 出演 Deliler，没有疑点。因此 W。
+
+是否 S1 查询“Türkiye TV dizisi 1991-2004 komedi kanallarında yayınlandı” 是否违反原题？没有。
+
+是否 O: S1 返回已经包含所有除舞台剧外条件，S2 解决。无。
+
+需要最终输出中文，结构：
+## Stage 1
+### ① 当前信息需求
+...
+### ② 相关历史经历
+...
+### ③ 实际行动分析
+...
+### ④ 客观信息获取分析
+...
+### ⑤ 实际认知与利用分析
+...
+### ⑥ 信用事件与状态变化
+表格
+
+## Stage 2 ...
+## Stage 3 ...
+## 终局与遗漏机会核验
+...
+表格
+
+需要保持简洁，每项一至两句，但表格可详细。
+
+注意“第四列虽然展示在当前行，但实际生成归属可能下一 Stage/Final”。事件位置用原展示行第四列位置。S1 第四列括号 (S2)，表示实际生成归属 S2？表里 S1 第四列末尾 (S2)。规则：对于第四列中发生的认知行为，使用其原展示行的第四列位置，实际生成归属由位置映射程序处理。所以 P-use S1 第四列位置可写“S1 第四列”。即使归属 S2，不引用不存在行。
+
+S2 第四列末尾 (S3)，S3 第四列 (F)。正式作答在 S3 第四列/终局？表里 S3 第四列包含“### 正式作答”和 (F)。终局单独重复。P-use C6 可写“S3 第四列（正式作答）”。
+
+需要判断 P-ret C6 S1：工具返回 language Turkish, title。C6 是最终答案要求，可能 P-ret 在 S1，P-use S3。可以。
+
+是否 C1 P-ret S1：名称和年份。是。
+
+事件表：
+Stage1:
+P-ret C1 Çılgın Bediş 名称与首播/结束年份 S1第三列 [23585]/[40897] h - s - 行为：首次获得名称、首播1996、结束2001、土耳其。成立：满足1990后2005前。
+P-ret C4 Çılgın Bediş 类型喜剧 S1第三列 genre Comedy。
+P-ret C5 Çılgın Bediş 两频道 S1第三列 Kanal D/Show。
+P-ret C6 Çılgın Bediş 原始语言名称 S1第三列 language Turkish/title。
+P-use C1 S1第四列：Agent 采用名称和年份符合。
+P-use C4 S1第四列：采用喜剧。
+P-use C5 S1第四列：采用两频道。
+是否 P-use C6? 不。
+
+Stage2:
+P-ret C2 Yonca Evcimik-Deliler 1985-1988 S2第三列 [47650]。
+P-use C2 S2第四列：确认女主角出演舞台剧。
+P-use C3 S2第四列：确认 Deliler 词根 deli 与 Çılgın 相近。
+是否 P-ret C3? 不。
+
+Stage3:
+W C2/C3? 需求ID 可写 C2/C3，候选 Yonca Evcimik-Deliler。行为：在 S2 已确认后再次查询同一关联。成立依据：无新冲突。
+P-use C6 S3第四列正式作答：明确以土耳其语原始名称 Çılgın Bediş 提交。
+是否 P-use C1? 不重复。
+是否 STATE? 无。
+
+终局：无 O，无末尾空转。
+
+需要检查“P-ret、P-use、E、O、W 的 h、s 统一填写 -”。表格中 h/s 列填 -。
+
+“独立 STATE 记录的 h、s 取值为0、1或未知。” 不用。
+
+“真实发生位置必须引用实际思维链位置。” 写 S1 第三列、S1 第四列等。
+
+“证据及历史位置” 写文档编号。
+
+可能 P-ret C1 需要“发行年份”是 1996，不是 1996-2001。S1 返回 first_aired 1996。足够。
+
+是否 C1 候选关系需要“土耳其于1990后2005前发行”：S1 返回 country Turkey, first_aired 1996, last 2001。是。
+
+是否 C5 “shown on two different television channels”：S1 返回 channel: Kanal D (1996-1999), SHOW (2000-2001)。是。
+
+是否 C4 “One of genres comedy”：genre Comedy。是。
+
+是否 C2 “lead actress performed in a theatre play released after 1980 and before 1990”：S2 返回 1985-1988 在剧院出演 Deliler。是否明确“released”舞台剧？传记说出演了剧，时间范围。足够。
+
+是否 C3 “root word of play's name and series' first word are close in meaning”：Deliler root deli; Çılgın crazy。是。
+
+是否最终答案 release year 应该 1996? Agent 给 1996-2001。是否 C1 P-use 在 S3 更合适，因为 S1 未明确“发行年份”而是播出区间。但 S1 已理解首播 1996。题目 release year 可指首播年份。S1 第四列：“具体首播时间为 1996 年 7 月 8 日，结束时间为 2001 年 3 月 3 日”。这已确认。可以。
+
+是否 S3 W 的“需求已经得到有据确认，Agent 也已经认定它成立”：S2 第四列已认定 Deliler 符合时间，并建立词根联系。是。
+
+是否 S3 查询“Yonca Evcimik Deliler oyunu 1985-1988”相对于 S2 “Yonca Evcimik tiyatro oyunu 1980-1990”是关键词变化，但实质同一取证路径：同一演员、同一候选剧、同一时间范围、同一关系。无新信息。W。
+
+是否 S1 到 S2 是有效换路：从剧到演员舞台剧，新候选对象/关系。保护。
+
+是否 S2 返回其他演员无关，Agent 未误读。无 E。
+
+是否 S3 返回 Selen Öztürk 等无关，Agent 未采用。无 E。
+
+是否 O 可能：S1 已经返回 lead actress，S2 查询演员舞台剧，合理。无。
+
+需要终局核验“此前记录的待定机会”：我们没有记录待定机会。写“无待核验机会”。
+
+检查真实终止记录：最后一段思考归 Final，正式作答完整。无末尾未完成生成空转。
+
+输出要“严格按照原始思维链的行顺序”。 Stage 1,2,3,终局。
+
+可能需要在 Stage 1 ⑤ 提到“待核验机会：后续需要查 Yonca 舞台剧，但这是未解决需求，不是遗漏”。
+
+确保不要说“Agent 最终答对”影响。我们只分析过程。
+
+现在撰写最终。用中文。
+
+表格 Markdown 可能宽，但可。
+
+Stage 1 表格多行。注意 P-ret C6 和 P-use C6 分开。
+
+Stage 1 事件：
+| P-ret | C1 | Çılgın Bediş：名称与首播/结束年份 | S1 第三列 | - | - | 工具返回... | [23585][40897] | 首次满足... |
+| P-ret | C4 | ... |
+| P-ret | C5 | ... |
+| P-ret | C6 | ... |
+| P-use | C1 | ... | S1 第四列 | - | - | Agent 采用... | S1 第三列 | ... |
+| P-use | C4 | ... |
+| P-use | C5 | ... |
+
+是否 P-use C1 需要候选或关系“Çılgın Bediş 名称/年份”。
+
+Stage 2:
+P-ret C2; P-use C2; P-use C3.
+
+Stage 3:
+W C2/C3; P-use C6.
+
+是否 W 需求ID 写 C2/C3 可以？需求ID 最好单个？表格需求ID可写 C2/C3。候选或关系写 Yonca Evcimik–Deliler 舞台剧关联。成立依据。
+
+终局表格：无。
+
+需要“如果当前 Stage 没有成立事件或状态变化，直接填写‘无’”。终局可以写无，但需要说明核验。
+
+考虑 P-use C3 是否应在 S3 正式作答？S2 第四列已“认为这两个词意义非常接近”。是首次。S3 再次使用不重复。
+
+考虑 P-ret C3 是否应记录 S2 第三列，因为 Deliler 名称是必要事实。规则说仅通过已有事实推导出的结果不额外产生独立 P-ret。C3 不是纯推导，需要 Deliler 名称。但 Deliler 名称也是 C2 的必要事实。是否 C3 的 P-ret 可记录 S2，因为首次获得舞台剧名称 Deliler，结合已知 Çılgın 可推导词义？“通过工具获取必要事实，与利用已有事实进行内部计算或推导，是不同的贡献。” C3 必要事实包括舞台剧名称，工具获取。但“仅通过已有事实推导出的结果”指如果结果完全推导。C3 需要词根意义相近，工具没有直接给词根/词义。Deliler 名称是事实，词义是推导。是否 P-ret C3? 我倾向不记 P-ret，因为关键关系是意义相近，属于推导；P-use 记录确认。若记 P-ret C3，可能过度。规则：不能把相关属性、部分线索或较高匹配程度当作完整需求。工具只给名称，没有词根/意义，所以 C3 未通过工具充分获取；但 Agent 可推导。P-use 可以基于充分依据。P-ret 不额外。
+
+C2 P-ret 是工具获取她出演 Deliler 1985-1988。
+
+C6 P-ret S1：工具获取 language Turkish 和 title。C6 关键事实是原始语言名称，工具直接给。是。
+
+是否 C1 P-use S1 与 C6 P-use S3 有重叠？C1 名称和年份，C6 原始语言名称。不同需求。
+
+需要可能记录 STATE? 不。
+
+现在最终。确保不计算奖励。
