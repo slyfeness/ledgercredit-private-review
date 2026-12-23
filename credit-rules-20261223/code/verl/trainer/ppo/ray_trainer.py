@@ -995,7 +995,8 @@ class RayPPOTrainer:
                             gen_batch_output=run_env(self,gen_batch)
                             gen_batch_output.meta_info["timing"]={}
                         elif not self.async_rollout_mode:
-                            gen_batch_output = self.actor_rollout_wg.generate_sequences(gen_batch_output)
+                            from rollout_spread import generate_spread
+                            gen_batch_output = generate_spread(self.actor_rollout_wg, gen_batch_output, self.global_steps)
                         else:
                             gen_batch_output = self.async_rollout_manager.generate_sequences(gen_batch_output)
 

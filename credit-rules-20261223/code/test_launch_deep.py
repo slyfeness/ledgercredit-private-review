@@ -105,6 +105,17 @@ exec 9>"$FAKE_SCRATCH/mock-workload.lock"
 flock -n 9 || exit 75
 exec "$@"
 ''')
+    stub("df",r"""
+if [[ "$*" != "-B1 --output=avail /tmp" ]];then exec /usr/bin/df "$@";fi
+# Just below the threshold, exactly at it, and recovery of free space on retry.
+avail=17179869184
+case "$FAKE_CASE" in
+ normal) avail=8589934592;;
+ low-disk) avail=8589934591;;
+ low-retry) if [[ "$BENCH_RUN_DIR" == *-0 ]];then avail=8589934591;fi;;
+esac
+printf 'Avail\n%s\n' "$avail"
+""")
     stub("nvidia-smi",r'''
 case "$*" in
  *--query-compute-apps=pid*) if test "$(printenv FAKE_OCCUPIED || true)" = 1;then printf '%s\n' 98765;fi;;
@@ -158,7 +169,12 @@ env=cfg.ray_kwargs.ray_init.runtime_env.env_vars
 settings=json.loads((root/"LAUNCH_SETTINGS.json").read_text())
 assert env.CREDIT_RULE==settings["credit_rule"]
 assert (root/"trace").is_dir()
-assert env.TMPDIR.startswith("/tmp/go2.") and env.TMPDIR==cfg.ray_kwargs.ray_init._temp_dir
+cache,space=(run/"NODE_LOCAL_CACHE").read_text().splitlines()
+assert env.TMPDIR==env.TMP==env.TEMP==cfg.ray_kwargs.ray_init._temp_dir==cache
+assert os.environ["RAY_TMPDIR"]==cache and Path(cache).is_dir()
+for key in ("TRITON_CACHE_DIR","TORCHINDUCTOR_CACHE_DIR","SGLANG_CACHE_DIR","FLASHINFER_WORKSPACE_BASE"):
+    assert os.environ[key].startswith(cache+"/"),key
+(run/"FIXTURE_CACHE_INODE").write_text(str(Path(cache).stat().st_ino))
 assert env.GRPO_CONTINUATION==os.environ["FAKE_BASE_RUN"]
 assert Path(env.GRPO_COMPARE_RUN).name=="run-060-restart"
 from credit_runtime import expected_questions
@@ -195,7 +211,7 @@ else:
     assert (root/"STARTED.json").read_bytes()==(run/"STARTED.json").read_bytes()
     assert not (cwd/"STARTED.json").exists()
 (run/"FIXTURE_MAIN_ENTERED").write_text(case+"\n")
-if case=="pre-retry" and run.name.endswith("-0"):
+if case in ("pre-retry","low-retry") and run.name.endswith("-0"):
     raise SystemExit(9)
 record_optimizer_entry(None,(),{})
 if case=="post-stop":
@@ -215,7 +231,7 @@ def check(wait_only=False):
     shutil.copyfile(WR/"APPROVAL_CANDIDATE.sha256",WR/"APPROVED.sha256")
     report={}
     for case,result,n_runs,n_requests in [
-        ("normal",0,1,1),("pre-retry",0,2,2),("post-stop",9,1,1),("busy",0,1,2),
+        ("normal",0,1,1),("shm",0,1,1),("low-disk",0,1,1),("low-retry",0,2,2),("pre-retry",0,2,2),("post-stop",9,1,1),("busy",0,1,2),
         ("early-stop",1,0,0),("resume",0,1,1),("detached",0,1,1),("late-baseline",0,1,1),
     ]:
         if wait_only and case!="normal":
@@ -242,6 +258,12 @@ def check(wait_only=False):
             args.extend(("--resume",str(ckpt)))
         if case=="detached":
             args.append("--detach")
+        # Only the isolated fixture may ever contain the manual override.
+        flag=WR/"LOCAL_TMP_SHM"
+        if case in ("shm","pre-retry","post-stop"):
+            flag.touch()
+        else:
+            flag.unlink(missing_ok=True)
         env["FAKE_CASE"]=case
         begin=(WR/"control.log").stat().st_size if (WR/"control.log").is_file() else 0
         with (SCRATCH/f"{case}.log").open("w") as log:
@@ -272,7 +294,7 @@ def check(wait_only=False):
             visible=int((SCRATCH/"late-receipts-visible").read_text())
             assert visible-reported>=40 and "WAITING_FOR_BASELINE_RECEIPTS" in control
             assert "BASELINE_STOPPED_WITHOUT_COMPLETE_RECEIPTS" not in control
-        if case=="pre-retry":
+        if case in ("pre-retry","low-retry"):
             assert not (runs[0]/"UPDATE_STARTED").exists() and "RETRYING_PREUPDATE_FAILURE" in control
         if case=="post-stop":
             assert (runs[0]/"UPDATE_STARTED").stat().st_size>0
@@ -288,12 +310,31 @@ def check(wait_only=False):
             assert " ppid=1 " in started and " host=" in started,started
         report[case]=dict(exit=result,attempts=len(runs),fake_srun_calls=len(requests),
                           log=str(SCRATCH/f"{case}.log"),runs=[str(r) for r in runs])
+        cache_checks=[]
+        for r in runs:
+            retry=r.name.endswith("-1")
+            path,space=(r/"NODE_LOCAL_CACHE").read_text().splitlines()
+            tmp=Path(path)
+            shm=case in ("shm","low-disk","low-retry","post-stop") or (case=="pre-retry" and not retry)
+            assert tmp.parent==Path("/dev/shm" if shm else "/tmp"),(case,r,space)
+            avail=17179869184
+            if case=="normal": avail=8589934592
+            if case=="low-disk" or (case=="low-retry" and not retry): avail=8589934591
+            assert space.split()[0]==f"tmp_free_bytes={avail}",space
+            ok=(r/"TRAIN_DONE").exists()
+            if shm and ok:
+                assert not tmp.exists(),(case,tmp)
+            else:
+                assert tmp.stat().st_ino==int((r/"FIXTURE_CACHE_INODE").read_text())
+                if not ok: assert path in (r/"ALERT").read_text()
+            cache_checks.append(dict(path=path,space=space,success=ok,retained=tmp.exists()))
+        report[case]["cache_checks"]=cache_checks
         if case=="late-baseline":
             report[case]["receipt_delay_seconds"]=visible-reported
         print("Deep launch fixture passed",case,flush=True)
     report["fixture"]=str(SCRATCH)
     report["mocked_boundaries"]=["srun","sacct","nvidia-smi","with_four_gpus",
-                                 "both judges","retrieval service HTTP","main_ppo"]
+                                 "both judges","retrieval service HTTP","main_ppo","df /tmp"]
     assert not (ROOT/"APPROVED.sha256").exists()
     filename="B_DEEP_WAIT_CPU.json" if wait_only else "B_DEEP_CPU.json"
     (ROOT/filename).write_text(json.dumps(report,indent=2)+"\n")

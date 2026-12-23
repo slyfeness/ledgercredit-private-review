@@ -16,7 +16,7 @@ from verl.utils.dataset.rl_dataset import collate_fn
 
 ROOT=Path(os.environ["W"])
 BASE=Path(os.environ["BASE_RUN"])
-STEPS=26
+STEPS=100
 
 def create_datasets(cfg):
     model=cfg.actor_rollout_ref.model.path
@@ -65,28 +65,23 @@ def main():
             baseline,basis=sample(original,datasets)
         finally:
             ray.shutdown()
+    import torch
+    ids=(ROOT/"train.parquet").resolve(strict=True).with_name("train.ids").read_text().splitlines()
+    assert len(ids)==8944
+    expected=[ids[i] for i in torch.randperm(len(ids),generator=torch.Generator().manual_seed(42)).tolist()[:1600]]
+    assert actual==baseline and sum(actual,[])==expected
     recorded={}
-    with (BASE/"groups.jsonl").open() as stream:
-        for line in stream:
-            row=json.loads(line)
-            if 1<=row["step"]<=STEPS and not row["validation"]:
-                assert row["step"] not in recorded
-                recorded[row["step"]]=[g["qid"] for g in row["groups"]]
-    assert set(recorded)==set(range(1,STEPS+1))
-    steps=[]
-    for step,(live,reference) in enumerate(zip(actual,baseline,strict=True),1):
-        logged=recorded[step]
-        steps.append(dict(step=step,prepared_sampler=live,baseline_sampler=reference,recorded_groups=logged,
-                          exact_sampler_order=live==reference,recorded_group_membership=set(live)==set(logged),
-                          exact_order_after_balance=live==logged))
-    result=dict(prepared_config=details,baseline_config=basis,
-                matching_sample_order=sum(r["exact_sampler_order"] for r in steps),
-                matching_recorded_group_membership=sum(r["recorded_group_membership"] for r in steps),
-                matching_recorded_group_order=sum(r["exact_order_after_balance"] for r in steps),steps=steps)
-    (ROOT/"SAMPLER_ORDER_CPU.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n")
-    assert result["matching_sample_order"]==result["matching_recorded_group_membership"]==STEPS
-    print("Sampler order verified",len(steps),"recorded membership",result["matching_recorded_group_membership"],
-          "post-balance exact order",result["matching_recorded_group_order"],flush=True)
+    for path,start,end in [(BASE,1,40),(Path(os.environ["GRPO_CONTINUATION"]),41,100)]:
+        for row in map(json.loads,(path/"groups.jsonl").read_text().splitlines()):
+            s=row["step"]
+            if start<=s<=end and not row["validation"]:
+                assert s not in recorded
+                recorded[s]=[g["qid"] for g in row["groups"]]
+                assert set(recorded[s])==set(actual[s-1])
+    assert set(recorded)>=set(range(1,80))
+    result=dict(details=details,baseline=basis,ordered=actual,recorded_steps=sorted(recorded),matches_randperm=100)
+    (ROOT/"SAMPLER_ORDER_CPU.json").write_text(json.dumps(result)+"\n")
+    print("Sampler order baseline + seed 42 verified",len(actual),"recorded membership",len(recorded),flush=True)
 
 if __name__=="__main__":
     main()

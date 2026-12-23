@@ -60,16 +60,53 @@ fi
 export WIRE_ATTEMPT="$GO2_CASE" WIRE_MODE="$GO2_MODE"
 export CUDA_DEVICE_ORDER=PCI_BUS_ID OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 HYDRA_FULL_ERROR=1
 export RAY_DEDUP_LOGS=0 VLLM_NO_USAGE_STATS=1 WANDB_MODE=disabled
-localdir=$(mktemp -d /tmp/go2.XXXXXXXX)
-if [[ -d /tmp/go2.YcPHadOQ && -O /tmp/go2.YcPHadOQ && ! -L /tmp/go2.YcPHadOQ ]];then export TRITON_CACHE_DIR=/tmp/go2.YcPHadOQ/triton;fi
-[[ "$(findmnt -nr -o FSTYPE -T "$localdir")" =~ ^(ext4|xfs|btrfs)$ ]]
+tmp_free=$(df -B1 --output=avail /tmp | awk 'NR==2 {print $1}')
+[[ "$tmp_free" =~ ^[0-9]+$ ]] || { echo "Cannot read /tmp free bytes" >&2; exit 1; }
+cache_root=/tmp
+reason=default
+if (( tmp_free < 8*1024*1024*1024 )); then
+    cache_root=/dev/shm
+    reason=low_space
+elif [[ "$GO2_CASE" == *-1 ]]; then
+    # The queue uses different timestamps for attempts 0 and 1.
+    previous=$(awk '/ QUEUE_STARTED / {p=""} / RETRYING_PREUPDATE_FAILURE / {p=$NF}
+                    END {sub(/^logs=/,"",p); sub(/\/train\.raw$/,"",p); print p}' "$W/control.log")
+    if [[ "$previous" == "$W"/run-*-0 && -f "$previous/NODE_LOCAL_CACHE" ]] &&
+       grep -q ' reason=low_space$' "$previous/NODE_LOCAL_CACHE"; then
+        cache_root=/dev/shm
+        reason=low_space_retry
+    else
+        reason=retry
+    fi
+elif [[ -f "$W/LOCAL_TMP_SHM" ]]; then
+    cache_root=/dev/shm
+    reason=manual
+fi
+
+finish_cache() {
+    local rc=$1
+    if [[ "$rc" != 0 || ! -s "$GO2_CASE/TRAIN_DONE" ]] || [[ "$(cat "$GO2_CASE/TRAIN_DONE")" != 100 ]]; then
+        printf 'CACHE_RETAINED exit=%s path=%s\n' "$rc" "$localdir" >>"$GO2_CASE/ALERT"
+    elif [[ "$cache_root" == /dev/shm ]]; then
+        if [[ "$localdir" =~ ^/dev/shm/go2\.[[:alnum:]]{8}$ && -d "$localdir" && -O "$localdir" && ! -L "$localdir" &&
+              "$(readlink -f -- "$localdir")" == "$localdir" && "$(stat -c '%d:%i' -- "$localdir")" == "$cache_id" ]] &&
+           rm -rf --one-file-system -- "$localdir"; then
+            return 0
+        fi
+        printf 'CACHE_CLEANUP_FAILED path=%s\n' "$localdir" >>"$GO2_CASE/ALERT"
+    fi
+}
+localdir=$(mktemp -d "$cache_root/go2.XXXXXXXX")
+trap 'rc=$?; kill "$app_pid" "$monitor_pid" 2>/dev/null || true; finish_cache "$rc"' EXIT
+cache_id=$(stat -c '%d:%i' -- "$localdir")
+printf '%s\ntmp_free_bytes=%s reason=%s\n' "$localdir" "$tmp_free" "$reason" >"$GO2_CASE/NODE_LOCAL_CACHE"
+[[ "$(findmnt -nr -o FSTYPE -T "$localdir")" =~ ^(ext4|xfs|btrfs|tmpfs)$ ]]
 export RAY_TMPDIR="$localdir" TMPDIR="$localdir" TMP="$localdir" TEMP="$localdir"
 export TRITON_CACHE_DIR="$localdir/triton" TORCHINDUCTOR_CACHE_DIR="$localdir/inductor"
 if [[ "$(printenv GRPO_CKPT_DIAG || true)" == 1 && -d "$GRPO_DIAG_TRITON_DIR" && -O "$GRPO_DIAG_TRITON_DIR" && ! -L "$GRPO_DIAG_TRITON_DIR" ]];then export TRITON_CACHE_DIR="$GRPO_DIAG_TRITON_DIR";fi
 export FLASHINFER_WORKSPACE_BASE="$localdir/flashinfer" SGLANG_CACHE_DIR="$localdir/sglang"
 export SGLANG_PORT=$((20100 + SLURM_STEP_ID * 16 % 8000))
 mkdir -p "$TRITON_CACHE_DIR" "$TORCHINDUCTOR_CACHE_DIR"
-printf '%s\n' "$localdir" >"$GO2_CASE/NODE_LOCAL_CACHE"
 "$X" "$Z/configure.py" "$GO2_MODE" "$size" "$attempt" "$memory_stage" "$gpu_count" >"$GO2_CASE/argv"
 mapfile -d '' -t argv <"$GO2_CASE/argv"
 cd "$Z"
