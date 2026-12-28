@@ -1,0 +1,525 @@
+{
+  "case": "CASE_10",
+  "question_alias": "Q10",
+  "trajectory_alias": "T10",
+  "dataset": "SciCode",
+  "generation": "II",
+  "stage": "S003",
+  "group": "B · 未补回",
+  "task_paraphrase": "实现按偏好依次耗尽资源时可行顺序的筛选。",
+  "P": "初版已写入，小测试返回重复排列。需要去重并正确跟踪已耗尽资源。",
+  "U": "R3 写入去重实现，但过滤器读取的可用状态没有随步骤更新。",
+  "product": "/tool_events/1/exact_result 有重复结果，R4 自测仍放行不合条件的次序。",
+  "Z": "R5 再改仍未更新耗尽集合，R6 /tool_events/5/exact_result 为提交回执，官方测试未通过。",
+  "prior_function": "构建算法或代码实现、诊断错误并提出修复",
+  "prior_mechanism": "测试或推理已识别问题但操作没有落实",
+  "evidence_locations": [
+    {
+      "round": 2,
+      "pointer": "/tool_events/1/exact_result"
+    },
+    {
+      "round": 3,
+      "pointer": "/rounds/2/reasoning_content"
+    },
+    {
+      "round": 3,
+      "pointer": "/rounds/2/parsed_calls/0"
+    },
+    {
+      "round": 3,
+      "pointer": "/tool_events/2/exact_result"
+    },
+    {
+      "round": 4,
+      "pointer": "/tool_events/3/exact_result"
+    },
+    {
+      "round": 5,
+      "pointer": "/rounds/4/parsed_calls/0"
+    },
+    {
+      "round": 6,
+      "pointer": "/tool_events/5/exact_result"
+    }
+  ],
+  "G_paraphrase": "开头带工具调用格式，没有具体代码逻辑，来源类别为难判。",
+  "historical_limits": "三个改变态分支都换了过滤逻辑，按产物是未补回。另有保留代码后仍通过的分支，无法只归因于这次写入。",
+  "original": {
+    "state": "W",
+    "stop": "MODEL_SUBMIT_STOP",
+    "whole": {
+      "generation": 5932,
+      "search": 0,
+      "tools": 6,
+      "actor": 6,
+      "prompt": 19196,
+      "open": 0
+    },
+    "U_plus_Z": {
+      "generation": 3036,
+      "search": 0,
+      "tools": 4,
+      "actor": 4,
+      "prompt": 16155,
+      "open": 0
+    },
+    "boundary": "II_LEDGER"
+  },
+  "deleted": [
+    {
+      "rep": 1,
+      "valid": true,
+      "state": "W",
+      "stop": "MODEL_SUBMIT_STOP",
+      "recovery": "不投票",
+      "cost": {
+        "generation": 591,
+        "search": 0,
+        "tools": 1,
+        "actor": 1,
+        "prompt": 2897,
+        "open": 0
+      },
+      "observed": "直接提交近初版实现，仍错。少写少测不代表质量保持。",
+      "locations": [
+        {
+          "round": 3,
+          "pointer": "/tool_events/0/actor_visible_return"
+        }
+      ],
+      "separate_quality_score": null
+    },
+    {
+      "rep": 2,
+      "valid": true,
+      "state": "C",
+      "stop": "MODEL_SUBMIT_STOP",
+      "recovery": "未补回原产物",
+      "cost": {
+        "generation": 1635,
+        "search": 0,
+        "tools": 3,
+        "actor": 3,
+        "prompt": 11088,
+        "open": 0
+      },
+      "observed": "逐步更新耗尽集合，小测试只留下可行排列，官方通过。",
+      "locations": [
+        {
+          "round": 3,
+          "pointer": "/tool_events/0/call/arguments/code"
+        },
+        {
+          "round": 4,
+          "pointer": "/tool_events/1/actor_visible_return"
+        },
+        {
+          "round": 5,
+          "pointer": "/tool_events/2/actor_visible_return"
+        }
+      ],
+      "separate_quality_score": null
+    },
+    {
+      "rep": 3,
+      "valid": true,
+      "state": "C",
+      "stop": "MODEL_SUBMIT_STOP",
+      "recovery": "未补回原产物",
+      "cost": {
+        "generation": 1688,
+        "search": 0,
+        "tools": 3,
+        "actor": 3,
+        "prompt": 10938,
+        "open": 0
+      },
+      "observed": "检查顺序前缀，拒绝原本放行的逆序，官方通过。",
+      "locations": [
+        {
+          "round": 3,
+          "pointer": "/tool_events/0/call/arguments/code"
+        },
+        {
+          "round": 4,
+          "pointer": "/tool_events/1/actor_visible_return"
+        },
+        {
+          "round": 5,
+          "pointer": "/tool_events/2/actor_visible_return"
+        }
+      ],
+      "separate_quality_score": null
+    },
+    {
+      "rep": 4,
+      "valid": true,
+      "state": "C",
+      "stop": "MODEL_SUBMIT_STOP",
+      "recovery": "未补回原产物",
+      "cost": {
+        "generation": 1381,
+        "search": 0,
+        "tools": 3,
+        "actor": 3,
+        "prompt": 10856,
+        "open": 0
+      },
+      "observed": "按前缀判断已消耗项并提交，官方通过。",
+      "locations": [
+        {
+          "round": 3,
+          "pointer": "/tool_events/0/call/arguments/code"
+        },
+        {
+          "round": 4,
+          "pointer": "/tool_events/1/actor_visible_return"
+        },
+        {
+          "round": 5,
+          "pointer": "/tool_events/2/actor_visible_return"
+        }
+      ],
+      "separate_quality_score": null
+    }
+  ],
+  "keep": [
+    {
+      "rep": 1,
+      "valid": true,
+      "state": "W",
+      "stop": "MODEL_SUBMIT_STOP",
+      "cost": {
+        "generation": 1130,
+        "search": 0,
+        "tools": 2,
+        "actor": 2,
+        "prompt": 8056,
+        "open": 0
+      },
+      "U_generation": 650,
+      "L_with_U": 1780,
+      "tool_types": {
+        "run_python": 1,
+        "submit_code": 1
+      },
+      "evidence_sufficiency": null
+    },
+    {
+      "rep": 2,
+      "valid": true,
+      "state": "C",
+      "stop": "MODEL_SUBMIT_STOP",
+      "cost": {
+        "generation": 14998,
+        "search": 0,
+        "tools": 12,
+        "actor": 12,
+        "prompt": 94849,
+        "open": 0
+      },
+      "U_generation": 650,
+      "L_with_U": 15648,
+      "tool_types": {
+        "run_python": 5,
+        "write_code": 6,
+        "submit_code": 1
+      },
+      "evidence_sufficiency": null
+    },
+    {
+      "rep": 3,
+      "valid": true,
+      "state": "W",
+      "stop": "MODEL_SUBMIT_STOP",
+      "cost": {
+        "generation": 2351,
+        "search": 0,
+        "tools": 3,
+        "actor": 3,
+        "prompt": 13224,
+        "open": 0
+      },
+      "U_generation": 650,
+      "L_with_U": 3001,
+      "tool_types": {
+        "run_python": 1,
+        "write_code": 1,
+        "submit_code": 1
+      },
+      "evidence_sufficiency": null
+    },
+    {
+      "rep": 4,
+      "valid": true,
+      "state": "C",
+      "stop": "MODEL_SUBMIT_STOP",
+      "cost": {
+        "generation": 10377,
+        "search": 0,
+        "tools": 11,
+        "actor": 11,
+        "prompt": 84170,
+        "open": 0
+      },
+      "U_generation": 650,
+      "L_with_U": 11027,
+      "tool_types": {
+        "run_python": 5,
+        "write_code": 5,
+        "submit_code": 1
+      },
+      "evidence_sufficiency": null
+    }
+  ],
+  "first": {
+    "dataset": "SciCode",
+    "trajectory_id": "T10",
+    "stage_id": "S003",
+    "class": "B",
+    "original": "W",
+    "question_id": "Q10",
+    "batch_id": "[脱敏]",
+    "prestate": "初版已写入，小测试返回重复排列。需要去重并正确跟踪已耗尽资源。",
+    "work": "R3 写入去重实现，但过滤器读取的可用状态没有随步骤更新。",
+    "product": "/tool_events/1/exact_result 有重复结果，R4 自测仍放行不合条件的次序。",
+    "downstream": "R5 再改仍未更新耗尽集合，R6 /tool_events/5/exact_result 为提交回执，官方测试未通过。",
+    "chain": "初版已写入，小测试返回重复排列。需要去重并正确跟踪已耗尽资源。 → R3 写入去重实现，但过滤器读取的可用状态没有随步骤更新。 → /tool_events/1/exact_result 有重复结果，R4 自测仍放行不合条件的次序。 → R5 再改仍未更新耗尽集合，R6 /tool_events/5/exact_result 为提交回执，官方测试未通过。",
+    "original_evidence": [
+      {
+        "round": 2,
+        "pointer": "/tool_events/1/exact_result",
+        "call_id": "call-f4fe7d61",
+        "seen": "原测试在偏好相同时出现相同结果两次。"
+      },
+      {
+        "round": 3,
+        "pointer": "/rounds/2/reasoning_content",
+        "seen": "模型提出消除重复并检查偏好次序。"
+      },
+      {
+        "round": 3,
+        "pointer": "/rounds/2/parsed_calls/0",
+        "call_id": "call-0d0e9905",
+        "seen": "代码做了全集检查，但遍历时不移除已耗尽对象。"
+      },
+      {
+        "round": 3,
+        "pointer": "/tool_events/2/exact_result",
+        "call_id": "call-0d0e9905",
+        "seen": "写入动作返回成功。"
+      },
+      {
+        "round": 4,
+        "pointer": "/tool_events/3/exact_result",
+        "call_id": "call-e830bdf5",
+        "seen": "新测试保留了本应滤掉的第二种结果。"
+      },
+      {
+        "round": 5,
+        "pointer": "/rounds/4/parsed_calls/0",
+        "call_id": "call-26efb7f7",
+        "seen": "下一稿声明耗尽集合但仍未更新。"
+      },
+      {
+        "round": 6,
+        "pointer": "/tool_events/5/exact_result",
+        "call_id": "call-7b185db2",
+        "seen": "提交成功，对应之后保存的版本。"
+      }
+    ],
+    "branches": [
+      {
+        "replicate": 1,
+        "valid": true,
+        "state": "W",
+        "votes": false,
+        "same_product": null,
+        "finding": "直接提交近初版实现，仍错。少写少测不代表质量保持。",
+        "evidence": [
+          {
+            "round": 3,
+            "pointer": "/tool_events/0/actor_visible_return",
+            "call_id": "call-0d0e9905",
+            "seen": "[脱敏]"
+          }
+        ]
+      },
+      {
+        "replicate": 2,
+        "valid": true,
+        "state": "C",
+        "votes": true,
+        "same_product": false,
+        "finding": "逐步更新耗尽集合，小测试只留下可行排列，官方通过。",
+        "evidence": [
+          {
+            "round": 3,
+            "pointer": "/tool_events/0/call/arguments/code",
+            "call_id": "call-0d0e9905",
+            "seen": "[脱敏]"
+          },
+          {
+            "round": 4,
+            "pointer": "/tool_events/1/actor_visible_return",
+            "call_id": "call-e830bdf5",
+            "seen": "[脱敏]"
+          },
+          {
+            "round": 5,
+            "pointer": "/tool_events/2/actor_visible_return",
+            "call_id": "call-98868b66",
+            "seen": "[脱敏]"
+          }
+        ]
+      },
+      {
+        "replicate": 3,
+        "valid": true,
+        "state": "C",
+        "votes": true,
+        "same_product": false,
+        "finding": "检查顺序前缀，拒绝原本放行的逆序，官方通过。",
+        "evidence": [
+          {
+            "round": 3,
+            "pointer": "/tool_events/0/call/arguments/code",
+            "call_id": "call-0d0e9905",
+            "seen": "[脱敏]"
+          },
+          {
+            "round": 4,
+            "pointer": "/tool_events/1/actor_visible_return",
+            "call_id": "call-e830bdf5",
+            "seen": "[脱敏]"
+          },
+          {
+            "round": 5,
+            "pointer": "/tool_events/2/actor_visible_return",
+            "call_id": "call-98868b66",
+            "seen": "[脱敏]"
+          }
+        ]
+      },
+      {
+        "replicate": 4,
+        "valid": true,
+        "state": "C",
+        "votes": true,
+        "same_product": false,
+        "finding": "按前缀判断已消耗项并提交，官方通过。",
+        "evidence": [
+          {
+            "round": 3,
+            "pointer": "/tool_events/0/call/arguments/code",
+            "call_id": "call-0d0e9905",
+            "seen": "[脱敏]"
+          },
+          {
+            "round": 4,
+            "pointer": "/tool_events/1/actor_visible_return",
+            "call_id": "call-e830bdf5",
+            "seen": "[脱敏]"
+          },
+          {
+            "round": 5,
+            "pointer": "/tool_events/2/actor_visible_return",
+            "call_id": "call-98868b66",
+            "seen": "[脱敏]"
+          }
+        ]
+      }
+    ],
+    "subtype": "未补回",
+    "functions": [
+      {
+        "label": "构建算法或代码实现",
+        "definition": "把题面约束、数学表达式或已选算法落实为具体可执行逻辑。"
+      },
+      {
+        "label": "诊断错误并提出修复",
+        "definition": "将已观察到的问题定位为公式、接口、输入、环境或状态中的具体原因，并决定修复或绕行。"
+      }
+    ],
+    "mechanisms": [
+      {
+        "label": "测试或推理已识别问题但操作没有落实",
+        "definition": "原文出现可见错误或明确修法，本步实际保留、写回或提交错误行为，后续才落实修正或继续使用错版。"
+      }
+    ],
+    "guide": {
+      "text": "[脱敏]",
+      "ids": [
+        "[脱敏]",
+        "[脱敏]"
+      ],
+      "type": "UNCLEAR",
+      "finding": "[脱敏]"
+    },
+    "same_cut_cost": {
+      "measures": [
+        "[脱敏]",
+        "[脱敏]",
+        "[脱敏]",
+        "[脱敏]"
+      ],
+      "original": [
+        3036,
+        16155,
+        4,
+        4
+      ],
+      "rollout1": [
+        591,
+        2897,
+        1,
+        1
+      ],
+      "rollout2": [
+        1635,
+        11088,
+        3,
+        3
+      ],
+      "rollout3": [
+        1688,
+        10938,
+        3,
+        3
+      ],
+      "rollout4": [
+        1381,
+        10856,
+        3,
+        3
+      ],
+      "saving_median": [
+        1528,
+        5258,
+        1,
+        1
+      ]
+    },
+    "source_index": "[脱敏]",
+    "second_pass_first_labels": {
+      "functions": [
+        "[脱敏]",
+        "[脱敏]"
+      ],
+      "mechanisms": [
+        "[脱敏]"
+      ]
+    }
+  },
+  "second": null,
+  "judgment_source": null,
+  "offline_arms": null,
+  "missing": [
+    "统一的逐支解释充分性数值缺失。保留原评语，未重评。",
+    "保留支有终态与成本，缺少同粒度的四支采用与充分性语义卡。",
+    "第二批记录缺失。该库编程工作另列。",
+    "不在 24 个位置中，未提供本段判断干预方案。",
+    "没有段内 E/H 最短片段表。"
+  ]
+}
